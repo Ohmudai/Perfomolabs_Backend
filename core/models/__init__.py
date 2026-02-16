@@ -7,3 +7,7 @@ from core.models.admin.admin_audit_log import AdminAuditLog
 from core.models.user.user_status_master import UserStatusMaster
 from core.models.user.user_role_master import UserRoleMaster
 from core.models.user.users import User
+
+# Auth domain models
+from core.models.auth.password_reset_token import PasswordResetToken
+from core.models.auth.user_session import UserSession

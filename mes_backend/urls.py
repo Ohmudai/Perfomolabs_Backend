@@ -16,7 +16,16 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from core.api.admin_auth_api import AdminLoginAPI, AdminLogoutAPI
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    # Django Admin Panel
+    path('django-admin/', admin.site.urls),
+
+    # Our Authentication API
+    path('api/admin/login/', AdminLoginAPI.as_view(), name='admin-login'),
+
+    # Logout endpoint
+    path("admin/logout", AdminLogoutAPI.as_view(), name="admin-logout"),
 ]
+
