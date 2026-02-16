@@ -135,3 +135,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 REDIS_HOST = "172.28.149.153"
 REDIS_PORT = 6379
 REDIS_DB = 0
+
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
