@@ -11,3 +11,7 @@ from core.models.user.users import User
 # Auth domain models
 from core.models.auth.password_reset_token import PasswordResetToken
 from core.models.auth.user_session import UserSession
+
+# JWT blacklist model
+from core.models.auth.jwt_blacklist import JWTBlacklist
+

@@ -9,52 +9,17 @@ from core.services.auth_service import AuthService
 
 class AdminLoginAPI(APIView):
 
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
     def post(self, request):
 
         serializer = AdminLoginSerializer(data=request.data)
 
         if not serializer.is_valid():
-            return Response(
-                {"success": False, "errors": serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        result = AuthService.admin_login(
-            username=serializer.validated_data["username"],
-            password=serializer.validated_data["password"],
-            ip_address=request.META.get("REMOTE_ADDR"),
-            user_agent=request.META.get("HTTP_USER_AGENT")
-        )
+        username = serializer.validated_data["username"]
+        password = serializer.validated_data["password"]
 
-        if not result["success"]:
-            return Response(
-                result,
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
-        return Response(
-            result,
-            status=status.HTTP_200_OK
-        )
-
-class AdminLogoutAPI(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        auth_header = request.headers.get("Authorization")
-
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return Response(
-                {"status": "error", "message": "Authorization token missing"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        session_token = auth_header.split(" ")[1]
-
-        success, error = AuthService.admin_logout(session_token)
+        result, error = AuthService.admin_login(username, password)
 
         if error:
             return Response(
@@ -63,6 +28,12 @@ class AdminLogoutAPI(APIView):
             )
 
         return Response(
-            {"status": "success", "message": "Logged out successfully"},
+            {
+                "status": "success",
+                "access_token": result["access_token"],
+                "refresh_token": result["refresh_token"],
+                "admin_uid": result["admin_uid"],
+                "username": result["username"],
+            },
             status=status.HTTP_200_OK
         )

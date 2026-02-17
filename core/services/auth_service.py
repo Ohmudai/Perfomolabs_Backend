@@ -1,17 +1,18 @@
-import uuid
 import bcrypt
-import redis
-from django.conf import settings
 from django.utils import timezone
+from datetime import timedelta
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models.admin.admin_users import AdminUser
-from core.models.auth.user_session import UserSession
 
 
 class AuthService:
+    """
+    Authentication service for Admin API (JWT-based).
+    """
 
     @staticmethod
-    def admin_login(username, password, ip_address=None, user_agent=None):
+    def admin_login(username, password):
 
         admin = AdminUser.objects.filter(
             username=username,
@@ -19,80 +20,49 @@ class AuthService:
         ).first()
 
         if not admin:
-            return {"success": False, "message": "Invalid credentials"}
+            return None, "Invalid credentials"
 
         if not admin.is_active:
-            return {"success": False, "message": "Account is inactive"}
+            return None, "Account is inactive"
 
-        # Verify password
+        if admin.locked_until and admin.locked_until > timezone.now():
+            return None, "Account is temporarily locked"
+
+        # Password validation (bcrypt)
         if not bcrypt.checkpw(
             password.encode("utf-8"),
             admin.password_hash.encode("utf-8")
         ):
-            return {"success": False, "message": "Invalid credentials"}
+            admin.failed_login_attempts += 1
 
-        # Generate session token
-        session_token = str(uuid.uuid4())
-        expiry_time = timezone.now() + timezone.timedelta(hours=24)
+            if admin.failed_login_attempts >= 5:
+                admin.locked_until = timezone.now() + timedelta(minutes=15)
 
-        # Save in DB
-        UserSession.objects.create(
-            user_id=admin.admin_user_id,
-            session_token=session_token,
-            ip_address=ip_address,
-            user_agent=user_agent,
-            expires_at=expiry_time,
-        )
+            admin.save()
+            return None, "Invalid credentials"
 
-        # Save in Redis
-        r = redis.Redis(
-            host=settings.REDIS_HOST,
-            port=settings.REDIS_PORT,
-            db=settings.REDIS_DB,
-            decode_responses=True
-        )
+        # Successful login
+        admin.failed_login_attempts = 0
+        admin.locked_until = None
+        admin.last_login = timezone.now()
+        admin.save()
 
-        r.setex(
-            session_token,
-            86400,  # 24 hours
-            admin.admin_user_id
-        )
+        # -----------------------------
+        # JWT GENERATION (MANUAL CLAIMS)
+        # -----------------------------
+        refresh = RefreshToken()
+
+        # Custom claims
+        refresh["admin_user_id"] = admin.admin_user_id
+        refresh["admin_uid"] = str(admin.admin_uid)
+        refresh["username"] = admin.username
+        refresh["is_super_admin"] = admin.is_super_admin
+
+        access_token = refresh.access_token
 
         return {
-            "success": True,
-            "token": session_token,
+            "access_token": str(access_token),
+            "refresh_token": str(refresh),
             "admin_uid": str(admin.admin_uid),
-            "username": admin.username
-        }
-    
-    
-    @staticmethod
-    def admin_logout(session_token):
-        """
-        Logout admin by invalidating session.
-        """
-
-        session = UserSession.objects.filter(
-            session_token=session_token,
-            is_active=True
-        ).first()
-
-        if not session:
-            return False, "Invalid or expired session"
-
-        # Deactivate session in DB
-        session.is_active = False
-        session.save()
-
-        # Try removing Redis session (do NOT fail logout if Redis fails)
-        try:
-            redis_client = redis.Redis(
-                host=settings.REDIS_HOST,
-                port=settings.REDIS_PORT,
-                db=settings.REDIS_DB
-            )
-            redis_client.delete(session_token)
-        except Exception:
-            pass
-
-        return True, None
+            "username": admin.username,
+        }, None
