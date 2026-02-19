@@ -181,6 +181,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Wait for Docker Hub propagation
+        run: sleep 10
+
       - name: Pre-flight server check
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -267,7 +270,33 @@ jobs:
             IMAGE_NAME="$DOCKER_USERNAME/mes-dev-backend:$IMAGE_TAG"
 
             echo "Pulling Docker image: $IMAGE_NAME"
-            docker pull $IMAGE_NAME
+
+
+            MAX_RETRIES=3
+            RETRY_COUNT=0
+            PULL_SUCCESS=false
+
+            while [ $RETRY_COUNT -lt $MAX_RETRIES ] && [ "$PULL_SUCCESS" = false ]; do
+              if [ $RETRY_COUNT -gt 0 ]; then
+                echo "Retry $RETRY_COUNT of $MAX_RETRIES..."
+                sleep 5
+              fi
+              
+              if docker pull $IMAGE_NAME; then
+                PULL_SUCCESS=true
+                echo "Successfully pulled image"
+              else
+                RETRY_COUNT=$((RETRY_COUNT + 1))
+                if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+                  echo "Pull failed, retrying in 5 seconds..."
+                fi
+              fi
+            done
+
+            if [ "$PULL_SUCCESS" = false ]; then
+              echo "Failed to pull image after $MAX_RETRIES attempts"
+              exit 1
+            fi
 
             if [ ! -d "/var/docker/mysql-data" ] || [ ! "$(ls -A /var/docker/mysql-data 2>/dev/null)" ]; then
               echo "Fresh MySQL installation - data directory is empty"
