@@ -121,8 +121,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}
-            ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:latest
+            ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}
+            ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:latest
           labels: |
             version=${{ steps.version.outputs.image_tag }}
             build-date=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
@@ -157,7 +157,7 @@ jobs:
             echo "- **To**: ${{ github.event.inputs.dev_main_branch }}"
             echo "- **Type**: $DEPLOY_TYPE"
             echo "- **Workflow**: #${{ github.run_number }}"
-            echo "- **Docker Image**: ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
+            echo "- **Docker Image**: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
             echo "- **Database**: MySQL 8.4.8 AMD64"
             echo "- **Character Set**: utf8mb4"
             echo "- **Collation**: utf8mb4_0900_ai_ci"
@@ -630,14 +630,14 @@ jobs:
               \"commitId\": \"$COMMIT_SHA\",
               \"pipelineLink\": \"https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\",
               \"versionTag\": \"$VERSION_TAG\",
-              \"dockerImage\": \"${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:$VERSION_TAG\",
+              \"dockerImage\": \"${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:$VERSION_TAG\",
               \"deployedBy\": \"${{ github.actor }}\",
               \"status\": \"$DEPLOY_STATUS\",
               \"remarks\": \"$REMARKS - Django Docker Workflow: ${{ github.workflow }} #${{ github.run_number }} | Database: MySQL 8.4.8 | Platform: Digital Ocean | Health Check: ${{ github.event.inputs.health_check_strict }}\"
             }" \
             "${{ secrets.GOOGLE_SHEETS_WEBHOOK_URL }}"
 
-          echo "Docker deployment logged. Status: $DEPLOY_STATUS, Image: ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:$VERSION_TAG"
+          echo "Docker deployment logged. Status: $DEPLOY_STATUS, Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:$VERSION_TAG"
 
   cleanup:
     needs: deploy-docker-container
@@ -650,7 +650,7 @@ jobs:
           echo ""
           echo "=== PYTHON DOCKER DEPLOYMENT WORKFLOW COMPLETE ==="
           echo "Mode: ${{ env.ROLLBACK_MODE == 'true' && 'Rollback' || 'Normal' }}"
-          echo "Docker Image: ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
+          echo "Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
           echo "Source: ${{ github.event.inputs.dev_branch }}"
           echo "Target: ${{ github.event.inputs.dev_main_branch }}"
           echo "Reroll: ${{ github.event.inputs.reroll }}"
@@ -675,10 +675,10 @@ jobs:
           echo "VERIFICATION:"
           echo "- URL: https://devmesapi.performolabs.in"
           echo "- Health Check: https://devmesapi.performolabs.in/health"
-          echo "- Docker Image: ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
+          echo "- Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
           echo "- Changelog: CHANGELOG.md in ${{ github.event.inputs.dev_main_branch }} branch"
           echo ""
           echo "ROLLBACK:"
-          echo "To rollback, use: docker run -d -p 8080:8000 ${{ secrets.DOCKER_USERNAME }}/mes-dev-backend:<previous-tag>"
+          echo "To rollback, use: docker run -d -p 8080:8000 ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:<previous-tag>"
           echo ""
           echo "Python Docker deployment on Digital Ocean completed successfully!"
