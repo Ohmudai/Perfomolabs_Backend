@@ -17,11 +17,11 @@ class AdminUser(models.Model):
     )
 
     username = models.CharField(max_length=150, unique=True)
-    email = models.EmailField(max_length=255, unique=True)
+    email = models.EmailField(max_length=191, unique=True)
     phone = models.CharField(max_length=20, null=True, blank=True)
 
-    password_hash = models.CharField(max_length=255)
-    full_name = models.CharField(max_length=255)
+    password_hash = models.CharField(max_length=191)
+    full_name = models.CharField(max_length=191)
 
     profile_image_url = models.URLField(null=True, blank=True)
 

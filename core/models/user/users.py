@@ -14,13 +14,13 @@ class User(models.Model):
 
     username = models.CharField(max_length=150)
 
-    email = models.EmailField( max_length=255)
+    email = models.EmailField( max_length=191)
 
     phone = models.CharField(max_length=20, null=True, blank=True)
 
-    password_hash = models.CharField(max_length=255)
+    password_hash = models.CharField(max_length=191)
 
-    full_name = models.CharField(max_length=255)
+    full_name = models.CharField(max_length=191)
 
     employee_id = models.CharField(max_length=100, null=True, blank=True)
 

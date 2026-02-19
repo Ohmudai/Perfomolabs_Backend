@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
             name='JWTBlacklist',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('token', models.CharField(max_length=255, unique=True)),
+                ('token', models.CharField(max_length=191, unique=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('expires_at', models.DateTimeField()),
             ],

@@ -14,7 +14,7 @@ class PasswordResetToken(models.Model):
     
     user_id = models.IntegerField()
 
-    token = models.CharField(max_length=255, unique=True)
+    token = models.CharField(max_length=191, unique=True)
 
     is_used = models.BooleanField(default=False)
 
