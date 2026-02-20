@@ -174,7 +174,40 @@ jobs:
           git add CHANGELOG.md
           git commit -m "Update CHANGELOG: ${{ steps.version.outputs.image_tag }} Docker deployment (Django)"
           git push origin ${{ github.event.inputs.dev_main_branch }}
+      - name: Verify image was pushed and wait for availability
+        run: |
+          echo "Checking if image was pushed successfully..."
+          IMAGE="${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
 
+          # Try up to 10 times with exponential backoff
+          MAX_ATTEMPTS=10
+          ATTEMPT=1
+          DELAY=5
+
+          while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
+            echo "Attempt $ATTEMPT/$MAX_ATTEMPTS: Checking $IMAGE..."
+            
+            # Try docker manifest inspect first (requires experimental client)
+            if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+              echo "Image verified successfully via manifest inspect!"
+              exit 0
+            fi
+            
+            # Fallback: try to pull the image (more reliable)
+            if docker pull "$IMAGE" > /dev/null 2>&1; then
+              echo "Image verified successfully via pull test!"
+              exit 0
+            fi
+            
+            echo "Image not yet available, waiting ${DELAY}s... (attempt $ATTEMPT/$MAX_ATTEMPTS)"
+            sleep $DELAY
+            DELAY=$((DELAY * 2))  # Exponential backoff
+            ATTEMPT=$((ATTEMPT + 1))
+          done
+
+          echo "Failed to verify image after $MAX_ATTEMPTS attempts"
+          echo "Check: https://hub.docker.com/r/${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend/tags"
+          exit 1
   deploy-docker-container:
     needs: build-docker-image
     runs-on: ubuntu-latest
@@ -182,7 +215,7 @@ jobs:
 
     steps:
       - name: Wait for Docker Hub propagation
-        run: sleep 10
+        run: sleep 30
 
       - name: Pre-flight server check
         uses: appleboy/ssh-action@v1.0.3
@@ -271,15 +304,16 @@ jobs:
 
             echo "Pulling Docker image: $IMAGE_NAME"
 
-
-            MAX_RETRIES=3
+            MAX_RETRIES=5
             RETRY_COUNT=0
             PULL_SUCCESS=false
+            RETRY_DELAY=10
 
             while [ $RETRY_COUNT -lt $MAX_RETRIES ] && [ "$PULL_SUCCESS" = false ]; do
               if [ $RETRY_COUNT -gt 0 ]; then
-                echo "Retry $RETRY_COUNT of $MAX_RETRIES..."
-                sleep 5
+                echo "Retry $RETRY_COUNT of $MAX_RETRIES... (waiting ${RETRY_DELAY}s)"
+                sleep $RETRY_DELAY
+                RETRY_DELAY=$((RETRY_DELAY * 2))  # Exponential backoff
               fi
               
               if docker pull $IMAGE_NAME; then
@@ -288,13 +322,16 @@ jobs:
               else
                 RETRY_COUNT=$((RETRY_COUNT + 1))
                 if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
-                  echo "Pull failed, retrying in 5 seconds..."
+                  echo "Pull failed, retrying in ${RETRY_DELAY}s..."
                 fi
               fi
             done
 
             if [ "$PULL_SUCCESS" = false ]; then
               echo "Failed to pull image after $MAX_RETRIES attempts"
+              echo "Available tags on Docker Hub:"
+              # List available tags to debug
+              curl -s "https://hub.docker.com/v2/repositories/$DOCKER_USERNAME/mes-dev-backend/tags/?page_size=10" | grep -o '"name":"[^"]*"' | cut -d'"' -f4 || echo "Could not fetch tags"
               exit 1
             fi
 
