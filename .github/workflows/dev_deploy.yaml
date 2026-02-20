@@ -98,7 +98,7 @@ jobs:
           if [ "${{ github.event.inputs.image_tag }}" != "" ]; then
             IMAGE_TAG="${{ github.event.inputs.image_tag }}"
           else
-            IMAGE_TAG="dev-$(date +'%Y.%m.%d.%H%M')"
+            IMAGE_TAG="mes-dev-$(date +'%Y.%m.%d.%H%M')"
           fi
 
           UNIFIED_TIMESTAMP=$(date +'%Y%m%d%H%M%S')
@@ -122,7 +122,7 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}
-            ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:latest
+            ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:mes-dev-latest
           labels: |
             version=${{ steps.version.outputs.image_tag }}
             build-date=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
@@ -289,13 +289,14 @@ jobs:
 
             DOCKER_USERNAME="${{ secrets.DOCKER_USERNAME }}"
             DOCKER_TOKEN="${{ secrets.DOCKER_TOKEN }}"
+            DOCKER_ORG_NAME="${{ secrets.DOCKER_ORG_NAME }}"
 
             echo "Logging into Docker registry..."
             echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USERNAME" --password-stdin
 
             IMAGE_TAG="${{ needs.build-docker-image.outputs.image_tag }}"
-            IMAGE_NAME="$DOCKER_USERNAME/mes-dev-backend:$IMAGE_TAG"
-
+            # IMAGE_NAME="$DOCKER_USERNAME/mes-dev-backend:$IMAGE_TAG"
+            IMAGE_NAME="${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:$IMAGE_TAG"
             echo "Pulling Docker image: $IMAGE_NAME"
 
             MAX_RETRIES=5
@@ -325,7 +326,7 @@ jobs:
               echo "Failed to pull image after $MAX_RETRIES attempts"
               echo "Available tags on Docker Hub:"
               # List available tags to debug
-              curl -s "https://hub.docker.com/v2/repositories/$DOCKER_USERNAME/mes-dev-backend/tags/?page_size=10" | grep -o '"name":"[^"]*"' | cut -d'"' -f4 || echo "Could not fetch tags"
+              curl -s "https://hub.docker.com/v2/repositories/$DOCKER_ORG_NAME/mes-dev-backend/tags/?page_size=10" | grep -o '"name":"[^"]*"' | cut -d'"' -f4 || echo "Could not fetch tags"
               exit 1
             fi
 
