@@ -5,3 +5,4 @@ Description: Backend for Manufacturing Execution System (MES) handling productio
 Tech Stack & Versions:
 Python: 3.11
 Django: 5.x
+MYSQK: 8.4.8
