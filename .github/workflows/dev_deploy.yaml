@@ -404,7 +404,32 @@ jobs:
               --default-authentication-plugin=mysql_native_password
 
             echo "Waiting for MySQL to be ready..."
-            sleep 30
+            MAX_RETRIES=30
+            RETRY_COUNT=0
+            while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+              if docker run --rm \
+                --network $NETWORK_NAME \
+                mysql:8.4.8 \
+                mysqladmin ping -h mes-dev-mysql-db --silent; then
+                echo "MySQL is ready!"
+                break
+              fi
+              echo "Waiting for MySQL... ($((RETRY_COUNT+1))/$MAX_RETRIES)"
+              sleep 2
+              RETRY_COUNT=$((RETRY_COUNT + 1))
+            done
+
+            if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
+              echo "MySQL failed to start"
+              docker logs mes-dev-mysql-db
+              exit 1
+            fi
+
+            # Additional wait to ensure MySQL is fully initialized
+            sleep 5
+
+            echo "Waiting for MySQL to be ready..."
+            # sleep 30
 
             echo "Verifying MySQL character set and collation..."
             docker run --rm \
