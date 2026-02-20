@@ -1,4 +1,4 @@
-name: Docker Deploy to Dev Server (Python Django) - Digital Ocean
+name: Docker Deploy to Dev Server
 
 on:
   workflow_dispatch:
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       image_tag: ${{ steps.version.outputs.image_tag }}
-      rollback_mode: ${{ env.ROLLBACK_MODE }}
+      rollback_mode: ${{ steps.mode.outputs.mode == 'rollback' && 'true' || 'false' }}
 
     steps:
       - name: Configure Git user
@@ -307,8 +307,8 @@ jobs:
             fi
 
             echo "Stopping and removing old container..."
-            docker stop mes-dev-backend mysql-db 2>/dev/null || true
-            docker rm mes-dev-backend mysql-db 2>/dev/null || true
+            docker stop mes-dev-backend mes-dev-mysql-db 2>/dev/null || true
+            docker rm mes-dev-backend mes-dev-mysql-db 2>/dev/null || true
 
             echo "Cleaning up old images..."
             docker image prune -f 2>/dev/null || true
@@ -357,7 +357,7 @@ jobs:
 
             echo "Starting MySQL 8.4.8 AMD64 database..."
             docker run -d \
-              --name mysql-db \
+              --name mes-dev-mysql-db \
               --network $NETWORK_NAME \
               --platform linux/amd64 \
               -e MYSQL_ROOT_PASSWORD="${{ secrets.MYSQL_ROOT_PASSWORD_DEV }}" \
@@ -378,7 +378,7 @@ jobs:
             docker run --rm \
               --network $NETWORK_NAME \
               mysql:8.4.8 \
-              mysql -h mysql-db -u"${{ secrets.MYSQL_USER_DEV }}" -p"${{ secrets.MYSQL_PASSWORD_DEV }}" -e "
+              mysql -h mes-dev-mysql-db -u"${{ secrets.MYSQL_USER_DEV }}" -p"${{ secrets.MYSQL_PASSWORD_DEV }}" -e "
                 SHOW VARIABLES LIKE 'character_set_server';
                 SHOW VARIABLES LIKE 'collation_server';
                 SHOW VARIABLES LIKE 'character_set_database';
@@ -389,7 +389,7 @@ jobs:
             docker run --rm \
               --network $NETWORK_NAME \
               mysql:8.4.8 \
-              mysqladmin ping -h mysql-db -u"${{ secrets.MYSQL_USER_DEV }}" -p"${{ secrets.MYSQL_PASSWORD_DEV }}" --silent || echo "MySQL not yet ready, continuing..."
+              mysqladmin ping -h mes-dev-mysql-db -u"${{ secrets.MYSQL_USER_DEV }}" -p"${{ secrets.MYSQL_PASSWORD_DEV }}" --silent || echo "MySQL not yet ready, continuing..."
 
             SEEDER_FLAG_FILE="/var/docker/mysql-data/.seeders_run"
             RUN_SEEDERS=false
@@ -404,7 +404,7 @@ jobs:
               TABLE_COUNT=$(docker run --rm \
                 --network $NETWORK_NAME \
                 mysql:8.4.8 \
-                mysql -h mysql-db -u"${{ secrets.MYSQL_USER_DEV }}" -p"${{ secrets.MYSQL_PASSWORD_DEV }}" -N -e "
+                mysql -h mes-dev-mysql-db -u"${{ secrets.MYSQL_USER_DEV }}" -p"${{ secrets.MYSQL_PASSWORD_DEV }}" -N -e "
                   SELECT COUNT(*) FROM information_schema.tables 
                   WHERE table_schema = '${{ secrets.MYSQL_DATABASE_DEV }}';
                 " 2>/dev/null | tr -d ' ' || echo "0")
@@ -415,7 +415,7 @@ jobs:
                 docker run --rm \
                   -v /var/docker/mysql-data:/data \
                   alpine:latest \
-                  sh -c "touch /data/.seeders_run && echo 'Seeders completed (retroactively flagged on $(date))' > /data/.seeders_info"
+                  sh -c "touch /data/.seeders_run && echo 'Seeders completed on $(date) by workflow'"
                 RUN_SEEDERS=false
               else
                 echo "No tables found - this appears to be a fresh database despite existing data directory"
@@ -439,7 +439,7 @@ jobs:
               -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
               -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
               -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e MYSQL_HOST="mysql-db" \
+              -e MYSQL_HOST="mes-dev-mysql-db" \
               -e MYSQL_PORT="3306" \
               $IMAGE_NAME \
               python manage.py migrate --noinput
@@ -447,39 +447,38 @@ jobs:
             if [ "$RUN_SEEDERS" = true ]; then
               echo "Running initial seeders (one-time operation) with utf8mb4 support..."
               
-              echo "Running seeder 1..."
+              echo "Running seed_initial_data..."
               docker run --rm \
                 --network $NETWORK_NAME \
                 -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
                 -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
                 -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-                -e MYSQL_HOST="mysql-db" \
+                -e MYSQL_HOST="mes-dev-mysql-db" \
                 -e MYSQL_PORT="3306" \
                 -e MYSQL_CHARSET="utf8mb4" \
                 -e MYSQL_COLLATION="utf8mb4_0900_ai_ci" \
                 $IMAGE_NAME \
-                python manage.py seed_data_1 || echo "Seeder 1 failed but continuing..."
+                python manage.py seed_initial_data || echo "seed_initial_data failed but continuing..."
 
-              echo "Running seeder 2..."
+              echo "Running seed_users..."
               docker run --rm \
                 --network $NETWORK_NAME \
                 -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
                 -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
                 -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-                -e MYSQL_HOST="mysql-db" \
+                -e MYSQL_HOST="mes-dev-mysql-db" \
                 -e MYSQL_PORT="3306" \
                 -e MYSQL_CHARSET="utf8mb4" \
                 -e MYSQL_COLLATION="utf8mb4_0900_ai_ci" \
                 $IMAGE_NAME \
-                python manage.py seed_data_2 || echo "Seeder 2 failed but continuing..."
+                python manage.py seed_users || echo "seed_users failed but continuing..."
 
               echo "Creating seeder flag file to prevent future runs..."
               docker run --rm \
                 -v /var/docker/mysql-data:/data \
                 alpine:latest \
-                sh -c "touch /data/.seeders_run && echo 'Seeders completed on $(date) by workflow'
+                sh -c "touch /data/.seeders_run && echo 'Seeders completed on $(date) by workflow #${{ github.run_number }}' > /data/.seeders_info"
 
-              
               echo "Seeders completed successfully and flag file created"
               echo "Future deployments will skip seeders automatically"
             else
@@ -497,7 +496,7 @@ jobs:
               -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
               -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
               -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e MYSQL_HOST="mysql-db" \
+              -e MYSQL_HOST="mes-dev-mysql-db" \
               -e MYSQL_PORT="3306" \
               $IMAGE_NAME \
               python manage.py collectstatic --noinput
@@ -515,7 +514,7 @@ jobs:
               -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
               -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
               -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e MYSQL_HOST="mysql-db" \
+              -e MYSQL_HOST="mes-dev-mysql-db" \
               -e MYSQL_PORT="3306" \
               -e MYSQL_CHARSET="utf8mb4" \
               -e MYSQL_COLLATION="utf8mb4_0900_ai_ci" \
@@ -535,7 +534,7 @@ jobs:
 
             echo ""
             echo "=== MySQL Container Status ==="
-            docker ps --filter "name=mysql-db" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+            docker ps --filter "name=mes-dev-mysql-db" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 
             echo ""
             echo "=== Django Backend Logs (last 20 lines) ==="
@@ -594,7 +593,7 @@ jobs:
               -o UserKnownHostsFile=/dev/null \
               -i "$SSH_KEY_FILE" \
               ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} \
-              "docker logs mes-dev-backend --tail 50 && docker logs mysql-db --tail 20" || echo "Could not fetch logs"
+              "docker logs mes-dev-backend --tail 50 && docker logs mes-dev-mysql-db --tail 20" || echo "Could not fetch logs"
               
           rm -f "$SSH_KEY_FILE"
 
@@ -632,19 +631,21 @@ jobs:
       - name: Log Docker Deployment to Google Sheets
         if: always()
         run: |
-
           COMMIT_SHA="${GITHUB_SHA:0:7}"
           DEPLOY_STATUS="${{ job.status }}"
 
-          if [ "${{ env.ROLLBACK_MODE }}" = "true" ]; then
+          # Get rollback_mode from build job output
+          ROLLBACK_MODE="${{ needs.build-docker-image.outputs.rollback_mode }}"
+
+          if [ "$ROLLBACK_MODE" = "true" ]; then
             REMARKS="Docker rollback to ${{ github.event.inputs.rollback_version }}"
             VERSION_TAG="${{ github.event.inputs.rollback_version }}"
           elif [ "${{ github.event.inputs.reroll }}" = "true" ]; then
             REMARKS="Docker reroll deployment"
-            VERSION_TAG="${{ steps.version.outputs.image_tag }}"
+            VERSION_TAG="${{ needs.build-docker-image.outputs.image_tag }}"
           else
             REMARKS="Docker deployment"
-            VERSION_TAG="${{ steps.version.outputs.image_tag }}"
+            VERSION_TAG="${{ needs.build-docker-image.outputs.image_tag }}"
           fi
 
           curl -X POST \
@@ -669,7 +670,7 @@ jobs:
           echo "Docker deployment logged. Status: $DEPLOY_STATUS, Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:$VERSION_TAG"
 
   cleanup:
-    needs: deploy-docker-container
+    needs: [build-docker-image, deploy-docker-container]
     if: always()
     runs-on: ubuntu-latest
 
@@ -678,8 +679,8 @@ jobs:
         run: |
           echo ""
           echo "=== PYTHON DOCKER DEPLOYMENT WORKFLOW COMPLETE ==="
-          echo "Mode: ${{ env.ROLLBACK_MODE == 'true' && 'Rollback' || 'Normal' }}"
-          echo "Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
+          echo "Mode: ${{ needs.build-docker-image.outputs.rollback_mode == 'true' && 'Rollback' || 'Normal' }}"
+          echo "Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ needs.build-docker-image.outputs.image_tag }}"
           echo "Source: ${{ github.event.inputs.dev_branch }}"
           echo "Target: ${{ github.event.inputs.dev_main_branch }}"
           echo "Reroll: ${{ github.event.inputs.reroll }}"
@@ -690,13 +691,13 @@ jobs:
           echo "- Database: MySQL 8.4.8 AMD64"
           echo "- Character Set: utf8mb4"
           echo "- Collation: utf8mb4_0900_ai_ci"
-          echo "- Image Built: ${{ steps.version.outputs.image_tag }}"
+          echo "- Image Built: ${{ needs.build-docker-image.outputs.image_tag }}"
           echo "- Container Deployed: mes-dev-backend"
           echo "- Health Check: ${{ github.event.inputs.health_check_strict == 'true' && 'Strict (blocking)' || 'Optional (non-blocking)' }}"
           echo ""
           echo "SERVER INFO:"
           echo "- Container Name: mes-dev-backend"
-          echo "- Database Container: mysql-db"
+          echo "- Database Container: mes-dev-mysql-db"
           echo "- Ports: 8080:8000"
           echo "- Network: mes-dev-net"
           echo "- Volumes: Logs, Static, Media, Cache, MySQL Data"
@@ -704,7 +705,7 @@ jobs:
           echo "VERIFICATION:"
           echo "- URL: https://devmesapi.performolabs.in"
           echo "- Health Check: https://devmesapi.performolabs.in/health"
-          echo "- Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
+          echo "- Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ needs.build-docker-image.outputs.image_tag }}"
           echo "- Changelog: CHANGELOG.md in ${{ github.event.inputs.dev_main_branch }} branch"
           echo ""
           echo "ROLLBACK:"
