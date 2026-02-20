@@ -343,7 +343,16 @@ jobs:
             docker rm mes-dev-backend mes-dev-mysql-db 2>/dev/null || true
 
             echo "Cleaning up old images..."
-            docker image prune -f 2>/dev/null || true
+            # docker image prune -f 2>/dev/null || true
+            echo "Cleaning up old MES backend images..."
+
+            CURRENT_IMAGE="${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${IMAGE_TAG}"
+
+            # List all mes-dev-backend images except current one
+            docker images "${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend" --format "{{.Repository}}:{{.Tag}}" | grep -v "$CURRENT_IMAGE" | while read IMAGE; do
+              echo "Removing old image: $IMAGE"
+              docker rmi -f "$IMAGE" || true
+            done
 
             echo "Creating volume directories..."
             sudo mkdir -p /var/docker/mes-dev-backend/{logs,static,media,cache}
@@ -380,18 +389,26 @@ jobs:
             sudo mv /tmp/mysql-custom.cnf /var/docker/mysql-config/custom.cnf
 
             NETWORK_NAME="mes-dev-net"
-            if docker network ls --format '{{.Name}}' | grep -w $NETWORK_NAME > /dev/null; then
-              echo "Network $NETWORK_NAME exists, removing..."
-              docker network rm $NETWORK_NAME
+            MYSQL_CONTAINER="mes-dev-mysql-db"
+
+            echo "Ensuring network exists..."
+            docker network create $NETWORK_NAME 2>/dev/null || true
+
+            echo "Checking for existing MySQL container..."
+
+            if docker ps -a --format '{{.Names}}' | grep -w $MYSQL_CONTAINER > /dev/null; then
+              echo "Stopping and removing old MySQL container..."
+              docker stop $MYSQL_CONTAINER 2>/dev/null || true
+              docker rm $MYSQL_CONTAINER 2>/dev/null || true
             fi
-            echo "Creating network $NETWORK_NAME..."
-            docker network create $NETWORK_NAME
 
             echo "Starting MySQL 8.4.8 AMD64 database..."
+
             docker run -d \
-              --name mes-dev-mysql-db \
+              --name $MYSQL_CONTAINER \
               --network $NETWORK_NAME \
               --platform linux/amd64 \
+              --restart unless-stopped \
               -e MYSQL_ROOT_PASSWORD="${{ secrets.MYSQL_ROOT_PASSWORD_DEV }}" \
               -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
               -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
@@ -403,7 +420,10 @@ jobs:
               --collation-server=utf8mb4_0900_ai_ci \
               --default-authentication-plugin=mysql_native_password
 
+            echo "MySQL container started successfully."
+
             echo "Waiting for MySQL to be ready..."
+            sleep 15
             MAX_RETRIES=30
             RETRY_COUNT=0
             while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
@@ -415,6 +435,7 @@ jobs:
                 break
               fi
               echo "Waiting for MySQL... ($((RETRY_COUNT+1))/$MAX_RETRIES)"
+              DB_HOST="mes-dev-mysql-db"
               sleep 2
               RETRY_COUNT=$((RETRY_COUNT + 1))
             done
@@ -575,7 +596,7 @@ jobs:
               -e CORS_ALLOWED_ORIGINS="*" \
               -e PYTHONUNBUFFERED=1 \
               $IMAGE_NAME \
-              python manage.py runserver 0.0.0.0:8000
+              gunicorn mes_backend.wsgi:application --bind 0.0.0.0:8000 --workers 3
 
             echo "Container started successfully!"
             echo ""
