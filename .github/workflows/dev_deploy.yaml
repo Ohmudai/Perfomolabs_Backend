@@ -683,7 +683,7 @@ jobs:
           curl -X POST \
             -H "Content-Type: application/json" \
             -d "{
-              \"project\": \"Django-Backend\",
+              \"project\": \"MES-Backend\",
               \"server\": \"Digital Ocean\",
               \"environment\": \"Development\",
               \"buildConfig\": \"docker-backend-django\",
