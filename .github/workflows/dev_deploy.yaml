@@ -468,40 +468,35 @@ jobs:
             echo "Running Django migrations..."
             docker run --rm \
               --network $NETWORK_NAME \
-              -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
-              -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
-              -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e MYSQL_HOST="mes-dev-mysql-db" \
-              -e MYSQL_PORT="3306" \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+              -e DB_HOST="mes-dev-mysql-db" \
+              -e DB_PORT="3306" \
               $IMAGE_NAME \
               python manage.py migrate --noinput
-
             if [ "$RUN_SEEDERS" = true ]; then
               echo "Running initial seeders (one-time operation) with utf8mb4 support..."
-              
+
               echo "Running seed_initial_data..."
               docker run --rm \
                 --network $NETWORK_NAME \
-                -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
-                -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
-                -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-                -e MYSQL_HOST="mes-dev-mysql-db" \
-                -e MYSQL_PORT="3306" \
-                -e MYSQL_CHARSET="utf8mb4" \
-                -e MYSQL_COLLATION="utf8mb4_0900_ai_ci" \
+                -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+                -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+                -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+                -e DB_HOST="mes-dev-mysql-db" \
+                -e DB_PORT="3306" \
                 $IMAGE_NAME \
                 python manage.py seed_initial_data || echo "seed_initial_data failed but continuing..."
 
               echo "Running seed_users..."
               docker run --rm \
                 --network $NETWORK_NAME \
-                -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
-                -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
-                -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-                -e MYSQL_HOST="mes-dev-mysql-db" \
-                -e MYSQL_PORT="3306" \
-                -e MYSQL_CHARSET="utf8mb4" \
-                -e MYSQL_COLLATION="utf8mb4_0900_ai_ci" \
+                -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+                -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+                -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+                -e DB_HOST="mes-dev-mysql-db" \
+                -e DB_PORT="3306" \
                 $IMAGE_NAME \
                 python manage.py seed_users || echo "seed_users failed but continuing..."
 
@@ -525,11 +520,11 @@ jobs:
             echo "Collecting static files..."
             docker run --rm \
               -v /var/docker/mes-dev-backend/static:/app/static \
-              -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
-              -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
-              -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e MYSQL_HOST="mes-dev-mysql-db" \
-              -e MYSQL_PORT="3306" \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+              -e DB_HOST="mes-dev-mysql-db" \
+              -e DB_PORT="3306" \
               $IMAGE_NAME \
               python manage.py collectstatic --noinput
 
@@ -543,13 +538,11 @@ jobs:
               -v /var/docker/mes-dev-backend/media:/app/media \
               -v /var/docker/mes-dev-backend/cache:/app/cache \
               -e DJANGO_SETTINGS_MODULE=mes_backend.settings \
-              -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
-              -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
-              -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e MYSQL_HOST="mes-dev-mysql-db" \
-              -e MYSQL_PORT="3306" \
-              -e MYSQL_CHARSET="utf8mb4" \
-              -e MYSQL_COLLATION="utf8mb4_0900_ai_ci" \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+              -e DB_HOST="mes-dev-mysql-db" \
+              -e DB_PORT="3306" \
               -e BASE_URL="https://devmesapi.performolabs.in" \
               -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
               -e DEBUG="False" \
