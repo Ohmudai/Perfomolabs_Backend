@@ -333,7 +333,7 @@ jobs:
             echo "Waiting for MySQL..."
             MAX_RETRIES=30
             COUNT=0
-            until docker exec $MYSQL_CONTAINER mysqladmin ping -h "localhost" --silent; do
+            until docker run --rm --network $NETWORK_NAME mysql:8.4.8 mysqladmin ping -h $MYSQL_CONTAINER --silent; do
               COUNT=$((COUNT+1))
               if [ $COUNT -ge $MAX_RETRIES ]; then
                 echo "MySQL failed to start"
@@ -411,6 +411,7 @@ jobs:
 
             echo "Deployment completed successfully"
             docker ps
+
       - name: Health Check
         if: ${{ github.event.inputs.health_check_strict == 'true' }}
         run: |
