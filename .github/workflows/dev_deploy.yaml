@@ -406,8 +406,7 @@ jobs:
               -e DB_PORT="3306" \
               -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
               -e DEBUG="False" \
-              $IMAGE_NAME \
-              gunicorn mes_backend.wsgi:application --bind 0.0.0.0:8000 --workers 3
+              $IMAGE_NAME
 
             echo "Deployment completed successfully"
             docker ps
