@@ -174,40 +174,34 @@ jobs:
           git add CHANGELOG.md
           git commit -m "Update CHANGELOG: ${{ steps.version.outputs.image_tag }} Docker deployment (Django)"
           git push origin ${{ github.event.inputs.dev_main_branch }}
+
       - name: Verify image was pushed and wait for availability
         run: |
           echo "Checking if image was pushed successfully..."
           IMAGE="${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ steps.version.outputs.image_tag }}"
 
-          # Try up to 10 times with exponential backoff
           MAX_ATTEMPTS=10
           ATTEMPT=1
           DELAY=5
 
           while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
-            echo "Attempt $ATTEMPT/$MAX_ATTEMPTS: Checking $IMAGE..."
-            
-            # Try docker manifest inspect first (requires experimental client)
-            if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
-              echo "Image verified successfully via manifest inspect!"
-              exit 0
+            echo "Attempt $ATTEMPT/$MAX_ATTEMPTS: Pulling $IMAGE..."
+            if docker pull "$IMAGE"; then
+              echo "Image pulled successfully!"
+              break
+            else
+              echo "Image not yet available, waiting ${DELAY}s..."
+              sleep $DELAY
+              DELAY=$((DELAY * 2))  # Exponential backoff
+              ATTEMPT=$((ATTEMPT + 1))
             fi
-            
-            # Fallback: try to pull the image (more reliable)
-            if docker pull "$IMAGE" > /dev/null 2>&1; then
-              echo "Image verified successfully via pull test!"
-              exit 0
-            fi
-            
-            echo "Image not yet available, waiting ${DELAY}s... (attempt $ATTEMPT/$MAX_ATTEMPTS)"
-            sleep $DELAY
-            DELAY=$((DELAY * 2))  # Exponential backoff
-            ATTEMPT=$((ATTEMPT + 1))
           done
 
-          echo "Failed to verify image after $MAX_ATTEMPTS attempts"
-          echo "Check: https://hub.docker.com/r/${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend/tags"
-          exit 1
+          if [ $ATTEMPT -gt $MAX_ATTEMPTS ]; then
+            echo "Failed to verify image after $MAX_ATTEMPTS attempts"
+            echo "Check: https://hub.docker.com/r/${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend/tags"
+            exit 1
+          fi
   deploy-docker-container:
     needs: build-docker-image
     runs-on: ubuntu-latest
