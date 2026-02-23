@@ -384,7 +384,7 @@ jobs:
                 -e DB_HOST="$MYSQL_CONTAINER" \
                 -e DB_PORT="3306" \
                 $IMAGE_NAME \
-                python manage.py seed_initial_data
+                python manage.py seed_all
 
               docker run --rm -v /var/docker/mysql-data:/data alpine sh -c "touch /data/.seeders_run"
             fi
