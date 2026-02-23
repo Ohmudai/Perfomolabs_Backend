@@ -8,18 +8,53 @@ from core.services.auth_service import AuthService
 
 
 class AdminLoginAPI(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
     def post(self, request):
 
         serializer = AdminLoginSerializer(data=request.data)
 
         if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(serializer.errors, status=400)
 
-        username = serializer.validated_data["username"]
-        password = serializer.validated_data["password"]
+        result, error = AuthService.admin_login(
+            serializer.validated_data["email"],
+            serializer.validated_data["password"]
+        )
 
-        result, error = AuthService.admin_login(username, password)
+        if error:
+            return Response(
+                {"status": "error", "message": error},
+                status=401
+            )
+
+        return Response(
+            {
+                "status": "success",
+                "message": "Login successful",
+                **result
+            },
+            status=200
+        )
+    
+class AdminRefreshTokenAPI(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        refresh_token = request.data.get("refresh_token")
+
+        if not refresh_token:
+            return Response(
+                {"status": "error", "message": "Refresh token required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        result, error = AuthService.admin_refresh_token(
+            refresh_token,
+            request
+        )
 
         if error:
             return Response(
@@ -30,10 +65,8 @@ class AdminLoginAPI(APIView):
         return Response(
             {
                 "status": "success",
-                "access_token": result["access_token"],
-                "refresh_token": result["refresh_token"],
-                "admin_uid": result["admin_uid"],
-                "username": result["username"],
+                "message": "Token refreshed successfully",
+                **result
             },
             status=status.HTTP_200_OK
         )
