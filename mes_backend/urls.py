@@ -17,8 +17,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from core.api.admin_auth_api import AdminLoginAPI
-from core.api.user_auth_api import UserLoginAPI
+from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
+from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI
 from core.api.logout_api import AdminLogoutAPI, UserLogoutAPI
 
 urlpatterns = [
@@ -32,5 +32,9 @@ urlpatterns = [
     # User Auth
     path("api/user/login/", UserLoginAPI.as_view(), name="user-login"),
     path("api/user/logout/", UserLogoutAPI.as_view(), name="user-logout"),
+
+    # refresh tokens
+    path("api/admin/refresh-token/", AdminRefreshTokenAPI.as_view()),
+    path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
 ]
 
