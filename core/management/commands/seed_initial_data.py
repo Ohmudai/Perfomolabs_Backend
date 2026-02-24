@@ -62,7 +62,7 @@ class Command(BaseCommand):
         # ---------------------------
         username = "superadmin"
         password = "Admin@123"
-
+        email = "superadmin@gmail.com"
         existing_admin = AdminUser.objects.filter(username=username).first()
 
         if not existing_admin:
@@ -73,7 +73,7 @@ class Command(BaseCommand):
 
             AdminUser.objects.create(
                 username=username,
-                email="superadmin@example.com",
+                email=email,
                 password_hash=hashed_password,
                 full_name="Super Admin",
                 role_id=super_admin_role.role_id,
