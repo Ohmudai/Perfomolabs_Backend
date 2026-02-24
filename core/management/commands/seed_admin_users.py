@@ -26,7 +26,7 @@ class Command(BaseCommand):
                 password_hash=hashed_password,
                 email=email,
                 full_name="Normal Admin",
-                role_id=1,  # Assuming role_id 1 corresponds to normal admin
+                role_id=1,
                 is_active=True,
                 is_super_admin=False
             )
