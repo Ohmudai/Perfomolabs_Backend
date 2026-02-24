@@ -20,6 +20,17 @@ from django.urls import path
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI
 from core.api.logout_api import AdminLogoutAPI, UserLogoutAPI
+from core.api.admin_password_api import (
+    AdminForgetPasswordAPI,
+    AdminResetPasswordAPI,
+    AdminChangePasswordAPI,
+)
+from core.api.user_password_api import (
+    UserForgetPasswordAPI,
+    UserResetPasswordAPI,
+    UserChangePasswordAPI,
+)
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -36,5 +47,14 @@ urlpatterns = [
     # refresh tokens
     path("api/admin/refresh-token/", AdminRefreshTokenAPI.as_view()),
     path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
+
+    # Password management
+    path("api/admin/forgetpassword/", AdminForgetPasswordAPI.as_view()),
+    path("api/admin/reset-password/", AdminResetPasswordAPI.as_view()),
+    path("api/admin/change-password/", AdminChangePasswordAPI.as_view()),
+
+    path("api/user/forgetpassword/", UserForgetPasswordAPI.as_view()),
+    path("api/user/reset-password/", UserResetPasswordAPI.as_view()),
+    path("api/user/change-password/", UserChangePasswordAPI.as_view()),
 ]
 
