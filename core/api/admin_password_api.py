@@ -80,4 +80,4 @@ class AdminChangePasswordAPI(APIView):
             return Response({"status": "error", "message": error}, status=400)
 
         return Response(result, status=200)
-        return Response(result, status=200)
+      
