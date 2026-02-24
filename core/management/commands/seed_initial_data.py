@@ -3,6 +3,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core.models.user.user_status_master import UserStatusMaster
+from core.models.user.user_role_master import UserRoleMaster
 from core.models.admin.admin_role_master import AdminRoleMaster
 from core.models.admin.admin_users import AdminUser
 
@@ -14,9 +15,6 @@ class Command(BaseCommand):
 
         self.stdout.write("Seeding initial data...")
 
-        # ---------------------------
-        # 1️ Insert User Statuses
-        # ---------------------------
         statuses = [
             (1, "PENDING", "Pending Activation", False, True, 1),
             (2, "ACTIVE", "Active", True, False, 2),
@@ -40,9 +38,22 @@ class Command(BaseCommand):
 
         self.stdout.write("User statuses seeded.")
 
-        # ---------------------------
-        # 2️ Create SUPER_ADMIN Role
-        # ---------------------------
+        user_roles = [
+            (1, "USER", "Normal User", True),
+        ]
+
+        for role in user_roles:
+            UserRoleMaster.objects.get_or_create(
+                role_id=role[0],
+                defaults={
+                    "role_code": role[1],
+                    "role_name": role[2],
+                    "is_default": role[3],
+                },
+            )
+
+        self.stdout.write("User roles seeded.")
+
         super_admin_role, created = AdminRoleMaster.objects.get_or_create(
             role_code="SUPER_ADMIN",
             defaults={
@@ -57,18 +68,16 @@ class Command(BaseCommand):
 
         self.stdout.write("SUPER_ADMIN role ensured.")
 
-        # ---------------------------
-        # 3️ Create Initial Super Admin User
-        # ---------------------------
         username = "superadmin"
         password = "Admin@123"
         email = "superadmin@gmail.com"
+
         existing_admin = AdminUser.objects.filter(username=username).first()
 
         if not existing_admin:
-
             hashed_password = bcrypt.hashpw(
-                password.encode("utf-8"), bcrypt.gensalt()
+                password.encode("utf-8"),
+                bcrypt.gensalt()
             ).decode("utf-8")
 
             AdminUser.objects.create(

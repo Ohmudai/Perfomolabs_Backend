@@ -44,6 +44,7 @@ class PasswordService:
 
         if user_type == "admin":
             user = AdminUser.objects.filter(email=email, is_active=True).first()
+            print("DEBUG forgot-password user:", user)
         else:
             user = User.objects.filter(email=email, is_active=True).first()
 
