@@ -12,7 +12,18 @@ class AdminForgetPasswordAPI(APIView):
 
     def post(self, request):
         email = request.data.get("email")
+
+        if not email:
+            return Response(
+                {"status": "error", "message": "Email is required"},
+                status=400
+            )
+
+        email = email.strip().lower() 
+
+        # ✅ MUST be exactly "admin"
         result = PasswordService.request_reset("admin", email)
+
         return Response(result, status=status.HTTP_200_OK)
 
 
