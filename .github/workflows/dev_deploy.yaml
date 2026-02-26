@@ -290,79 +290,74 @@ jobs:
             IMAGE_TAG="${{ needs.build-docker-image.outputs.image_tag }}"
             IMAGE_NAME="$DOCKER_ORG_NAME/mes-dev-backend:$IMAGE_TAG"
 
+            # Login to Docker
             echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USERNAME" --password-stdin
 
-            echo "Pulling image: $IMAGE_NAME"
-            docker pull $IMAGE_NAME
+            # Verify login works
+            echo "Verifying Docker login..."
+            docker pull $IMAGE_NAME || {
+              echo "Docker login failed, retrying..."
+              echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USERNAME" --password-stdin
+              docker pull $IMAGE_NAME
+            }
 
             NETWORK_NAME="mes-dev-net"
             MYSQL_CONTAINER="mes-dev-mysql-db"
 
+            # Create network if not exists
             docker network create $NETWORK_NAME 2>/dev/null || true
 
-            echo "Stopping old backend container..."
-            docker stop mes-dev-backend 2>/dev/null || true
-            docker rm mes-dev-backend 2>/dev/null || true
+            # Handle MySQL - don't recreate if exists
+            echo "Checking MySQL container..."
+            if ! docker ps -a --format '{{.Names}}' | grep -q "^$MYSQL_CONTAINER$"; then
+              echo "Creating new MySQL container..."
+              sudo mkdir -p /var/docker/mysql-data /var/docker/mysql-config
+              sudo chown -R 999:999 /var/docker/mysql-data
 
-            echo "Stopping old MySQL container..."
-            docker stop $MYSQL_CONTAINER 2>/dev/null || true
-            docker rm $MYSQL_CONTAINER 2>/dev/null || true
+              # Create MySQL config
+              sudo bash -c 'echo -e "[mysqld]\ncharacter-set-server=utf8mb4\ncollation-server=utf8mb4_0900_ai_ci\ninit-connect='\''SET NAMES utf8mb4'\''\nmax_connections=500\nwait_timeout=600\nmax_allowed_packet=64M\ninnodb_buffer_pool_size=1G\ninnodb_redo_log_capacity=512M\ninnodb_flush_log_at_trx_commit=2\ninnodb_flush_method=O_DIRECT\ntmp_table_size=32M\nmax_heap_table_size=32M\n\n[client]\ndefault-character-set=utf8mb4\n\n[mysql]\ndefault-character-set=utf8mb4" > /var/docker/mysql-config/custom.cnf'
 
-            sudo mkdir -p /var/docker/mysql-data
-            sudo mkdir -p /var/docker/mysql-config
-            sudo mkdir -p /var/docker/mes-dev-backend/{logs,static,media,cache}
+              docker run -d \
+                --name $MYSQL_CONTAINER \
+                --network $NETWORK_NAME \
+                --restart unless-stopped \
+                -e MYSQL_ROOT_PASSWORD="${{ secrets.MYSQL_ROOT_PASSWORD_DEV }}" \
+                -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
+                -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
+                -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+                -v /var/docker/mysql-data:/var/lib/mysql \
+                -v /var/docker/mysql-config:/etc/mysql/conf.d \
+                mysql:8.4.8
+            else
+              echo "MySQL container exists, ensuring it's running..."
+              docker start $MYSQL_CONTAINER 2>/dev/null || true
+            fi
 
-            sudo chown -R 999:999 /var/docker/mysql-data
-
-            echo "Creating MySQL config..."
-            sudo bash -c 'echo -e "[mysqld]\ncharacter-set-server=utf8mb4\ncollation-server=utf8mb4_0900_ai_ci\ninit-connect='\''SET NAMES utf8mb4'\''\nmax_connections=500\nwait_timeout=600\nmax_allowed_packet=64M\ninnodb_buffer_pool_size=1G\ninnodb_redo_log_capacity=512M\ninnodb_flush_log_at_trx_commit=2\ninnodb_flush_method=O_DIRECT\ntmp_table_size=32M\nmax_heap_table_size=32M\n\n[client]\ndefault-character-set=utf8mb4\n\n[mysql]\ndefault-character-set=utf8mb4" > /var/docker/mysql-config/custom.cnf'
-
-            echo "Starting MySQL..."
-            docker run -d \
-              --name $MYSQL_CONTAINER \
-              --network $NETWORK_NAME \
-              --restart unless-stopped \
-              -e MYSQL_ROOT_PASSWORD="${{ secrets.MYSQL_ROOT_PASSWORD_DEV }}" \
-              -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
-              -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
-              -e MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -v /var/docker/mysql-data:/var/lib/mysql \
-              -v /var/docker/mysql-config:/etc/mysql/conf.d \
-              mysql:8.4.8
-
-            echo "Waiting for MySQL..."
+            # Wait for MySQL
+            echo "Waiting for MySQL to be ready..."
             MAX_RETRIES=30
             COUNT=0
-            until docker run --rm --network $NETWORK_NAME mysql:8.4.8 mysqladmin ping -h $MYSQL_CONTAINER --silent; do
+            until docker exec $MYSQL_CONTAINER mysqladmin ping -h localhost --silent 2>/dev/null; do
               COUNT=$((COUNT+1))
               if [ $COUNT -ge $MAX_RETRIES ]; then
                 echo "MySQL failed to start"
-                docker logs $MYSQL_CONTAINER
+                docker logs $MYSQL_CONTAINER --tail 20
                 exit 1
               fi
               sleep 3
             done
+            echo "MySQL is ready"
 
-            echo "MySQL ready"
+            # Clean up any old backend containers
+            echo "Cleaning up old backend containers..."
+            docker rm -f mes-dev-backend 2>/dev/null || true
+            docker rm -f friendly_elion 2>/dev/null || true
+            docker rm -f $(docker ps -a | grep "mes-dev-backend" | awk '{print $1}') 2>/dev/null || true
 
-            SEEDER_FLAG_FILE="/var/docker/mysql-data/.seeders_run"
-            RUN_SEEDERS=false
+            # Create backend directories
+            sudo mkdir -p /var/docker/mes-dev-backend/{logs,static,media,cache}
 
-            if [ ! -f "$SEEDER_FLAG_FILE" ]; then
-              TABLE_COUNT=$(docker exec $MYSQL_CONTAINER \
-                mysql -u"${{ secrets.MYSQL_USER_DEV }}" \
-                -p"${{ secrets.MYSQL_PASSWORD_DEV }}" \
-                -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${{ secrets.MYSQL_DATABASE_DEV }}';" 2>/dev/null)
-
-              TABLE_COUNT=${TABLE_COUNT:-0}
-
-              if [[ "$TABLE_COUNT" =~ ^[0-9]+$ ]] && [ "$TABLE_COUNT" -eq 0 ]; then
-                RUN_SEEDERS=true
-              else
-                touch $SEEDER_FLAG_FILE
-              fi
-            fi
-
+            # Run migrations
             echo "Running migrations..."
             docker run --rm \
               --network $NETWORK_NAME \
@@ -374,7 +369,9 @@ jobs:
               $IMAGE_NAME \
               python manage.py migrate --noinput
 
-            if [ "$RUN_SEEDERS" = true ] || [ "${{ github.event.inputs.run_seeders }}" = "true" ]; then
+            # Run seeders if needed
+            SEEDER_FLAG_FILE="/var/docker/mysql-data/.seeders_run"
+            if [ ! -f "$SEEDER_FLAG_FILE" ] || [ "${{ github.event.inputs.run_seeders }}" = "true" ]; then
               echo "Running seeders..."
               docker run --rm \
                 --network $NETWORK_NAME \
@@ -385,14 +382,15 @@ jobs:
                 -e DB_PORT="3306" \
                 $IMAGE_NAME \
                 python manage.py seed_all
-
-              docker run --rm -v /var/docker/mysql-data:/data alpine sh -c "touch /data/.seeders_run"
+              touch $SEEDER_FLAG_FILE
             fi
 
+            # Start backend container
             echo "Starting backend container..."
             docker run -d \
               --name mes-dev-backend \
               --network $NETWORK_NAME \
+              --restart unless-stopped \
               -p 8080:8000 \
               -v /var/docker/mes-dev-backend/logs:/app/logs \
               -v /var/docker/mes-dev-backend/static:/app/static \
@@ -410,7 +408,7 @@ jobs:
               $IMAGE_NAME
 
             echo "Deployment completed successfully"
-            docker ps
+            docker ps | grep -E "mes-dev-backend|mes-dev-mysql-db"
 
       - name: Health Check
         if: ${{ github.event.inputs.health_check_strict == 'true' }}
