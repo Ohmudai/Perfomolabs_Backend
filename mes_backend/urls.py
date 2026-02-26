@@ -19,6 +19,7 @@ from django.urls import path
 
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI
+from core.api.unified_auth_api import UnifiedLoginAPI
 from core.api.logout_api import AdminLogoutAPI, UserLogoutAPI
 from core.api.admin_password_api import (
     AdminForgetPasswordAPI,
@@ -35,6 +36,9 @@ from core.api.user_password_api import (
 urlpatterns = [
     # Django Admin Panel
     path("django-admin/", admin.site.urls),
+
+    # Unified Login (Single endpoint for all user types)
+    path("api/login/", UnifiedLoginAPI.as_view(), name="unified-login"),
 
     # Admin Auth
     path("api/admin/login/", AdminLoginAPI.as_view(), name="admin-login"),
