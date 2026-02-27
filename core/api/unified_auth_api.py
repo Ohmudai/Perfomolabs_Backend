@@ -8,41 +8,56 @@ from core.services.unified_login_service import UnifiedLoginService
 
 
 class UnifiedLoginAPI(APIView):
-    """
-    Unified login API endpoint for all user types.
-    
-    This endpoint handles authentication for:
-    - Super Admin
-    - Admin
-    - Admin-User
-    - Regular User
-    
-    The system automatically detects the user type based on credentials.
-    """
     authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = UnifiedLoginSerializer(data=request.data)
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=400)
+        try:
+            serializer = UnifiedLoginSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        result, error = UnifiedLoginService.unified_login(
-            serializer.validated_data["email"],
-            serializer.validated_data["password"],
-        )
-
-        if error:
-            return Response(
-                {"status": "error", "message": error},
-                status=401
+            result, error = UnifiedLoginService.unified_login(
+                serializer.validated_data["email"],
+                serializer.validated_data["password"],
+                request
             )
 
-        return Response(
-            {
-                "status": "success",
-                "message": "Login successful",
-                **result
-            },
-            status=200
-        )
+            if error:
+                # Rate limit
+                if isinstance(error, dict) and error.get("code") == "RATE_LIMITED":
+                    return Response(
+                        {"status": "error", "message": error["message"]},
+                        status=status.HTTP_429_TOO_MANY_REQUESTS
+                    )
+
+                # Account inactive
+                if error in ["Account inactive", "Account is inactive"]:
+                    return Response(
+                        {"status": "error", "message": error},
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+
+                # Invalid credentials
+                return Response(
+                    {"status": "error", "message": error},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            return Response(
+                {
+                    "status": "success",
+                    "message": "Login successful",
+                    **result
+                },
+                status=status.HTTP_200_OK
+            )
+
+        except Exception:
+            return Response(
+                {
+                    "status": "error",
+                    "message": "Internal server error"
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

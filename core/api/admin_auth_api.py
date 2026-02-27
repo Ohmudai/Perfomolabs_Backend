@@ -14,19 +14,31 @@ class AdminLoginAPI(APIView):
     def post(self, request):
 
         serializer = AdminLoginSerializer(data=request.data)
-
         if not serializer.is_valid():
-            return Response(serializer.errors, status=400)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         result, error = AuthService.admin_login(
             serializer.validated_data["email"],
-            serializer.validated_data["password"]
+            serializer.validated_data["password"],
+            request
         )
 
         if error:
+            if isinstance(error, dict) and error.get("code") == "RATE_LIMITED":
+                return Response(
+                    {"status": "error", "message": error["message"]},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS
+                )
+
+            if error == "Account is inactive":
+                return Response(
+                    {"status": "error", "message": error},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
             return Response(
                 {"status": "error", "message": error},
-                status=401
+                status=status.HTTP_401_UNAUTHORIZED
             )
 
         return Response(
@@ -35,7 +47,7 @@ class AdminLoginAPI(APIView):
                 "message": "Login successful",
                 **result
             },
-            status=200
+            status=status.HTTP_200_OK
         )
     
 class AdminRefreshTokenAPI(APIView):
@@ -57,6 +69,12 @@ class AdminRefreshTokenAPI(APIView):
         )
 
         if error:
+            if isinstance(error, dict) and error.get("code") == "RATE_LIMITED":
+                return Response(
+                    {"status": "error", "message": error["message"]},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS
+                )
+
             return Response(
                 {"status": "error", "message": error},
                 status=status.HTTP_401_UNAUTHORIZED
