@@ -13,17 +13,17 @@ class LogoutService:
         try:
             access_token = AccessToken(token)
 
-            # 1️⃣ Hash the JWT (same reason as refresh tokens)
+            # Hash the JWT (same reason as refresh tokens)
             token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
 
-            # 2️⃣ Convert exp -> datetime
+            # Convert exp -> datetime
             exp_timestamp = access_token["exp"]
             expires_at = datetime.fromtimestamp(
                 exp_timestamp,
                 tz=dt_timezone.utc
             )
            
-            # 3️⃣ Store hashed token
+            # Store hashed token
             JWTBlacklist.objects.create(
                 token=token_hash,
                 expires_at=expires_at

@@ -18,7 +18,7 @@ class UnifiedLoginService:
         Authenticate user and determine user type automatically.
         """
 
-        # 1️ Try admin login first
+        # Try admin login first
         admin_result, admin_error = AuthService.admin_login(
             email,
             password,
@@ -42,7 +42,7 @@ class UnifiedLoginService:
 
             return admin_result, None
 
-        # 2️ Try user login only if admin credentials invalid
+        # Try user login only if admin credentials invalid
         if admin_error == "Invalid credentials":
             user_result, user_error = UserAuthService.user_login(
                 email,
