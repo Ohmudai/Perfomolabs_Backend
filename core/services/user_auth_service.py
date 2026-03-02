@@ -31,7 +31,7 @@ class UserAuthService:
                 )
             return None, "Invalid credentials"
 
-        # 🔒 HARD LOCK
+        # HARD LOCK
         if user.locked_until and user.locked_until > timezone.now():
             if request:
                 AuditLogService.log_login_attempt(
@@ -67,7 +67,7 @@ class UserAuthService:
                 )
             return None, "Invalid credentials"
 
-        # ✅ SUCCESS
+        # SUCCESS
         user.failed_login_attempts = 0
         user.locked_until = None
         user.last_login = timezone.now()

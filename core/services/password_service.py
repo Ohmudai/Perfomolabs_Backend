@@ -13,9 +13,7 @@ from core.models.user.users import User
 class PasswordService:
     RESET_TOKEN_EXPIRY_MINUTES = 15
 
-    # -------------------------
     # PASSWORD VALIDATION
-    # -------------------------
     @staticmethod
     def validate_password(password: str):
         if len(password) < 8:
@@ -35,9 +33,8 @@ class PasswordService:
 
         return None
 
-    # -------------------------
+
     # FORGOT PASSWORD
-    # -------------------------
     @staticmethod
     def request_reset(user_type: str, email: str):
         user = None
@@ -71,9 +68,7 @@ class PasswordService:
             "reset_token": reset_token
         }
 
-    # -------------------------
     # RESET PASSWORD
-    # -------------------------
     @staticmethod
     def reset_password(user_type: str, token: str, new_password: str, confirm_password: str):
         if new_password != confirm_password:
@@ -121,9 +116,7 @@ class PasswordService:
             "message": "Password reset successful. Please login again."
         }, None
 
-    # -------------------------
     # CHANGE PASSWORD
-    # -------------------------
     @staticmethod
     def change_password(user_type: str, user_id: int, old_password: str, new_password: str, confirm_password: str):
         if new_password != confirm_password:
