@@ -8,7 +8,10 @@ from core.models.auth.password_reset_token import PasswordResetToken
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.models.admin.admin_users import AdminUser
 from core.models.user.users import User
-
+from django.utils import timezone
+import os
+from django.core.mail import send_mail
+from django.conf import settings
 
 class PasswordService:
     RESET_TOKEN_EXPIRY_MINUTES = 15
@@ -40,6 +43,7 @@ class PasswordService:
     # -------------------------
     @staticmethod
     def request_reset(user_type: str, email: str):
+        PasswordService.cleanup_expired_tokens() 
         user = None
 
         if user_type == "admin":
@@ -61,15 +65,52 @@ class PasswordService:
             user_id=user.admin_user_id if user_type == "admin" else user.user_id,
             token=reset_token,
             expires_at=timezone.now() + timedelta(minutes=PasswordService.RESET_TOKEN_EXPIRY_MINUTES),
-            is_used=False
+            is_used=False,
+              email = user.email,
+              user_type = user_type
+             
+          
+
         )
+        reset_pass_link = f"{os.getenv('reset_pass_url')}/set-password?token={reset_token}&email={user.email}&userType={user_type}"
+        try:
+            send_mail(
+        subject="Password Reset Request",
+        message=f"Hi {user.email},\n\nClick the link below to reset your password:\n{reset_pass_link}\n\nIf you didn't request this, please ignore this email.",
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=["shahom2k2@gmail.com"],
+        fail_silently=False,
+    )
+        except Exception as e:
+                print("Error sending password reset email:", e)  
+        
+
 
         # DEV MODE: return token for testing
         return {
             "status": "success",
             "message": "Password reset token generated",
-            "reset_token": reset_token
+            "reset_token": reset_token,
+            "reset_pass_link": reset_pass_link
+
         }
+
+    #CLEANUP EXPIRED TOKENS LOGIC
+    @staticmethod
+    def cleanup_expired_tokens():
+        # This deletes the entire row where token is expired
+        PasswordResetToken.objects.filter(
+            expires_at__lt=timezone.now()
+        ).delete()
+
+    #CLEANUP USED TOKEN
+    @staticmethod
+    def cleanup_used_tokens():
+        """
+        Delete all password reset tokens that have been used.
+        """
+        # Deletes all rows where is_used=True
+        PasswordResetToken.objects.filter(is_used=True).delete()
 
     # -------------------------
     # RESET PASSWORD
@@ -109,6 +150,8 @@ class PasswordService:
         # Invalidate reset token
         reset_record.is_used = True
         reset_record.save()
+        
+        PasswordService.cleanup_used_tokens()
 
         # Invalidate refresh tokens
         AuthRefreshToken.objects.filter(
