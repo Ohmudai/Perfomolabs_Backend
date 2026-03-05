@@ -39,7 +39,7 @@ class AdminUser(models.Model):
 
     failed_login_attempts = models.IntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
-
+    
     metadata = models.JSONField(null=True, blank=True)
 
     timezone = models.CharField(max_length=50, default="Asia/Kolkata")

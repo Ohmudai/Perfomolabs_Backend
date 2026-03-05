@@ -35,6 +35,7 @@ ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_
 # Application definition
 
 INSTALLED_APPS = [
+    'corsheaders',
     'core',
     'rest_framework',
     'django.contrib.admin',
@@ -54,6 +55,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
 ]
 
 ROOT_URLCONF = 'mes_backend.urls'
@@ -168,3 +170,21 @@ LOGGING = {
         },
     },
 }
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:4200",
+    "https://dev.mes.performolabs.in/",
+    "https://devmesapi.performolabs.in/"
+]
+
+# Email setting configuration
+
+# settings.py
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'performolabsindiapvt@gmail.com'
+EMAIL_HOST_PASSWORD = os.getenv("app_password")
+DEFAULT_FROM_EMAIL = 'performolabsindiapvt@gmail.com'
