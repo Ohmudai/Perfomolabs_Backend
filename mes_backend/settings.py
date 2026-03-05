@@ -173,8 +173,8 @@ LOGGING = {
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:4200",
-    "https://dev.mes.performolabs.in/",
-    "https://devmesapi.performolabs.in/"
+    "https://dev.mes.performolabs.in",
+    "https://devmesapi.performolabs.in"
 ]
 
 # Email setting configuration
