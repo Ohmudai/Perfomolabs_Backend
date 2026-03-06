@@ -8,6 +8,9 @@ from core.models.admin.admin_users import AdminUser
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
 
+MAX_LOGIN_ATTEMPTS = 5
+LOCK_TIME_MINUTES = 15
+
 
 class AuthService:
 
@@ -31,29 +34,38 @@ class AuthService:
                 )
             return None, "Invalid credentials"
 
-        #  HARD LOCK
-        if admin.locked_until and admin.locked_until > timezone.now():
-            if request:
-                AuditLogService.log_login_attempt(
-                    user_type="ADMIN",
-                    user_id=admin.admin_user_id,
-                    email=email,
-                    request=request,
-                    success=False,
-                    failure_reason="Rate limited"
-                )
-            return None, {
-                "code": "RATE_LIMITED",
-                "message": "Too many failed login attempts. Try again after 15 minutes."
-            }
+        # HARD LOCK CHECK
+        if admin.locked_until:
+            if admin.locked_until > timezone.now():
+                if request:
+                    AuditLogService.log_login_attempt(
+                        user_type="ADMIN",
+                        user_id=admin.admin_user_id,
+                        email=email,
+                        request=request,
+                        success=False,
+                        failure_reason="Rate limited"
+                    )
+                return None, {
+                    "code": "RATE_LIMITED",
+                    "message": f"Too many failed login attempts. Try again after {LOCK_TIME_MINUTES} minutes."
+                }
+            else:
+                # Auto unlock after time expires
+                admin.locked_until = None
+                admin.failed_login_attempts = 0
+                admin.save()
 
+        # PASSWORD CHECK
         if not bcrypt.checkpw(
             password.encode("utf-8"),
             admin.password_hash.encode("utf-8")
         ):
             admin.failed_login_attempts += 1
-            if admin.failed_login_attempts >= 5:
-                admin.locked_until = timezone.now() + timedelta(minutes=15)
+
+            if admin.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
+                admin.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
+
             admin.save()
 
             if request:
@@ -65,9 +77,10 @@ class AuthService:
                     success=False,
                     failure_reason="Invalid credentials"
                 )
+
             return None, "Invalid credentials"
 
-        #  SUCCESS
+        # SUCCESS LOGIN
         admin.failed_login_attempts = 0
         admin.locked_until = None
         admin.last_login = timezone.now()
@@ -87,6 +100,7 @@ class AuthService:
         refresh["is_super_admin"] = admin.is_super_admin
 
         token_hash = hashlib.sha256(str(refresh).encode("utf-8")).hexdigest()
+
         AuthRefreshToken.objects.create(
             token_hash=token_hash,
             user_type="admin",
