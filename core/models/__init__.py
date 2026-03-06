@@ -15,8 +15,4 @@ from core.models.auth.user_session import UserSession
 # JWT blacklist model
 from core.models.auth.jwt_blacklist import JWTBlacklist
 
-# fabric module models
-
-from core.models.fabric.fabric_type import MesFabricTypeMas
-from core.models.fabric.grey_fabric_type import MesGreyFabricTypeMas
 
