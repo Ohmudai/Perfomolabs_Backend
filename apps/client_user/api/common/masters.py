@@ -2,8 +2,8 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from rest_framework.parsers import JSONParser
-from core.models.company import CompanyMas
-from core.serializers.company_serializer import CompanySerializer
+from apps.client_user.models.Common.company import CompanyMas
+from apps.client_user.serializers.common.company_serializer import CompanySerializer
 from django.utils import timezone
 import json
 

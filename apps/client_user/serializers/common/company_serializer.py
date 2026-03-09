@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from core.models.company import CompanyMas
+from apps.client_user.models.Common.company import CompanyMas
 
 
 class CompanySerializer(serializers.ModelSerializer):

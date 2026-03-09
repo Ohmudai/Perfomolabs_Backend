@@ -31,9 +31,9 @@ from core.api.user_password_api import (
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
-from core.api.company_api import company_list_create, company_detail
+from apps.client_user.api.common.masters import company_list_create, company_detail
 
-from apps.client_user.views import FabricGodownMasAPI, FabricGodownMasDetailAPI
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 
 
 urlpatterns = [
@@ -67,6 +67,15 @@ urlpatterns = [
     # Company Master
     path("api/company/", company_list_create, name="company-list-create"),
     path("api/company/<int:pk>/", company_detail, name="company-detail"),
-    path("api/fabric-godown/", FabricGodownMasAPI.as_view()),
+
+
+    # fabric masters
+    # fabric masters
+    
+    path("api/fabric-godown/list", GetFabricGodownList.as_view()),
     path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+
+    # fabric masters
+    # fabric masters
 ]
+
