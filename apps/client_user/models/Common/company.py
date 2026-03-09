@@ -2,15 +2,15 @@ from django.db import models
 
 
 class CompanyMas(models.Model):
-    name = models.CharField(max_length=60)
+    name = models.CharField(max_length=60, unique=True)
     phone_no = models.CharField(max_length=255)
     address1 = models.CharField(max_length=255)
     address2 = models.CharField(max_length=255)
     city = models.CharField(max_length=255)
     state = models.CharField(max_length=255)
     country = models.CharField(max_length=255)
-    pan_no = models.CharField(max_length=255)
-    gst_in = models.CharField(max_length=255)
+    pan_no = models.CharField(max_length=255, unique=True, blank=True, null=True)
+    gst_in = models.CharField(max_length=255, unique=True)
     status = models.BooleanField()
     created_time = models.DateTimeField()
     updated_time = models.DateTimeField()

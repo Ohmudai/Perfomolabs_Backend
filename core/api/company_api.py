@@ -66,10 +66,16 @@ def company_list_create(request):
                     'message': 'Company created successfully'
                 }, status=201)
             else:
+                # Format validation errors into clear messages
+                error_messages = []
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+                
                 return JsonResponse({
                     'result': None,
                     'status': False,
-                    'message': str(serializer.errors)
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed'
                 }, status=400)
         except Exception as e:
             return JsonResponse({
