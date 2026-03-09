@@ -15,4 +15,6 @@ from core.models.auth.user_session import UserSession
 # JWT blacklist model
 from core.models.auth.jwt_blacklist import JWTBlacklist
 
+# Company domain models
+from core.models.company.company import CompanyMas
 
