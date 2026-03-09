@@ -1,29 +1,35 @@
 from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.permissions import AllowAny
-
-
 from core.services.api_response  import api_response
-
+from core.services.auth_service import AuthService
 from apps.client_user.models.fabric.fabric_godown_mas import MesFabricGodownMas
 from apps.client_user.serializers.fabric.fabric_godown_mas_serializer import FabricGodownMasSerializer
 
 
 class GetFabricGodownList(APIView):
-    
+
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
         data = MesFabricGodownMas.objects.all()
         serializer = FabricGodownMasSerializer(data, many=True)
-        return api_response('true','', serializer.data,'')
+
+        return api_response('true', '', serializer.data, '')       
+                      
     
 
 class FabricGodownMasAPI(APIView):
     
     permission_classes = [AllowAny]
-    authentication_classes = []
+    # authentication_classes = []
 
     def get(self, request):
         data = MesFabricGodownMas.objects.all()

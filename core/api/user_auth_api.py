@@ -50,7 +50,7 @@ class UserLoginAPI(APIView):
         )
     
 class UserRefreshTokenAPI(APIView):
-    authentication_classes = []
+    # authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):

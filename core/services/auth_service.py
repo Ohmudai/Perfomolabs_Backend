@@ -117,3 +117,16 @@ class AuthService:
                 "role": "admin"
             }
         }, None
+
+    @staticmethod
+    def get_bearer_token(request):
+        auth = request.headers.get("Authorization")
+
+        if not auth or not auth.startswith("Bearer "):
+            return None, Response(
+                {"status": "error", "message": "Authorization token missing"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        token = auth.split(" ")[1]
+        return token, None
