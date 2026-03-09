@@ -1,1 +1,2 @@
-from core.models.company.company import CompanyMas
+
+from apps.client_user.models.Common.company import CompanyMas
