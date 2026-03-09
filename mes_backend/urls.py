@@ -33,6 +33,8 @@ from core.api.user_password_api import (
 )
 from core.api.company_api import company_list_create, company_detail
 
+from apps.client_user.views import FabricGodownMasAPI, FabricGodownMasDetailAPI
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -65,4 +67,6 @@ urlpatterns = [
     # Company Master
     path("api/company/", company_list_create, name="company-list-create"),
     path("api/company/<int:pk>/", company_detail, name="company-detail"),
+    path("api/fabric-godown/", FabricGodownMasAPI.as_view()),
+    path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
 ]
