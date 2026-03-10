@@ -34,6 +34,7 @@ from core.api.user_password_api import (
 from apps.client_user.api.common.masters import company_list_create, company_detail
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
+from apps.client_user.api.fabric.fab_po import getFabPoListApi
 
 
 urlpatterns = [
@@ -77,5 +78,25 @@ urlpatterns = [
 
     # fabric masters
     # fabric masters
+
+
+    # common masters
+    # common masters
+
+
+    path("api/size/list/", GetFabricGodownList.as_view()),
+    path("api/size/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+
+    # common masters
+    # common masters
+
+    # fabric_trans
+    # fabric_trans
+
+
+    path("api/fab_po/list/", getFabPoListApi.as_view()),
+
+    # fabric_trans
+    # fabric_trans
 ]
 
