@@ -17,8 +17,6 @@ class getFabPoListApi(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-
-
     def post(self, request):
 
         queryset = FabPoList.objects.all().order_by('id')
@@ -30,7 +28,7 @@ class getFabPoListApi(APIView):
 
         serializer = FabricPoListSerializer(result_page, many=True)
 
-        return api_response('false',queryset.count(), 'success',connection.queries, serializer.data,'',200)
+        return api_response('false',queryset.count(), 'success','', serializer.data,'',200)
 
     
 
