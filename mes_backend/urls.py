@@ -31,7 +31,7 @@ from core.api.user_password_api import (
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
-from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_po import getFabPoListApi
@@ -66,8 +66,8 @@ urlpatterns = [
     path("api/user/change-password/", UserChangePasswordAPI.as_view()),
 
     # Company Master
-    path("api/company/", company_list_create, name="company-list-create"),
-    path("api/company/<int:pk>/", company_detail, name="company-detail"),
+    path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
+    path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
 
 
     # fabric masters
