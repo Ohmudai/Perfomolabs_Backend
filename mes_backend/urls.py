@@ -33,7 +33,8 @@ from core.api.user_password_api import (
 )
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
+
 from apps.client_user.api.fabric.fab_po import getFabPoListApi
 
 
@@ -123,5 +124,17 @@ urlpatterns = [
 
     #Defect Master
     #Defect Master
+
+    #rack Master
+    #rack Master
+
+    path("api/rack", RackMasAPI.as_view()),
+    path("api/rack/list", GetRackList.as_view()),
+    path("api/rack/<int:id>/", RackMasDetailAPI.as_view()),
+
+
+
+    #rack Master
+    #rack Master
 ]
 

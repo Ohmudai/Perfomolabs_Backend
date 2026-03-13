@@ -4,6 +4,8 @@ from rest_framework.permissions import AllowAny
 from core.services.api_response  import api_response
 from core.services.auth_service import AuthService
 from apps.client_user.models.fabric.fabric_godown_mas import MesFabricGodownMas
+from apps.client_user.models.fabric.mes_rack_mas import MesRackMas, MesRackLineDetails
+from apps.client_user.serializers.fabric.rack_mas_serializer import RackLineDetailsSerializer,RackMasSerializer
 from apps.client_user.serializers.fabric.fabric_godown_mas_serializer import FabricGodownMasSerializer
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.serializers.fabric.defect_category_mas_serializer import DefectCategoryMasSerializer
@@ -368,3 +370,174 @@ class DefectMasDetailAPI(APIView):
             serializer.errors,
             ''
         )        
+
+
+
+class GetRackList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = MesRackMas.objects.all().order_by('-id')
+
+        serializer = RackMasSerializer(data, many=True)
+
+        return api_response(
+            'true',
+            0,
+            'success',
+            '',
+            serializer.data,
+            ''
+        )
+
+
+class RackMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = json.loads(request.data.get('value'))
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+
+        # Duplicate Check
+        if MesRackMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Rack already exists',
+                '',
+                ''
+            )
+
+        serializer = RackMasSerializer(data=data)
+
+        if serializer.is_valid():
+
+            rack = serializer.save()
+
+            line_details = data.get('line_details', [])
+
+            for line in line_details:
+
+                MesRackLineDetails.objects.create(
+                    rack_id=rack.id,
+                    rack_name=line.get('rack_name'),
+                    created_by=data['created_by'],
+                    updated_by=data['updated_by']
+                )
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Rack Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+
+
+class RackMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(MesRackMas, id=id)
+
+        serializer = RackMasSerializer(obj)
+
+        return api_response(
+            'true',
+            0,
+            'success',
+            '',
+            serializer.data,
+            ''
+        )
+
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(MesRackMas, id=id)
+
+        data = json.loads(request.data.get('value'))
+
+        name = data.get('name')
+
+        # ✅ Duplicate Check (Exclude current record)
+        if MesRackMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Rack already exists',
+                '',
+                ''
+            )
+
+        data['updated_by'] = 1
+
+        serializer = RackMasSerializer(obj, data=data, partial=True)
+
+        if serializer.is_valid():
+
+            serializer.save()
+
+            # ✅ Delete old rack lines
+            MesRackLineDetails.objects.filter(rack_id=id).delete()
+
+            # ✅ Save new rack lines
+            line_details = data.get('line_details', [])
+
+            for line in line_details:
+
+                MesRackLineDetails.objects.create(
+                    rack_id=id,
+                    rack_name=line.get('rack_name'),
+                    created_by=obj.created_by,
+                    updated_by=data['updated_by']
+                )
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
