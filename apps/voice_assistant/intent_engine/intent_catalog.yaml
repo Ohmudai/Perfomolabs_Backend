@@ -1,0 +1,10 @@
+intents:
+  - production_status
+  - planning_status
+  - cutplan_roll_allocation
+  - cutplan_fabric_utilization
+  - cutplan_leftover_fabric
+  - machine_maintenance_status
+  - machine_operational_explain
+  - deviation_tracking
+  - unknown
