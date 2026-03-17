@@ -1,0 +1,1 @@
+from .fabric_godown_mas_serializer import FabricGodownMasSerializer

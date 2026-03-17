@@ -27,6 +27,7 @@ class User(models.Model):
     designation = models.CharField(max_length=150, null=True, blank=True)
 
     role_id = models.IntegerField()
+    
 
     status_id = models.IntegerField()
 

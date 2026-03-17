@@ -1,18 +1,21 @@
 import bcrypt
 import hashlib
 from datetime import timedelta
-
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models.admin.admin_users import AdminUser
 from core.models.auth.refresh_token import AuthRefreshToken
+from core.services.audit_log_service import AuditLogService
+
+MAX_LOGIN_ATTEMPTS = 5
+LOCK_TIME_MINUTES = 15
 
 
 class AuthService:
 
     @staticmethod
-    def admin_login(email, password):
+    def admin_login(email, password, request=None):
 
         admin = AdminUser.objects.filter(
             email=email,
@@ -20,38 +23,84 @@ class AuthService:
         ).first()
 
         if not admin:
+            if request:
+                AuditLogService.log_login_attempt(
+                    user_type="ADMIN",
+                    user_id=None,
+                    email=email,
+                    request=request,
+                    success=False,
+                    failure_reason="Invalid credentials"
+                )
             return None, "Invalid credentials"
 
-        if not admin.is_active:
-            return None, "Account is inactive"
+        # HARD LOCK CHECK
+        if admin.locked_until:
+            if admin.locked_until > timezone.now():
+                if request:
+                    AuditLogService.log_login_attempt(
+                        user_type="ADMIN",
+                        user_id=admin.admin_user_id,
+                        email=email,
+                        request=request,
+                        success=False,
+                        failure_reason="Rate limited"
+                    )
+                return None, {
+                    "code": "RATE_LIMITED",
+                    "message": f"Too many failed login attempts. Try again after {LOCK_TIME_MINUTES} minutes."
+                }
+            else:
+                # Auto unlock after time expires
+                admin.locked_until = None
+                admin.failed_login_attempts = 0
+                admin.save()
 
-        if admin.locked_until and admin.locked_until > timezone.now():
-            return None, "Account is temporarily locked"
-
+        # PASSWORD CHECK
         if not bcrypt.checkpw(
             password.encode("utf-8"),
             admin.password_hash.encode("utf-8")
         ):
             admin.failed_login_attempts += 1
-            if admin.failed_login_attempts >= 5:
-                admin.locked_until = timezone.now() + timedelta(minutes=15)
+
+            if admin.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
+                admin.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
+
             admin.save()
+
+            if request:
+                AuditLogService.log_login_attempt(
+                    user_type="ADMIN",
+                    user_id=admin.admin_user_id,
+                    email=email,
+                    request=request,
+                    success=False,
+                    failure_reason="Invalid credentials"
+                )
+
             return None, "Invalid credentials"
 
+        # SUCCESS LOGIN
         admin.failed_login_attempts = 0
         admin.locked_until = None
         admin.last_login = timezone.now()
         admin.save()
 
+        if request:
+            AuditLogService.log_login_attempt(
+                user_type="ADMIN",
+                user_id=admin.admin_user_id,
+                email=email,
+                request=request,
+                success=True
+            )
+
         refresh = RefreshToken()
         refresh["admin_user_id"] = admin.admin_user_id
         refresh["is_super_admin"] = admin.is_super_admin
 
-        # 🔑 STORE refresh token
-        import hashlib
-        from core.models.auth.refresh_token import AuthRefreshToken
+        token_hash = hashlib.sha256(str(refresh).encode("utf-8")).hexdigest()
 
-        token_hash = hashlib.sha256(str(refresh).encode('utf-8')).hexdigest()
         AuthRefreshToken.objects.create(
             token_hash=token_hash,
             user_type="admin",
@@ -70,49 +119,14 @@ class AuthService:
         }, None
 
     @staticmethod
-    def admin_refresh_token(refresh_token, request):
-        try:
-            token_hash = hashlib.sha256(refresh_token.encode('utf-8')).hexdigest()
+    def get_bearer_token(request):
+        auth = request.headers.get("Authorization")
 
-            stored_token = AuthRefreshToken.objects.filter(
-                token_hash=token_hash,
-                user_type="admin",
-                is_revoked=False,
-                expires_at__gt=timezone.now()
-            ).first()
-
-            if not stored_token:
-                # Check if token exists but is revoked or expired for better error message
-                expired_token = AuthRefreshToken.objects.filter(
-                    token_hash=token_hash,
-                    user_type="admin"
-                ).first()
-                
-                if expired_token:
-                    if expired_token.is_revoked:
-                        return None, "Refresh token was revoked"
-                    if expired_token.expires_at <= timezone.now():
-                        return None, "Refresh token has expired"
-                
-                return None, "Invalid or expired refresh token"
-
-            stored_token.is_revoked = True
-            stored_token.save()
-
-            refresh = RefreshToken()
-            refresh["admin_user_id"] = stored_token.user_id
-
-            new_token_hash = hashlib.sha256(str(refresh).encode('utf-8')).hexdigest()
-            AuthRefreshToken.objects.create(
-                token_hash=new_token_hash,
-                user_type="admin",
-                user_id=stored_token.user_id,
-                expires_at=timezone.now() + timedelta(days=7)
+        if not auth or not auth.startswith("Bearer "):
+            return None, Response(
+                {"status": "error", "message": "Authorization token missing"},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
-            return {
-                "token": str(refresh.access_token)
-            }, None
-
-        except Exception:
-            return None, "Refresh token failed"
+        token = auth.split(" ")[1]
+        return token, None

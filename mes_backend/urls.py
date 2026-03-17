@@ -1,7 +1,7 @@
 """
 URL configuration for mes_backend project.
 
-The `urlpatterns` list routes URLs to views. For more information please see:
+The urlpatterns list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/5.1/topics/http/urls/
 Examples:
 Function views
@@ -31,6 +31,10 @@ from core.api.user_password_api import (
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
+from apps.client_user.api.common.masters import company_list_create, company_detail
+
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
+from apps.client_user.api.fabric.fab_po import getFabPoListApi
 
 
 urlpatterns = [
@@ -60,5 +64,39 @@ urlpatterns = [
     path("api/user/forgetpassword/", UserForgetPasswordAPI.as_view()),
     path("api/user/reset-password/", UserResetPasswordAPI.as_view()),
     path("api/user/change-password/", UserChangePasswordAPI.as_view()),
+
+    # Company Master
+    path("api/company/", company_list_create, name="company-list-create"),
+    path("api/company/<int:pk>/", company_detail, name="company-detail"),
+
+
+    # fabric masters
+    # fabric masters
+    
+    path("api/fabric-godown/list", GetFabricGodownList.as_view()),
+    path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+
+    # fabric masters
+    # fabric masters
+
+
+    # common masters
+    # common masters
+
+
+    path("api/size/list/", GetFabricGodownList.as_view()),
+    path("api/size/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+
+    # common masters
+    # common masters
+
+    # fabric_trans
+    # fabric_trans
+
+
+    path("api/fab_po/list/", getFabPoListApi.as_view()),
+
+    # fabric_trans
+    # fabric_trans
 ]
 

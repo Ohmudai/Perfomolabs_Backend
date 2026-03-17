@@ -1,0 +1,27 @@
+from django.db import models
+
+
+class CompanyMas(models.Model):
+    name = models.CharField(max_length=60, unique=True)
+    phone_no = models.CharField(max_length=255)
+    address1 = models.CharField(max_length=255)
+    address2 = models.CharField(max_length=255)
+    city = models.CharField(max_length=255)
+    state = models.CharField(max_length=255)
+    country = models.CharField(max_length=255)
+    pan_no = models.CharField(max_length=255, unique=True, blank=True, null=True)
+    gst_in = models.CharField(max_length=255, unique=True)
+    status = models.BooleanField()
+    created_time = models.DateTimeField()
+    updated_time = models.DateTimeField()
+    created_by = models.CharField(max_length=255)
+    updated_by = models.CharField(max_length=255)
+
+    class Meta:
+        db_table = "company_mas"
+        indexes = [
+            models.Index(fields=["status"], name="idx_status"),
+        ]
+
+    def __str__(self):
+        return self.name

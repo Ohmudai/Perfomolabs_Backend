@@ -15,3 +15,4 @@ from core.models.auth.user_session import UserSession
 # JWT blacklist model
 from core.models.auth.jwt_blacklist import JWTBlacklist
 
+
