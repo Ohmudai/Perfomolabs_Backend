@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 import os
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL
 
 
 @dataclass
@@ -17,14 +18,23 @@ class ReadOnlyDBClient:
 
     def __init__(self, config: DBConfig | None = None) -> None:
         self.config = config or DBConfig(
-            host=os.getenv("MES_DB_HOST", "127.0.0.1"),
-            port=int(os.getenv("MES_DB_PORT", "3306")),
-            db_name=os.getenv("MES_DB_NAME", "mes_database"),
-            user=os.getenv("MES_DB_USER", "readonly_user"),
-            password=os.getenv("MES_DB_PASSWORD", ""),
+            # Reuse the same DB env keys used by Django settings.py
+            host=os.getenv("DB_HOST", "127.0.0.1"),
+            port=int(os.getenv("DB_PORT", "3306")),
+            db_name=os.getenv("DB_NAME", "mes_database"),
+            user=os.getenv("DB_USER", "root"),
+            password=os.getenv("DB_PASSWORD", ""),
+        )
+        db_url = URL.create(
+            "mysql+pymysql",
+            username=self.config.user,
+            password=self.config.password,
+            host=self.config.host,
+            port=self.config.port,
+            database=self.config.db_name,
         )
         self._engine = create_engine(
-            f"mysql+pymysql://{self.config.user}:{self.config.password}@{self.config.host}:{self.config.port}/{self.config.db_name}",
+            db_url,
             pool_pre_ping=True,
         )
 
