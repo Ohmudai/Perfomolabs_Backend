@@ -7,6 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models.admin.admin_users import AdminUser
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
+from core.models.auth.user_session import UserSession
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCK_TIME_MINUTES = 15
@@ -34,7 +35,6 @@ class AuthService:
                 )
             return None, "Invalid credentials"
 
-        # HARD LOCK CHECK
         if admin.locked_until:
             if admin.locked_until > timezone.now():
                 if request:
@@ -51,12 +51,10 @@ class AuthService:
                     "message": f"Too many failed login attempts. Try again after {LOCK_TIME_MINUTES} minutes."
                 }
             else:
-                # Auto unlock after time expires
                 admin.locked_until = None
                 admin.failed_login_attempts = 0
                 admin.save()
 
-        # PASSWORD CHECK
         if not bcrypt.checkpw(
             password.encode("utf-8"),
             admin.password_hash.encode("utf-8")
@@ -80,7 +78,6 @@ class AuthService:
 
             return None, "Invalid credentials"
 
-        # SUCCESS LOGIN
         admin.failed_login_attempts = 0
         admin.locked_until = None
         admin.last_login = timezone.now()
@@ -98,6 +95,46 @@ class AuthService:
         refresh = RefreshToken()
         refresh["admin_user_id"] = admin.admin_user_id
         refresh["is_super_admin"] = admin.is_super_admin
+
+        # ================= SESSION MANAGEMENT START =================
+
+        ip_address = None
+        user_agent = None
+
+        if request:
+            ip_address = request.META.get("REMOTE_ADDR")
+            user_agent = request.META.get("HTTP_USER_AGENT")
+
+        active_sessions = UserSession.objects.filter(
+            user_id=admin.admin_user_id,
+            is_active=True,
+            expires_at__gt=timezone.now()
+        )
+
+        for session in active_sessions:
+            session.is_active = False
+            session.save()
+
+            if request:
+                AuditLogService.log_login_attempt(
+                    user_type="ADMIN",
+                    user_id=admin.admin_user_id,
+                    email=email,
+                    request=request,
+                    success=True,
+                    failure_reason="FORCE_LOGOUT"
+                )
+
+        UserSession.objects.create(
+            user_id=admin.admin_user_id,
+            session_token=str(refresh.access_token),
+            ip_address=ip_address,
+            user_agent=user_agent,
+            expires_at=timezone.now() + timedelta(hours=8),
+            is_active=True
+        )
+
+        # ================= SESSION MANAGEMENT END =================
 
         token_hash = hashlib.sha256(str(refresh).encode("utf-8")).hexdigest()
 
@@ -117,16 +154,3 @@ class AuthService:
                 "role": "admin"
             }
         }, None
-
-    @staticmethod
-    def get_bearer_token(request):
-        auth = request.headers.get("Authorization")
-
-        if not auth or not auth.startswith("Bearer "):
-            return None, Response(
-                {"status": "error", "message": "Authorization token missing"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        token = auth.split(" ")[1]
-        return token, None

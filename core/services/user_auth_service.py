@@ -7,6 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models.user.users import User
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
+from core.models.auth.user_session import UserSession
 
 
 MAX_LOGIN_ATTEMPTS = 5
@@ -52,7 +53,6 @@ class UserAuthService:
                     "message": f"Too many failed login attempts. Try again after {LOCK_TIME_MINUTES} minutes."
                 }
             else:
-                # Auto unlock if time passed
                 user.locked_until = None
                 user.failed_login_attempts = 0
                 user.save()
@@ -96,9 +96,40 @@ class UserAuthService:
                 success=True
             )
 
-        refresh = RefreshToken()
+        # ================= TOKEN GENERATION =================
+        refresh = RefreshToken.for_user(user)
         refresh["user_id"] = user.user_id
 
+        access_token = str(refresh.access_token)
+
+        # ================= SESSION MANAGEMENT START =================
+
+        ip_address = None
+        user_agent = None
+
+        if request:
+            ip_address = request.META.get("REMOTE_ADDR")
+            user_agent = request.META.get("HTTP_USER_AGENT")
+
+        #  IMPORTANT: deactivate ALL previous sessions for this user
+        UserSession.objects.filter(
+            user_id=user.user_id,
+            is_active=True
+        ).update(is_active=False)
+
+        #  create NEW session
+        UserSession.objects.create(
+            user_id=user.user_id,
+            session_token=access_token,   # ✅ MUST MATCH AUTH HEADER
+            ip_address=ip_address,
+            user_agent=user_agent,
+            expires_at=timezone.now() + timedelta(hours=8),
+            is_active=True
+        )
+
+        # ================= SESSION MANAGEMENT END =================
+
+        # REFRESH TOKEN STORE
         token_hash = hashlib.sha256(str(refresh).encode("utf-8")).hexdigest()
 
         AuthRefreshToken.objects.create(
@@ -109,7 +140,7 @@ class UserAuthService:
         )
 
         return {
-            "token": str(refresh.access_token),
+            "token": access_token,
             "refresh_token": str(refresh),
             "user": {
                 "id": user.user_id,

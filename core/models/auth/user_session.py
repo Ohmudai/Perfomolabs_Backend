@@ -14,7 +14,7 @@ class UserSession(models.Model):
 
     user_id = models.IntegerField()
 
-    session_token = models.CharField(max_length=191, unique=True)
+    session_token = models.CharField(max_length=512, unique=True)
 
     ip_address = models.GenericIPAddressField(null=True, blank=True)
 

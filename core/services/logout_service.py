@@ -2,7 +2,7 @@ import hashlib
 from datetime import datetime, timezone as dt_timezone
 
 from rest_framework_simplejwt.tokens import AccessToken
-
+from core.models.auth.user_session import UserSession
 from core.models.auth.jwt_blacklist import JWTBlacklist
 
 
@@ -15,6 +15,11 @@ class LogoutService:
 
             # Hash the JWT (same reason as refresh tokens)
             token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+            # Deactivate session
+            UserSession.objects.filter(
+                session_token=token,
+                is_active=True
+            ).update(is_active=False)
 
             # Convert exp -> datetime
             exp_timestamp = access_token["exp"]
