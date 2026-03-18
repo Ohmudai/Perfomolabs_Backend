@@ -3,7 +3,8 @@ import hashlib
 from datetime import timedelta
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
-
+from rest_framework.response import Response
+from rest_framework import status
 from core.models.admin.admin_users import AdminUser
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
@@ -217,3 +218,16 @@ class AuthService:
             
         except Exception as e:
             return None, str(e)
+        
+        @staticmethod
+        def get_bearer_token(request):
+            auth = request.headers.get("Authorization")
+
+            if not auth or not auth.startswith("Bearer "):
+                return None, Response(
+                    {"status": "error", "message": "Authorization token missing"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            token = auth.split(" ")[1]
+            return token, None
