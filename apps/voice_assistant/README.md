@@ -43,6 +43,7 @@ cd /Users/kuwarakshat/Documents/INTERNSHIP/MES-PY-repo/apps/voice_assistant
 - `GET /voice/health`
 - `POST /voice/query`
 - `POST /voice/query-audio`
+- `POST /api/voice/execute/` (Django backend, validation-driven execution)
 
 ## Example Query (text)
 
@@ -66,3 +67,50 @@ Default HAR path:
 Override via `.env`:
 - `VOICE_DATA_SOURCE_MODE=har`
 - `VOICE_HAR_JSON_PATH=...`
+
+## Django Execution API
+
+This endpoint executes validated backend transactions with anti-hallucination rules.
+
+### Endpoint
+`POST /api/voice/execute/`
+
+### Request (text)
+```json
+{
+  "voice_text": "Create entry for user John Voice with role USER john.voice.demo@company.com password User@12345",
+  "confirm": true,
+  "idempotent": true
+}
+```
+
+### Response (success)
+```json
+{
+  "status": "success",
+  "intent": "create_user",
+  "message": "Transaction executed successfully for intent 'create_user'.",
+  "data": {
+    "operation": "create_user"
+  }
+}
+```
+
+### Response (validation fail)
+```json
+{
+  "status": "error",
+  "message": "Validation failed: ...",
+  "errors": [
+    {
+      "field": "gr_table",
+      "code": "workflow_unavailable"
+    }
+  ]
+}
+```
+
+### Notes
+- The system never auto-fills missing entities.
+- Execution runs only after strict DB validation.
+- Mutating intents require `confirm=true`.
