@@ -111,19 +111,19 @@ class AuthService:
             expires_at__gt=timezone.now()
         )
 
-        for session in active_sessions:
-            session.is_active = False
-            session.save()
+        if active_sessions.exists():
+            for session in active_sessions:
+                session.is_active = False
+                session.save()
 
-            if request:
-                AuditLogService.log_login_attempt(
-                    user_type="ADMIN",
-                    user_id=admin.admin_user_id,
-                    email=email,
-                    request=request,
-                    success=True,
-                    failure_reason="FORCE_LOGOUT"
-                )
+                if request:
+                    AuditLogService.log_session_event(
+                        user_id=admin.admin_user_id,
+                        event_type="FORCE_LOGOUT",
+                        request=request,
+                        status="SUCCESS",
+                        remarks="Previous session invalidated due to new login"
+                    )
 
         UserSession.objects.create(
             user_id=admin.admin_user_id,
@@ -135,6 +135,12 @@ class AuthService:
         )
 
         # ================= SESSION MANAGEMENT END =================
+
+        # Delete old refresh tokens first, then create new
+        AuthRefreshToken.objects.filter(
+            user_id=admin.admin_user_id,
+            user_type="admin"
+        ).delete()
 
         token_hash = hashlib.sha256(str(refresh).encode("utf-8")).hexdigest()
 
@@ -154,3 +160,60 @@ class AuthService:
                 "role": "admin"
             }
         }, None
+
+    @staticmethod
+    def admin_refresh_token(refresh_token, request=None):
+        """
+        Handle admin token refresh - update UserSession with new token
+        Note: Does NOT invalidate other sessions - only updates the current session token
+        """
+        try:
+            refresh = RefreshToken(refresh_token)
+            admin_user_id = refresh.get("admin_user_id")
+            
+            if not admin_user_id:
+                return None, "Invalid refresh token"
+            
+            admin = AdminUser.objects.filter(
+                admin_user_id=admin_user_id,
+                deleted_at__isnull=True
+            ).first()
+            
+            if not admin:
+                return None, "Admin not found"
+            
+            # Generate new tokens
+            refresh["admin_user_id"] = admin.admin_user_id
+            refresh["is_super_admin"] = admin.is_super_admin
+            access_token = str(refresh.access_token)
+            
+            # Update UserSession with new token
+            ip_address = None
+            user_agent = None
+            
+            if request:
+                ip_address = request.META.get("REMOTE_ADDR")
+                user_agent = request.META.get("HTTP_USER_AGENT")
+            
+            # Deactivate old sessions and create new one
+            UserSession.objects.filter(
+                user_id=admin.admin_user_id,
+                is_active=True
+            ).update(is_active=False)
+            
+            UserSession.objects.create(
+                user_id=admin.admin_user_id,
+                session_token=access_token,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                expires_at=timezone.now() + timedelta(hours=8),
+                is_active=True
+            )
+            
+            return {
+                "token": access_token,
+                "refresh_token": str(refresh)
+            }, None
+            
+        except Exception as e:
+            return None, str(e)

@@ -12,15 +12,23 @@ class SessionAuthentication(JWTAuthentication):
         """
         Override to use user_id instead of default id
         """
-        user_id = validated_token.get("user_id")
+        user_id = validated_token.get("user_id") or validated_token.get("admin_user_id")
 
         if not user_id:
             raise AuthenticationFailed("Invalid token")
 
-        try:
-            user = User.objects.get(user_id=user_id)
-        except User.DoesNotExist:
-            raise AuthenticationFailed("User not found")
+        # Check if it's admin or regular user
+        if validated_token.get("admin_user_id"):
+            from core.models.admin.admin_users import AdminUser
+            try:
+                user = AdminUser.objects.get(admin_user_id=user_id)
+            except AdminUser.DoesNotExist:
+                raise AuthenticationFailed("User not found")
+        else:
+            try:
+                user = User.objects.get(user_id=user_id)
+            except User.DoesNotExist:
+                raise AuthenticationFailed("User not found")
 
         return user
 
