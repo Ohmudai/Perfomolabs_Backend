@@ -1,3 +1,6 @@
-
-from apps.client_user.models.Common.company import CompanyMas
-from apps.client_user.models.Common.color import ColorMas
+from .company import CompanyMas
+from .color import ColorMas
+from .size import SizeMas
+from .sizegroup import SizeGroupMas
+from .party import PartyMas
+from .currency import CurrencyMas
