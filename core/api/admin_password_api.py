@@ -21,6 +21,7 @@ class AdminForgetPasswordAPI(APIView):
 
         email = email.strip().lower() 
 
+      
         result = PasswordService.request_reset("admin", email)
 
         return Response(result, status=status.HTTP_200_OK)
@@ -79,4 +80,4 @@ class AdminChangePasswordAPI(APIView):
             return Response({"status": "error", "message": error}, status=400)
 
         return Response(result, status=200)
-        return Response(result, status=200)
+      

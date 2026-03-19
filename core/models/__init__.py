@@ -1,4 +1,6 @@
 # Admin domain models
+from django import core
+
 from core.models.admin.admin_role_master import AdminRoleMaster
 from core.models.admin.admin_users import AdminUser
 from core.models.admin.admin_audit_log import AdminAuditLog
@@ -16,3 +18,4 @@ from core.models.auth.user_session import UserSession
 from core.models.auth.jwt_blacklist import JWTBlacklist
 
 
+from core.models.auth.session_authentication import SessionAuthentication

@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
+from core.models.auth.session_authentication import SessionAuthentication
 
 from core.serializers.admin_auth_serializer import AdminLoginSerializer
 from core.services.auth_service import AuthService
@@ -86,5 +87,20 @@ class AdminRefreshTokenAPI(APIView):
                 "message": "Token refreshed successfully",
                 **result
             },
+            status=status.HTTP_200_OK
+        )
+
+
+class AdminSessionCheckAPI(APIView):
+    """
+    Simple session validation endpoint for admin.
+    Returns 200 if session is valid, 401 if session is invalid/expired/logged in elsewhere.
+    """
+    authentication_classes = [SessionAuthentication]
+    
+    def get(self, request):
+        # If we reach here, the session is valid (SessionAuthentication handles validation)
+        return Response(
+            {"status": "success", "message": "Session is valid"},
             status=status.HTTP_200_OK
         )

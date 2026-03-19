@@ -59,6 +59,10 @@ class User(models.Model):
 
     deleted_at = models.DateTimeField(null=True, blank=True)
 
+    @property
+    def is_authenticated(self):
+        return True
+
 
 
     class Meta:
@@ -71,3 +75,5 @@ class User(models.Model):
 
     def __str__(self):
         return self.username
+    
+    

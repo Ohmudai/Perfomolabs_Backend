@@ -21,7 +21,7 @@ class AdminLogoutAPI(APIView):
 
         token = auth.split(" ")[1]
 
-        success, error = LogoutService.logout(token)
+        success, error = LogoutService.logout(token, request)
 
         if error:
             return Response(
@@ -50,7 +50,7 @@ class UserLogoutAPI(APIView):
 
         token = auth.split(" ")[1]
 
-        success, error = LogoutService.logout(token)
+        success, error = LogoutService.logout(token, request)
 
         if error:
             return Response(

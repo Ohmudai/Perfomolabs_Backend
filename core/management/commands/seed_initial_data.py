@@ -15,6 +15,9 @@ class Command(BaseCommand):
 
         self.stdout.write("Seeding initial data...")
 
+       
+        # Insert User Statuses
+        
         statuses = [
             (1, "PENDING", "Pending Activation", False, True, 1),
             (2, "ACTIVE", "Active", True, False, 2),
@@ -38,6 +41,9 @@ class Command(BaseCommand):
 
         self.stdout.write("User statuses seeded.")
 
+        
+        # Insert User Roles
+      
         user_roles = [
             (1, "USER", "Normal User", True),
         ]
@@ -54,6 +60,9 @@ class Command(BaseCommand):
 
         self.stdout.write("User roles seeded.")
 
+   
+        # Create SUPER_ADMIN Role
+      
         super_admin_role, created = AdminRoleMaster.objects.get_or_create(
             role_code="SUPER_ADMIN",
             defaults={
@@ -68,6 +77,9 @@ class Command(BaseCommand):
 
         self.stdout.write("SUPER_ADMIN role ensured.")
 
+     
+        # Create Initial Super Admin User
+      
         username = "superadmin"
         password = "Admin@123"
         email = "superadmin@gmail.com"
