@@ -34,6 +34,8 @@ from core.api.user_password_api import (
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
+from apps.voice_assistant.views import VoiceExecuteAPI
+from apps.client_user.api.common.masters import company_list_create, company_detail
 
 from apps.client_user.api.fabric.fab_po import getFabPoListApi
 
@@ -98,6 +100,9 @@ urlpatterns = [
 
     path("api/fab_po/list/", getFabPoListApi.as_view()),
 
+    # Voice Assistant (validation-driven transaction execution)
+    path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
+
     # fabric_trans
     # fabric_trans
 
@@ -137,4 +142,3 @@ urlpatterns = [
     #rack Master
     #rack Master
 ]
-
