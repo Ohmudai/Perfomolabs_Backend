@@ -101,6 +101,7 @@ class UserAuthService:
         refresh["user_id"] = user.user_id
 
         access_token = str(refresh.access_token)
+        session_token_hash = hashlib.sha256(access_token.encode("utf-8")).hexdigest()
 
         # ================= SESSION MANAGEMENT START =================
 
@@ -111,12 +112,12 @@ class UserAuthService:
             ip_address = request.META.get("REMOTE_ADDR")
             user_agent = request.META.get("HTTP_USER_AGENT")
 
-        #  IMPORTANT: deactivate ALL previous sessions for this user
+        # IMPORTANT: deactivate ALL previous sessions for this user
         previous_sessions = UserSession.objects.filter(
             user_id=user.user_id,
             is_active=True
         )
-        
+
         if previous_sessions.exists():
             # Log FORCE_LOGOUT event for each previous session
             for session in previous_sessions:
@@ -130,10 +131,10 @@ class UserAuthService:
                     )
             previous_sessions.update(is_active=False)
 
-        #  create NEW session
+        # create NEW session
         UserSession.objects.create(
             user_id=user.user_id,
-            session_token=access_token,
+            session_token=session_token_hash,
             ip_address=ip_address,
             user_agent=user_agent,
             expires_at=timezone.now() + timedelta(hours=8),
@@ -176,50 +177,51 @@ class UserAuthService:
         try:
             refresh = RefreshToken(refresh_token)
             user_id = refresh.get("user_id")
-            
+
             if not user_id:
                 return None, "Invalid refresh token"
-            
+
             user = User.objects.filter(
                 user_id=user_id,
                 deleted_at__isnull=True
             ).first()
-            
+
             if not user:
                 return None, "User not found"
-            
+
             # Generate new tokens
             refresh["user_id"] = user.user_id
             access_token = str(refresh.access_token)
-            
+            session_token_hash = hashlib.sha256(access_token.encode("utf-8")).hexdigest()
+
             # Update UserSession with new token (keep existing session active)
             ip_address = None
             user_agent = None
-            
+
             if request:
                 ip_address = request.META.get("REMOTE_ADDR")
                 user_agent = request.META.get("HTTP_USER_AGENT")
-            
+
             # Deactivate ALL old sessions for this user (refresh counts as new login from same device)
             UserSession.objects.filter(
                 user_id=user.user_id,
                 is_active=True
             ).update(is_active=False)
-            
+
             # Create new session
             UserSession.objects.create(
                 user_id=user.user_id,
-                session_token=access_token,
+                session_token=session_token_hash,
                 ip_address=ip_address,
                 user_agent=user_agent,
                 expires_at=timezone.now() + timedelta(hours=8),
                 is_active=True
             )
-            
+
             return {
                 "token": access_token,
                 "refresh_token": str(refresh)
             }, None
-            
+
         except Exception as e:
             return None, str(e)

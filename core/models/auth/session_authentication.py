@@ -1,6 +1,7 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from django.utils import timezone
+import hashlib
 
 from core.models.auth.user_session import UserSession
 from core.models.user.users import User
@@ -69,8 +70,9 @@ class SessionAuthentication(JWTAuthentication):
         user, validated_token = validated
 
         # SESSION CHECK - Enforce single device login
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         session = UserSession.objects.filter(
-            session_token=raw_token,
+            session_token=token_hash,
             is_active=True,
             expires_at__gt=timezone.now()
         ).first()
@@ -137,8 +139,9 @@ def patched_authenticate(self, request):
             raise AuthenticationFailed("User not found")
 
     # SESSION CHECK - Enforce single device login
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     session = UserSession.objects.filter(
-        session_token=raw_token,
+        session_token=token_hash,
         is_active=True,
         expires_at__gt=timezone.now()
     ).first()
@@ -149,5 +152,6 @@ def patched_authenticate(self, request):
         )
 
     return user, validated_token
+
 
 JWTAuthentication.authenticate = patched_authenticate

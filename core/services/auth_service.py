@@ -97,6 +97,9 @@ class AuthService:
         refresh["admin_user_id"] = admin.admin_user_id
         refresh["is_super_admin"] = admin.is_super_admin
 
+        access_token = str(refresh.access_token)
+        session_token_hash = hashlib.sha256(access_token.encode("utf-8")).hexdigest()
+
         # ================= SESSION MANAGEMENT START =================
 
         ip_address = None
@@ -128,7 +131,7 @@ class AuthService:
 
         UserSession.objects.create(
             user_id=admin.admin_user_id,
-            session_token=str(refresh.access_token),
+            session_token=session_token_hash,
             ip_address=ip_address,
             user_agent=user_agent,
             expires_at=timezone.now() + timedelta(hours=8),
@@ -153,7 +156,7 @@ class AuthService:
         )
 
         return {
-            "token": str(refresh.access_token),
+            "token": access_token,
             "refresh_token": str(refresh),
             "user": {
                 "id": admin.admin_user_id,
@@ -171,63 +174,64 @@ class AuthService:
         try:
             refresh = RefreshToken(refresh_token)
             admin_user_id = refresh.get("admin_user_id")
-            
+
             if not admin_user_id:
                 return None, "Invalid refresh token"
-            
+
             admin = AdminUser.objects.filter(
                 admin_user_id=admin_user_id,
                 deleted_at__isnull=True
             ).first()
-            
+
             if not admin:
                 return None, "Admin not found"
-            
+
             # Generate new tokens
             refresh["admin_user_id"] = admin.admin_user_id
             refresh["is_super_admin"] = admin.is_super_admin
             access_token = str(refresh.access_token)
-            
+            session_token_hash = hashlib.sha256(access_token.encode("utf-8")).hexdigest()
+
             # Update UserSession with new token
             ip_address = None
             user_agent = None
-            
+
             if request:
                 ip_address = request.META.get("REMOTE_ADDR")
                 user_agent = request.META.get("HTTP_USER_AGENT")
-            
+
             # Deactivate old sessions and create new one
             UserSession.objects.filter(
                 user_id=admin.admin_user_id,
                 is_active=True
             ).update(is_active=False)
-            
+
             UserSession.objects.create(
                 user_id=admin.admin_user_id,
-                session_token=access_token,
+                session_token=session_token_hash,
                 ip_address=ip_address,
                 user_agent=user_agent,
                 expires_at=timezone.now() + timedelta(hours=8),
                 is_active=True
             )
-            
+
             return {
                 "token": access_token,
                 "refresh_token": str(refresh)
             }, None
-            
+
         except Exception as e:
             return None, str(e)
-        
-        @staticmethod
-        def get_bearer_token(request):
-            auth = request.headers.get("Authorization")
 
-            if not auth or not auth.startswith("Bearer "):
-                return None, Response(
-                    {"status": "error", "message": "Authorization token missing"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+    @staticmethod
+    def get_bearer_token(request):
+        auth = request.headers.get("Authorization")
 
-            token = auth.split(" ")[1]
-            return token, None
+        if not auth or not auth.startswith("Bearer "):
+            return None, Response(
+                {"status": "error", "message": "Authorization token missing"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        token = auth.split(" ")[1]
+        return token, None
