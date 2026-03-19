@@ -1,0 +1,27 @@
+production_status:
+  source: cheersagar
+  action: get_production_status
+planning_status:
+  source: planning
+  action: get_planning_status
+cutplan_roll_allocation:
+  source: cutplanner
+  action: get_roll_allocation
+cutplan_fabric_utilization:
+  source: cutplanner
+  action: get_fabric_utilization
+cutplan_leftover_fabric:
+  source: cutplanner
+  action: get_leftover_fabric
+machine_maintenance_status:
+  source: cheersagar
+  action: get_machine_maintenance
+machine_operational_explain:
+  source: machine_knowledge
+  action: explain_machine_operation
+deviation_tracking:
+  source: cutplanner
+  action: get_deviation_summary
+unknown:
+  source: ai
+  action: fallback
