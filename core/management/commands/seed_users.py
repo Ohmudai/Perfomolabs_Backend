@@ -36,7 +36,7 @@ class Command(BaseCommand):
                 email=email,
                 password_hash=hashed_password,
                 role_id=role.role_id,
-                status_id=status.status_id,   # ✅ REQUIRED
+                status_id=status.status_id,   
                 is_active=True,
                 failed_login_attempts=0,
                 locked_until=None,
