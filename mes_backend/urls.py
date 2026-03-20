@@ -18,7 +18,7 @@ from django.contrib import admin
 from django.urls import path
 
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
-from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI
+from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
 from core.api.unified_auth_api import UnifiedLoginAPI
 from core.api.logout_api import AdminLogoutAPI, UserLogoutAPI
 from core.api.admin_password_api import (
@@ -56,6 +56,9 @@ urlpatterns = [
     # refresh tokens
     path("api/admin/refresh-token/", AdminRefreshTokenAPI.as_view()),
     path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
+    
+    # Session check (for detecting logged in elsewhere)
+    path("api/user/session-check/", UserSessionCheckAPI.as_view()),
 
     # Password management
     path("api/admin/forgetpassword/", AdminForgetPasswordAPI.as_view()),
