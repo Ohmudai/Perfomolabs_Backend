@@ -1,0 +1,2 @@
+class VoiceAssistantError(Exception):
+    pass

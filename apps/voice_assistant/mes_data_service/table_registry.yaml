@@ -1,0 +1,14 @@
+cheersagar_tables:
+  - production_dashboard
+  - machine_status
+  - maintenance_logs
+planning_tables:
+  - plan_entries
+  - po_allocation
+  - todo_planning
+cut_planner_tables:
+  - cut_plan_runs
+  - roll_allocation
+  - marker_results
+  - remnant_tracking
+  - deviation_logs
