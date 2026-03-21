@@ -39,3 +39,19 @@ class getGrnDetails(APIView) :
             obj['empty_items'] = [ { 'roll_no' : index+1, 'roll_wt' : 0.000 } for index in range(20)]
            
             return api_response('false','', 'success','', obj,'',200)
+        
+
+class updateGrnDetails(APIView) :
+    
+    def post(self, request) :
+
+        serializer = MesFabricGrnMasSerializer(data=request.data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return api_response('false','', 'success','', {},'',200)
+
+        return api_response('false','', 'success','', {},'',200)
+
+        
+        
