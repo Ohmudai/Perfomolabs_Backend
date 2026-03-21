@@ -5,4 +5,4 @@ class FabricPoListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = FabPoList
-        fields = "__all__"
+        fields = ['po_no','po_date','po_party','style_no','fab_name','fab_type','fab_color','fab_mill','fab_width','po_qty']
