@@ -36,6 +36,7 @@ from apps.client_user.api.common.masters import company_list_create, company_det
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_po import getFabPoListApi
+from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails
@@ -102,6 +103,7 @@ urlpatterns = [
 
 
     path("api/fab_po/list/", getFabPoListApi.as_view()),
+    path("api/fab_grn/list/<int:fab_po_id>/", getFabGrnListApi.as_view()),
     path("api/fab_grn/<int:fab_po_id>/", getGrnDetails.as_view()),
     path("api/fab_grn/update/", updateGrnDetails.as_view()),
 

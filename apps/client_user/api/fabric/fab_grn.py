@@ -12,6 +12,7 @@ from apps.client_user.serializers.fabric.fab_po_list_serializer import FabricPoL
 from rest_framework.decorators import authentication_classes, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from core.models.auth.session_authentication import SessionAuthentication
+from rest_framework.pagination import PageNumberPagination
 
 
 
@@ -52,6 +53,23 @@ class updateGrnDetails(APIView) :
             return api_response('false','', 'success','', {},'',200)
 
         return api_response('false','', 'success','', {},'',200)
+    
+    
 
         
-        
+class getFabGrnListApi(APIView):
+
+    authentication_classes = []
+
+    def post(self, request, fab_po_id):
+
+        queryset = MesFabricGrnMas.objects.all().order_by('id').filter(fab_po_id = fab_po_id)
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = MesFabricGrnMasSerializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), 'success','', serializer.data,'',200)

@@ -7,6 +7,8 @@ class MesFabricGrnMas(models.Model):
 
     fab_po_id = models.IntegerField(null=True, blank=True)
     lot_no = models.CharField(max_length=100) 
+    p_dc_no = models.CharField(max_length=100, null=True) 
+    grn_no = models.IntegerField(null=True, blank=True) 
     no_of_rolls = models.IntegerField(null=True, blank=True) 
     total_qty = models.FloatField(default=0.000)    
     created_by = models.IntegerField(null=True, blank=True)

@@ -8,7 +8,7 @@ class MesFabricGrnMasSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesFabricGrnMas
-        fields = ['id', 'fab_po_id', 'lot_no', 'no_of_rolls', 'total_qty','items']
+        fields = ['id', 'fab_po_id', 'grn_no','p_dc_no', 'lot_no', 'no_of_rolls', 'total_qty','items']
 
     def create(self, validated_data):
         items_data = validated_data.pop('items')
