@@ -42,6 +42,17 @@ class getGrnDetails(APIView) :
             return api_response('false','', 'success','', obj,'',200)
         
 
+class FabPoDetails(APIView) :
+    def get(self, request, fab_po_id) :
+         
+        RawData = FabPoList.objects.only('po_no','po_date','po_party','style_no','fab_name','fab_type','fab_color','fab_mill','fab_width','po_qty').get(pk=fab_po_id)
+         
+        serializer = FabricPoListSerializer(RawData)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
+
+        
+
 class updateGrnDetails(APIView) :
     
     def post(self, request) :
