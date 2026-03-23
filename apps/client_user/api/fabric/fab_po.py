@@ -30,21 +30,6 @@ class getFabPoListApi(APIView):
 
         return api_response('false',queryset.count(), 'success','', serializer.data,'',200)
 
-    
-
-
-    def put(self, request, id):
-        obj = MesFabricGodownMas.objects.get(id=id)
-
-        serializer = FabricGodownMasSerializer(obj, data=request.data)
-
-        if serializer.is_valid():
-            serializer.save()
-            # return Response(serializer.data)
-
-        # return Response(serializer.errors)
-
-    def delete(self, request, id):
         obj = MesFabricGodownMas.objects.get(id=id)
         obj.delete()
 
