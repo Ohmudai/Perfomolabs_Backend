@@ -60,8 +60,6 @@ class getGrnDetails(APIView) :
                 for i in range(20 - roll_count):
                     return_data['roll_list'].append({
                         "roll_no": 'Roll no : ' + str( roll_count + i + 1),
-                        "lot_no": "",
-                        "qty": 0
                     })
 
             
@@ -90,7 +88,7 @@ class FabPoDetails(APIView) :
 
 class updateGrnDetails(APIView) :
     
-    def post(self, request) :      
+    def post(self, request) :     
 
         data = request.data
 
@@ -102,21 +100,31 @@ class updateGrnDetails(APIView) :
 
             ndata = json.loads(json_string)
 
-        else :
+            if ndata.get('id'):
 
-            ndata = data
+                print('edit')
 
-        serializer = MesFabricGrnMasSerializer(data=ndata)
+                grn_id = ndata['id']
+                instance = MesFabricGrnMas.objects.get(id=grn_id)
+                serializer = MesFabricGrnMasSerializer(instance, data=ndata)
 
-        if serializer.is_valid():
-            serializer.save()
-            return api_response('false','', 'success','', serializer.errors,'',200)
+            else :      
+                
+                print('add')
 
-        return api_response('false','', 'success','', serializer.errors,'',200)
-    
-    
+                serializer = MesFabricGrnMasSerializer(data=ndata)
 
+            if serializer.is_valid():
+
+                serializer.save()
         
+                return api_response('false','', 'success','', {},'',200)
+            
+            else :                
+                return api_response('false','', 'success','', serializer.errors,'',200)  
+        else :            
+            return api_response('false','', 'success','','Invalid Data','',200)
+
 class getFabGrnListApi(APIView):
 
     authentication_classes = []

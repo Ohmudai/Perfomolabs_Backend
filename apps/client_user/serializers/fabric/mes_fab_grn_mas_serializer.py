@@ -13,7 +13,7 @@ class MesFabricGrnMasSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
 
-        items_data = validated_data.pop('roll_list', [])        
+        items_data = validated_data.pop('roll_list', [])  
         
         fab_po = MesFabricGrnMas.objects.create(**validated_data)
 
@@ -24,3 +24,46 @@ class MesFabricGrnMasSerializer(serializers.ModelSerializer):
                 MesFabricGrnDet.objects.create(grn=fab_po, fab_po_id=fab_po.fab_po_id, **item)
 
         return fab_po
+    
+
+    def update(self, instance, validated_data):
+        items_data = validated_data.pop('roll_list', [])
+
+        # 🔹 Update parent
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+
+        # 🔹 Track existing IDs
+        existing_ids = []
+
+        print (items_data)
+
+        for item in items_data:
+
+            item_id = item.get('id')
+
+            if item.get('roll_wt') and float(item.get('roll_wt')) > 0:
+
+                if item_id:
+                    obj = MesFabricGrnDet.objects.filter(id=item_id, grn=instance).first()
+                    
+                    if obj:
+                        # UPDATE
+                        for key, value in item.items():
+                            setattr(obj, key, value)
+                        obj.save()
+                        existing_ids.append(obj.id)
+                    else:
+                        # CREATE if id not found
+                        new_obj = MesFabricGrnDet.objects.create(grn=instance,fab_po_id=instance.fab_po_id, **item)
+                        existing_ids.append(new_obj.id)
+                else:
+                    # CREATE
+                    new_obj = MesFabricGrnDet.objects.create(grn=instance,fab_po_id=18, **item)
+                    existing_ids.append(new_obj.id)
+            else : 
+                MesFabricGrnDet.objects.filter(id=item_id).delete()
+
+        return instance
+    
