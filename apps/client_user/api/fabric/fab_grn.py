@@ -13,6 +13,7 @@ from rest_framework.decorators import authentication_classes, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from core.models.auth.session_authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
+import json
 
 
 
@@ -55,15 +56,29 @@ class FabPoDetails(APIView) :
 
 class updateGrnDetails(APIView) :
     
-    def post(self, request) :
+    def post(self, request) :      
 
-        serializer = MesFabricGrnMasSerializer(data=request.data)
+        data = request.data
+
+        if isinstance(data, dict) or hasattr(data, 'get'):
+            json_string = data.get('value') 
+
+            if isinstance(json_string, list):
+                json_string = json_string[0]
+
+            ndata = json.loads(json_string)
+
+        else :
+
+            ndata = data
+
+        serializer = MesFabricGrnMasSerializer(data=ndata)
 
         if serializer.is_valid():
             serializer.save()
-            return api_response('false','', 'success','', {},'',200)
+            return api_response('false','', 'success','', serializer.errors,'',200)
 
-        return api_response('false','', 'success','', {},'',200)
+        return api_response('false','', 'success','', serializer.errors,'',200)
     
     
 
