@@ -9,20 +9,18 @@ class MesFabricGrnMasSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesFabricGrnMas
-        fields = ['id', 'fab_po_id', 'grn_no','p_dc_no', 'lot_no', 'no_of_rolls', 'total_qty','roll_list']
+        fields = ['id', 'fab_po_id', 'grn_no', 'grn_date','than_no', 'p_dc_no', 'lot_no', 'no_of_rolls', 'total_qty','roll_list']
 
     def create(self, validated_data):
 
-        print(validated_data)    
-
-        items_data = validated_data.pop('roll_list', [])
-        
-        print(items_data)
+        items_data = validated_data.pop('roll_list', [])        
         
         fab_po = MesFabricGrnMas.objects.create(**validated_data)
 
         for item in items_data:
 
-            MesFabricGrnDet.objects.create(grn=fab_po, fab_po_id=fab_po.fab_po_id, **item)
+            if item.get('roll_wt') and float(item.get('roll_wt')) > 0:
+
+                MesFabricGrnDet.objects.create(grn=fab_po, fab_po_id=fab_po.fab_po_id, **item)
 
         return fab_po
