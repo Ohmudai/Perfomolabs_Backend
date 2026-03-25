@@ -39,7 +39,7 @@ from apps.client_user.api.fabric.fab_po import getFabPoListApi
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails, FabPoDetails
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails, FabPoDetails, getGrnRolls
 
 
 urlpatterns = [
@@ -107,6 +107,7 @@ urlpatterns = [
     path("api/fab_grn/<int:fab_po_id>/", getGrnDetails.as_view()),
     path("api/fab_po/info/<int:fab_po_id>/", FabPoDetails.as_view()),
     path("api/fab_grn/update/", updateGrnDetails.as_view()),
+    path("api/get_grn_rolls/<int:grn_id>/", getGrnRolls.as_view()),
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),

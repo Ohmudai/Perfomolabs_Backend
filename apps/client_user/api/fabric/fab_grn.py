@@ -4,9 +4,11 @@ from core.services.api_response  import api_response
 from rest_framework.views import APIView
 
 from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
+from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.models.fabric.fab_po_list import FabPoList
 from apps.client_user.serializers.fabric.mes_fab_grn_mas_serializer import MesFabricGrnMasSerializer
 from apps.client_user.serializers.fabric.fab_po_list_serializer import FabricPoListSerializer
+from apps.client_user.serializers.fabric.mes_fab_grn_det_serializer import MesFabricGrnDetSerializer
 
 
 from rest_framework.decorators import authentication_classes, permission_classes
@@ -118,7 +120,7 @@ class updateGrnDetails(APIView) :
 
                 serializer.save()
         
-                return api_response('false','', 'success','', {},'',200)
+                return api_response('false','', 'success','',{ 'grn_id' : serializer.data['id'], 'fab_po_id' : serializer.data['fab_po_id'] },'',200)
             
             else :                
                 return api_response('false','', 'success','', serializer.errors,'',200)  
@@ -141,3 +143,14 @@ class getFabGrnListApi(APIView):
         serializer = MesFabricGrnMasSerializer(result_page, many=True)
 
         return api_response('false',queryset.count(), 'success','', serializer.data,'',200)
+    
+
+class getGrnRolls(APIView) :
+
+    def get(self, request, grn_id) :
+        
+        RawData = MesFabricGrnDet.objects.only('id').filter(grn_id=grn_id)
+        
+        serializer = MesFabricGrnDetSerializer(RawData, many=True)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
