@@ -10,6 +10,9 @@ import json
 from apps.client_user.models.Common.company import CompanyMas
 from apps.client_user.serializers.common.company_serializer import CompanySerializer
 
+from apps.client_user.models.Common.company import CompanyMas
+from apps.client_user.serializers.common.company_serializer import CompanySerializer
+
 
 def parse_request_data(request):
     """
@@ -39,11 +42,13 @@ def company_list_create(request):
         try:
             companies = CompanyMas.objects.all().order_by('-id')
             serializer = CompanySerializer(companies, many=True)
+
             return JsonResponse({
                 'result': serializer.data,
                 'status': True,
                 'message': 'Companies fetched successfully'
             }, status=200)
+
         except Exception as e:
             return JsonResponse({
                 'result': None,
@@ -63,13 +68,16 @@ def company_list_create(request):
                     created_by=data.get('created_by', 'admin'),
                     updated_by=data.get('updated_by', 'admin')
                 )
+
                 return JsonResponse({
                     'result': CompanySerializer(company).data,
                     'status': True,
                     'message': 'Company created successfully'
                 }, status=201)
+
             else:
                 error_messages = []
+
                 for field, errors in serializer.errors.items():
                     for error in errors:
                         error_messages.append(str(error))
@@ -79,6 +87,7 @@ def company_list_create(request):
                     'status': False,
                     'message': ' | '.join(error_messages) if error_messages else 'Validation failed'
                 }, status=400)
+
         except Exception as e:
             return JsonResponse({
                 'result': None,
@@ -106,6 +115,7 @@ def company_detail(request, pk):
 
     if request.method == 'GET':
         serializer = CompanySerializer(company)
+
         return JsonResponse({
             'result': serializer.data,
             'status': True,
@@ -115,20 +125,26 @@ def company_detail(request, pk):
     elif request.method == 'PUT':
         try:
             data = parse_request_data(request)
+
             serializer = CompanySerializer(company, data=data, partial=True)
+
             if serializer.is_valid():
+
                 company = serializer.save(updated_time=timezone.now())
+
                 return JsonResponse({
                     'result': CompanySerializer(company).data,
                     'status': True,
                     'message': 'Company updated successfully'
                 }, status=200)
+
             else:
                 return JsonResponse({
                     'result': None,
                     'status': False,
                     'message': str(serializer.errors)
                 }, status=400)
+
         except Exception as e:
             return JsonResponse({
                 'result': None,
@@ -138,6 +154,7 @@ def company_detail(request, pk):
 
     elif request.method == 'DELETE':
         company.delete()
+
         return JsonResponse({
             'result': None,
             'status': True,
