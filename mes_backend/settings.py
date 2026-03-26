@@ -52,8 +52,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     'core',         
     'apps.admin_panel',  
-    'apps.client_user',  
-    'apps.common',       
+    'apps.client_user',         
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

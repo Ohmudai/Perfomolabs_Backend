@@ -33,6 +33,7 @@ from core.api.user_password_api import (
 )
 from apps.voice_assistant.views import VoiceExecuteAPI
 from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_po import getFabPoListApi
@@ -74,8 +75,12 @@ urlpatterns = [
     path("api/user/change-password/", UserChangePasswordAPI.as_view()),
 
     # Company Master
-    path("api/company/", company_list_create, name="company-list-create"),
-    path("api/company/<int:pk>/", company_detail, name="company-detail"),
+    path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
+    path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
+
+    # Color Master
+    path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
+    path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
 
     # fabric masters
@@ -92,8 +97,21 @@ urlpatterns = [
     # common masters
 
 
-    path("api/size/list/", GetFabricGodownList.as_view()),
-    path("api/size/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+    # Size Master
+    path("api/size/", SizeListCreateAPI.as_view(), name="size-list-create"),
+    path("api/size/<int:pk>/", SizeDetailAPI.as_view(), name="size-detail"),
+
+    # Size Group Master
+    path("api/size-group/", SizeGroupListCreateAPI.as_view(), name="size-group-list-create"),
+    path("api/size-group/<int:pk>/", SizeGroupDetailAPI.as_view(), name="size-group-detail"),
+
+    # Party Master
+    path("api/party/", PartyListCreateAPI.as_view(), name="party-list-create"),
+    path("api/party/<int:pk>/", PartyDetailAPI.as_view(), name="party-detail"),
+
+    # Currency Master
+    path("api/currency/", CurrencyListCreateAPI.as_view(), name="currency-list-create"),
+    path("api/currency/<int:pk>/", CurrencyDetailAPI.as_view(), name="currency-detail"),
 
     # common masters
     # common masters

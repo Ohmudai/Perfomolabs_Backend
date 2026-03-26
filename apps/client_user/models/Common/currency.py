@@ -1,0 +1,21 @@
+from django.db import models
+
+class CurrencyMas(models.Model):
+    name = models.CharField(max_length=255)
+
+    status = models.BooleanField(default=True)
+
+    created_time = models.DateTimeField(auto_now_add=True)
+    updated_time = models.DateTimeField(auto_now=True)
+
+    created_by = models.CharField(max_length=255)
+    updated_by = models.CharField(max_length=255)
+
+    class Meta:
+        db_table = 'currency_mas'
+        indexes = [
+            models.Index(fields=['status'], name='idx_currency_status'),  # unique index name
+        ]
+
+    def __str__(self):
+        return self.name
