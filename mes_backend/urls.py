@@ -32,7 +32,7 @@ from core.api.user_password_api import (
     UserChangePasswordAPI,
 )
 from apps.voice_assistant.views import VoiceExecuteAPI
-from apps.client_user.api.common.masters import company_list_create, company_detail
+# from apps.client_user.api.common.masters import company_list_create, company_detail
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
