@@ -63,7 +63,7 @@ urlpatterns = [
     path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
     
     # Session check (for detecting logged in elsewhere)
-    path("api/user/session-check/", UserSessionCheckAPI.as_view()),
+    # path("api/user/session-check/", UserSessionCheckAPI.as_view()),
 
     # Password management
     path("api/admin/forgetpassword/", AdminForgetPasswordAPI.as_view()),

@@ -19,3 +19,4 @@ from core.models.auth.jwt_blacklist import JWTBlacklist
 
 
 from core.models.auth.session_authentication import SessionAuthentication
+from core.models.websocket_connection import WebSocketConnection
