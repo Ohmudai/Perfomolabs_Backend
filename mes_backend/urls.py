@@ -41,6 +41,8 @@ from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails
 
+from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -112,4 +114,11 @@ urlpatterns = [
 
     # fabric_trans
     # fabric_trans
+
+    #fabric_inspection
+    #fabric_inspection
+
+    path("api/qc_insepction/add/", SaveRollInspection.as_view()),
+
+    #fabric_inspection
 ]
