@@ -7,3 +7,6 @@ from apps.client_user.models.fabric.fab_po_list import FabPoList
 from apps.client_user.models.fabric.fabric_godown_mas import MesFabricGodownMas
 from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
+from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
+from apps.client_user.models.fabric.defect_mas import MesDefectMas
+from apps.client_user.models.fabric.mes_rack_mas import MesRackMas,MesRackLineDetails

@@ -69,13 +69,14 @@ class PasswordService:
           
 
         )
-        reset_pass_link = f"{os.getenv('reset_pass_url')}/set-password?token={reset_token}&email={user.email}&userType={user_type}"
+        # print(os.getenv('RESET_PASS_URL'))
+        reset_pass_link = f"{os.getenv('RESET_PASS_URL')}/set-password?token={reset_token}&email={user.email}&userType={user_type}"
         try:
             send_mail(
         subject="Password Reset Request",
         message=f"Hi {user.email},\n\nClick the link below to reset your password:\n{reset_pass_link}\n\nIf you didn't request this, please ignore this email.",
         from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=["shahom2k2@gmail.com"],
+        recipient_list=[user.email],
         fail_silently=False,
     )
         except Exception as e:

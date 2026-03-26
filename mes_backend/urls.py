@@ -31,10 +31,13 @@ from core.api.user_password_api import (
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
-from apps.voice_assistant.views import VoiceExecuteAPI
-from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
+from apps.voice_assistant.views import VoiceExecuteAPI
+# from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI
+
 from apps.client_user.api.fabric.fab_po import getFabPoListApi
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
@@ -62,7 +65,7 @@ urlpatterns = [
     path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
     
     # Session check (for detecting logged in elsewhere)
-    path("api/user/session-check/", UserSessionCheckAPI.as_view()),
+    # path("api/user/session-check/", UserSessionCheckAPI.as_view()),
 
     # Password management
     path("api/admin/forgetpassword/", AdminForgetPasswordAPI.as_view()),
@@ -74,13 +77,18 @@ urlpatterns = [
     path("api/user/change-password/", UserChangePasswordAPI.as_view()),
 
     # Company Master
-    path("api/company/", company_list_create, name="company-list-create"),
-    path("api/company/<int:pk>/", company_detail, name="company-detail"),
+    path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
+    path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
+
+    # Color Master
+    path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
+    path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
 
     # fabric masters
     # fabric masters
     
+    path("api/fabric-godown", FabricGodownMasAPI.as_view()),
     path("api/fabric-godown/list", GetFabricGodownList.as_view()),
     path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
 
@@ -92,8 +100,21 @@ urlpatterns = [
     # common masters
 
 
-    path("api/size/list/", GetFabricGodownList.as_view()),
-    path("api/size/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+    # Size Master
+    path("api/size/", SizeListCreateAPI.as_view(), name="size-list-create"),
+    path("api/size/<int:pk>/", SizeDetailAPI.as_view(), name="size-detail"),
+
+    # Size Group Master
+    path("api/size-group/", SizeGroupListCreateAPI.as_view(), name="size-group-list-create"),
+    path("api/size-group/<int:pk>/", SizeGroupDetailAPI.as_view(), name="size-group-detail"),
+
+    # Party Master
+    path("api/party/", PartyListCreateAPI.as_view(), name="party-list-create"),
+    path("api/party/<int:pk>/", PartyDetailAPI.as_view(), name="party-detail"),
+
+    # Currency Master
+    path("api/currency/", CurrencyListCreateAPI.as_view(), name="currency-list-create"),
+    path("api/currency/<int:pk>/", CurrencyDetailAPI.as_view(), name="currency-detail"),
 
     # common masters
     # common masters
@@ -112,4 +133,40 @@ urlpatterns = [
 
     # fabric_trans
     # fabric_trans
+
+    #Defect Category Master
+    #Defect Category Master
+
+    path("api/defect-category", DefectCategoryMasAPI.as_view()),
+    path("api/defect-category/list", GetDefectCategoryList.as_view()),
+    path("api/defect-category/<int:id>/", DefectCategoryMasDetailAPI.as_view()),
+
+
+
+    #Defect Category Master
+    #Defect Category Master
+
+    #Defect Master
+    #Defect Master
+
+    path("api/defect", DefectMasAPI.as_view()),
+    path("api/defect/list", GetDefectList.as_view()),
+    path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
+
+
+
+    #Defect Master
+    #Defect Master
+
+    #rack Master
+    #rack Master
+
+    path("api/rack", RackMasAPI.as_view()),
+    path("api/rack/list", GetRackList.as_view()),
+    path("api/rack/<int:id>/", RackMasDetailAPI.as_view()),
+
+
+
+    #rack Master
+    #rack Master
 ]

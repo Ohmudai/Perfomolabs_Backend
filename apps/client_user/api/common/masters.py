@@ -1,14 +1,29 @@
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+from django.utils.decorators import method_decorator
 from django.utils import timezone
-from rest_framework.decorators import authentication_classes, permission_classes
-from rest_framework.permissions import IsAuthenticated
-from core.models.auth.session_authentication import SessionAuthentication
+from apps.client_user.paginators.common.pagination import MasterPagination
 import json
 
 from apps.client_user.models.Common.company import CompanyMas
 from apps.client_user.serializers.common.company_serializer import CompanySerializer
+
+from apps.client_user.models.Common.color import ColorMas
+from apps.client_user.serializers.common.color_serializer import ColorSerializer
+
+from apps.client_user.models.Common.size import SizeMas
+from apps.client_user.serializers.common.size_serializer import SizeSerializer
+
+from apps.client_user.models.Common import SizeGroupMas
+from apps.client_user.serializers.common.sizegroup_serializer import SizeGroupSerializer
+
+from apps.client_user.models.Common import PartyMas
+from apps.client_user.serializers.common.party_serializer import PartySerializer
+
+from apps.client_user.models.Common import CurrencyMas
+from apps.client_user.serializers.common.currency_serializer import CurrencySerializer
 
 
 def parse_request_data(request):
@@ -27,33 +42,42 @@ def parse_request_data(request):
         return data
 
 
-@csrf_exempt
-@require_http_methods(["GET", "POST"])
-@authentication_classes([SessionAuthentication])
-@permission_classes([IsAuthenticated])
-def company_list_create(request):
-    """
-    Handle GET (list all companies) and POST (create new company)
-    """
-    if request.method == 'GET':
+@method_decorator(csrf_exempt, name='dispatch')
+class CompanyListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all companies
+        """
         try:
             companies = CompanyMas.objects.all().order_by('-id')
-            serializer = CompanySerializer(companies, many=True)
-            return JsonResponse({
-                'result': serializer.data,
-                'status': True,
-                'message': 'Companies fetched successfully'
-            }, status=200)
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(companies, request)
+
+            serializer = CompanySerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='Companies fetched successfully')
+
         except Exception as e:
             return JsonResponse({
                 'result': None,
                 'status': False,
-                'message': str(e)
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
             }, status=400)
 
-    elif request.method == 'POST':
+    def post(self, request):
+        """
+        Create new company
+        """
         try:
             data = parse_request_data(request)
+
             serializer = CompanySerializer(data=data)
 
             if serializer.is_valid():
@@ -63,13 +87,18 @@ def company_list_create(request):
                     created_by=data.get('created_by', 'admin'),
                     updated_by=data.get('updated_by', 'admin')
                 )
+
                 return JsonResponse({
                     'result': CompanySerializer(company).data,
                     'status': True,
-                    'message': 'Company created successfully'
+                    'message': 'Company created successfully',
+                    'toast': 'true',
+                    'type': 'success'
                 }, status=201)
+
             else:
                 error_messages = []
+
                 for field, errors in serializer.errors.items():
                     for error in errors:
                         error_messages.append(str(error))
@@ -77,69 +106,1127 @@ def company_list_create(request):
                 return JsonResponse({
                     'result': None,
                     'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed'
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
                 }, status=400)
+
         except Exception as e:
             return JsonResponse({
                 'result': None,
                 'status': False,
-                'message': str(e)
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
             }, status=400)
 
 
-@csrf_exempt
-@require_http_methods(["GET", "PUT", "DELETE"])
-@authentication_classes([SessionAuthentication])
-@permission_classes([IsAuthenticated])
-def company_detail(request, pk):
-    """
-    Handle GET (retrieve), PUT (update), DELETE (delete) for a single company
-    """
-    try:
-        company = CompanyMas.objects.get(pk=pk)
-    except CompanyMas.DoesNotExist:
-        return JsonResponse({
-            'result': None,
-            'status': False,
-            'message': 'Company not found'
-        }, status=404)
+@method_decorator(csrf_exempt, name='dispatch')
+class CompanyDetailAPI(APIView):
 
-    if request.method == 'GET':
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return CompanyMas.objects.get(pk=pk)
+        except CompanyMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve company
+        """
+        company = self.get_object(pk)
+
+        if not company:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Company not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
         serializer = CompanySerializer(company)
+
         return JsonResponse({
             'result': serializer.data,
             'status': True,
-            'message': 'Company retrieved successfully'
+            'message': 'Company retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
         }, status=200)
 
-    elif request.method == 'PUT':
+    def put(self, request, pk):
+        """
+        Update company
+        """
+        company = self.get_object(pk)
+
+        if not company:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Company not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
         try:
             data = parse_request_data(request)
+
             serializer = CompanySerializer(company, data=data, partial=True)
+
             if serializer.is_valid():
+
                 company = serializer.save(updated_time=timezone.now())
+
                 return JsonResponse({
                     'result': CompanySerializer(company).data,
                     'status': True,
-                    'message': 'Company updated successfully'
+                    'message': 'Company updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
                 }, status=200)
+
             else:
                 return JsonResponse({
                     'result': None,
                     'status': False,
-                    'message': str(serializer.errors)
+                    'message': str(serializer.errors),
+                    'toast': 'true',
+                    'type': 'error'
                 }, status=400)
+
         except Exception as e:
             return JsonResponse({
                 'result': None,
                 'status': False,
-                'message': str(e)
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
             }, status=400)
 
-    elif request.method == 'DELETE':
+    def delete(self, request, pk):
+        """
+        Delete company
+        """
+        company = self.get_object(pk)
+
+        if not company:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Company not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
         company.delete()
+
         return JsonResponse({
             'result': None,
             'status': True,
-            'message': 'Company deleted successfully'
+            'message': 'Company deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ColorListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all colors
+        """
+        try:
+            colors = ColorMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(colors, request)
+
+            serializer = ColorSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='Colors fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new color
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = ColorSerializer(data=data)
+
+            if serializer.is_valid():
+
+                color = serializer.save(
+                    created_time=timezone.now(),
+                    updated_time=timezone.now(),
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': ColorSerializer(color).data,
+                    'status': True,
+                    'message': 'Color created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ColorDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return ColorMas.objects.get(pk=pk)
+        except ColorMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve color
+        """
+        color = self.get_object(pk)
+
+        if not color:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Color not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = ColorSerializer(color)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Color retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update color
+        """
+        color = self.get_object(pk)
+
+        if not color:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Color not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = ColorSerializer(color, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                color = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': ColorSerializer(color).data,
+                    'status': True,
+                    'message': 'Color updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': str(serializer.errors),
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete color
+        """
+        color = self.get_object(pk)
+
+        if not color:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Color not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        color.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'Color deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class SizeListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all sizes
+        """
+        try:
+            sizes = SizeMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(sizes, request)
+
+            serializer = SizeSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='Sizes fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new size
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = SizeSerializer(data=data)
+
+            if serializer.is_valid():
+
+                size = serializer.save(
+                    created_time=timezone.now(),
+                    updated_time=timezone.now(),
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': SizeSerializer(size).data,
+                    'status': True,
+                    'message': 'Size created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class SizeDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return SizeMas.objects.get(pk=pk)
+        except SizeMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve size
+        """
+        size = self.get_object(pk)
+
+        if not size:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Size not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = SizeSerializer(size)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Size retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update size
+        """
+        size = self.get_object(pk)
+
+        if not size:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Size not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = SizeSerializer(size, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                size = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': SizeSerializer(size).data,
+                    'status': True,
+                    'message': 'Size updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete size
+        """
+        size = self.get_object(pk)
+
+        if not size:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Size not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        size.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'Size deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class SizeGroupListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all size groups
+        """
+        try:
+            size_groups = SizeGroupMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(size_groups, request)
+
+            serializer = SizeGroupSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='Size Groups fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new size group
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = SizeGroupSerializer(data=data)
+
+            if serializer.is_valid():
+
+                size_group = serializer.save(
+                    created_time=timezone.now(),
+                    updated_time=timezone.now(),
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': SizeGroupSerializer(size_group).data,
+                    'status': True,
+                    'message': 'Size Group created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class SizeGroupDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return SizeGroupMas.objects.get(pk=pk)
+        except SizeGroupMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve size group
+        """
+        size_group = self.get_object(pk)
+
+        if not size_group:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Size Group not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = SizeGroupSerializer(size_group)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Size Group retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update size group
+        """
+        size_group = self.get_object(pk)
+
+        if not size_group:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Size Group not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = SizeGroupSerializer(size_group, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                size_group = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': SizeGroupSerializer(size_group).data,
+                    'status': True,
+                    'message': 'Size Group updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete size group
+        """
+        size_group = self.get_object(pk)
+
+        if not size_group:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Size Group not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        size_group.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'Size Group deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PartyListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all parties
+        """
+        try:
+            parties = PartyMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(parties, request)
+
+            serializer = PartySerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='Parties fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new party
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = PartySerializer(data=data)
+
+            if serializer.is_valid():
+
+                party = serializer.save(
+                    created_time=timezone.now(),
+                    updated_time=timezone.now(),
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': PartySerializer(party).data,
+                    'status': True,
+                    'message': 'Party created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PartyDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return PartyMas.objects.get(pk=pk)
+        except PartyMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve party
+        """
+        party = self.get_object(pk)
+
+        if not party:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Party not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = PartySerializer(party)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Party retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update party
+        """
+        party = self.get_object(pk)
+
+        if not party:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Party not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = PartySerializer(party, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                party = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': PartySerializer(party).data,
+                    'status': True,
+                    'message': 'Party updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete party
+        """
+        party = self.get_object(pk)
+
+        if not party:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Party not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        party.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'Party deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class CurrencyListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all currencies
+        """
+        try:
+            currencies = CurrencyMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(currencies, request)
+
+            serializer = CurrencySerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='Currencies fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new currency
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = CurrencySerializer(data=data)
+
+            if serializer.is_valid():
+
+                currency = serializer.save(
+                    created_time=timezone.now(),
+                    updated_time=timezone.now(),
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': CurrencySerializer(currency).data,
+                    'status': True,
+                    'message': 'Currency created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class CurrencyDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return CurrencyMas.objects.get(pk=pk)
+        except CurrencyMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve currency
+        """
+        currency = self.get_object(pk)
+
+        if not currency:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Currency not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = CurrencySerializer(currency)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Currency retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update currency
+        """
+        currency = self.get_object(pk)
+
+        if not currency:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Currency not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = CurrencySerializer(currency, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                currency = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': CurrencySerializer(currency).data,
+                    'status': True,
+                    'message': 'Currency updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete currency
+        """
+        currency = self.get_object(pk)
+
+        if not currency:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Currency not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        currency.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'Currency deleted successfully',
+            'toast': 'true',
+            'type': 'success'
         }, status=200)

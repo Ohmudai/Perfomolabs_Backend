@@ -8,7 +8,8 @@ from rest_framework import status
 from core.models.admin.admin_users import AdminUser
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
-from core.models.auth.user_session import UserSession
+from rest_framework.response import Response
+from rest_framework import status
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCK_TIME_MINUTES = 15

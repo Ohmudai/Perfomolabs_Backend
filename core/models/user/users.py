@@ -1,12 +1,11 @@
 import uuid
 from django.db import models
-
+from django.contrib.auth.hashers import make_password, check_password
 
 class User(models.Model):
-    """
-    Stores factory/client users.
-    Foreign keys are intentionally deferred.
-    """
+
+    USERNAME_FIELD ='email'
+    REQUIRED_FIELDS = [''] 
 
     user_id = models.AutoField(primary_key=True)
 
@@ -14,7 +13,7 @@ class User(models.Model):
 
     username = models.CharField(max_length=150)
 
-    email = models.EmailField( max_length=191)
+    email = models.EmailField( max_length=191, unique=True)
 
     phone = models.CharField(max_length=20, null=True, blank=True)
 
@@ -61,9 +60,15 @@ class User(models.Model):
 
     @property
     def is_authenticated(self):
-        return True
+        # return True
+        return self.is_active and not self.deleted_at
 
-
+    @property
+    def is_anonymous(self):
+        return False
+    
+    def get_username(self):
+        return self.username
 
     class Meta:
         db_table = "users"
