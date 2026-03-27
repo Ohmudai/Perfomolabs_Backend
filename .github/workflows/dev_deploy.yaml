@@ -382,7 +382,7 @@ jobs:
                 -e DB_HOST="$MYSQL_CONTAINER" \
                 -e DB_PORT="3306" \
                 $IMAGE_NAME \
-                python manage.py seed_user_for_reset_pass
+                python manage.py seed_all
               touch $SEEDER_FLAG_FILE
             fi
 
