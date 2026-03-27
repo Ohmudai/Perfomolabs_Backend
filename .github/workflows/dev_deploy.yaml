@@ -405,6 +405,10 @@ jobs:
               -e EMAIL_USER="${{ secrets.EMAIL_USER }}" \
               -e APP_PASSWORD="${{ secrets.EMAIL_APP_PASSWORD }}" \
               -e ALLOWED_HOSTS="devmesapi.performolabs.in,139.59.71.145,localhost,127.0.0.1" \
+              -e REDIS_HOST="${{ secrets.REDIS_HOST }}" \
+              -e REDIS_PORT="${{ secrets.REDIS_PORT }}" \
+              -e REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}" \
+              -e RESET_PASS_URL="${{ secrets.RESET_PASS_URL }}" \
               -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
               -e DEBUG="False" \
               $IMAGE_NAME
