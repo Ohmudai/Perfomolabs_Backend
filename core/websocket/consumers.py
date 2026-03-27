@@ -5,12 +5,13 @@ import uuid
 from datetime import datetime
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
-from core.models.websocket_connection import WebSocketConnection
 
 logger = logging.getLogger(__name__)
 
 class UserConsumer(AsyncWebsocketConsumer):
     async def connect(self):
+        from core.models.websocket_connection import WebSocketConnection
+
         try:
             logger.info(f"New WebSocket connection attempt")
             
@@ -24,24 +25,18 @@ class UserConsumer(AsyncWebsocketConsumer):
             self.user_id = user.user_id
             self.group_name = f"user_{self.user_id}"
             
-            # Generate unique session ID for this connection
             self.session_id = str(uuid.uuid4())[:8]
             
             logger.info(f"User {self.user_id} - Session {self.session_id}")
             
-            # STEP 1: Force logout ALL existing connections for this user
             await self._force_logout_existing_connections()
             
-            # STEP 2: Remove all existing connections from database
             await self._remove_all_connections()
             
-            # STEP 3: Store this new connection
             await self._store_connection()
             
-            # STEP 4: Join group
             await self.channel_layer.group_add(self.group_name, self.channel_name)
             
-            # STEP 5: Accept connection
             await self.accept()
             
             # Send confirmation
@@ -114,6 +109,7 @@ class UserConsumer(AsyncWebsocketConsumer):
     
     @database_sync_to_async
     def _force_logout_existing_connections(self):
+        from core.models.websocket_connection import WebSocketConnection
         """Send force logout to all existing connections"""
         try:
             # Get all active connections for this user
@@ -150,6 +146,7 @@ class UserConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def _remove_all_connections(self):
         """Remove all existing connections from database"""
+        from core.models.websocket_connection import WebSocketConnection
         try:
             deleted_count, _ = WebSocketConnection.objects.filter(
                 user_id=self.user_id
@@ -160,7 +157,8 @@ class UserConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def _store_connection(self):
-        """Store this connection in database"""
+        from core.models.websocket_connection import WebSocketConnection
+        
         try:
             return WebSocketConnection.objects.create(
                 user_id=self.user_id,
@@ -177,6 +175,7 @@ class UserConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def _remove_connection(self):
+        from core.models.websocket_connection import WebSocketConnection
         """Remove this connection from database"""
         try:
             WebSocketConnection.objects.filter(
@@ -195,6 +194,6 @@ class UserConsumer(AsyncWebsocketConsumer):
         return self.scope.get('client', [None])[0]
 
     def _get_user_agent(self):
-        """Get user agent string"""
         headers = dict(self.scope.get('headers', []))
-        return headers.get(b'user-agent', b'').decode()[:200]
+        ua = headers.get(b'user-agent', b'')
+        return ua.decode()[:200] if ua else ''
