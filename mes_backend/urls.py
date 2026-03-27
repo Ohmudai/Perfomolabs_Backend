@@ -35,13 +35,14 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
 from apps.voice_assistant.views import VoiceExecuteAPI
-from apps.client_user.api.common.masters import company_list_create, company_detail
+# from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI
 
-from apps.client_user.api.fabric.fab_po import getFabPoListApi
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
 
 from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
 
@@ -66,7 +67,7 @@ urlpatterns = [
     path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
     
     # Session check (for detecting logged in elsewhere)
-    path("api/user/session-check/", UserSessionCheckAPI.as_view()),
+    # path("api/user/session-check/", UserSessionCheckAPI.as_view()),
 
     # Password management
     path("api/admin/forgetpassword/", AdminForgetPasswordAPI.as_view()),
@@ -80,6 +81,10 @@ urlpatterns = [
     # Company Master
     path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
     path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
+
+    # Color Master
+    path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
+    path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
 
     # fabric masters
@@ -97,8 +102,21 @@ urlpatterns = [
     # common masters
 
 
-    # path("api/size/list/", GetFabricGodownList.as_view()),
-    # path("api/size/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+    # Size Master
+    path("api/size/", SizeListCreateAPI.as_view(), name="size-list-create"),
+    path("api/size/<int:pk>/", SizeDetailAPI.as_view(), name="size-detail"),
+
+    # Size Group Master
+    path("api/size-group/", SizeGroupListCreateAPI.as_view(), name="size-group-list-create"),
+    path("api/size-group/<int:pk>/", SizeGroupDetailAPI.as_view(), name="size-group-detail"),
+
+    # Party Master
+    path("api/party/", PartyListCreateAPI.as_view(), name="party-list-create"),
+    path("api/party/<int:pk>/", PartyDetailAPI.as_view(), name="party-detail"),
+
+    # Currency Master
+    path("api/currency/", CurrencyListCreateAPI.as_view(), name="currency-list-create"),
+    path("api/currency/<int:pk>/", CurrencyDetailAPI.as_view(), name="currency-detail"),
 
     # common masters
     # common masters
@@ -106,11 +124,18 @@ urlpatterns = [
     # fabric_trans
     # fabric_trans
 
+# eliminated from module
 
-    path("api/fab_po/list/", getFabPoListApi.as_view()),
-    path("api/fab_grn/list/<int:fab_po_id>/", getFabGrnListApi.as_view()),
-    path("api/fab_grn/<int:fab_po_id>/", getGrnDetails.as_view()),
+    # path("api/fab_po/list/", getFabPoListApi.as_view()), 
+    # path("api/fab_po/info/<int:fab_po_id>/", FabPoDetails.as_view()),
+    
+# eliminated from module
+
+
+    path("api/fab_grn/list/", getFabGrnListApi.as_view()),
+    path("api/fab_grn/<int:fab_grn_id>/", getGrnDetails.as_view()),
     path("api/fab_grn/update/", updateGrnDetails.as_view()),
+    path("api/get_grn_rolls/<int:grn_id>/", getGrnRolls.as_view()),
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),

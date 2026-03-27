@@ -1,16 +1,16 @@
-"""
-ASGI config for mes_backend project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.1/howto/deployment/asgi/
-"""
-
+from channels.routing import ProtocolTypeRouter, URLRouter
+from core.websocket.routing import websocket_urlpatterns
+from core.middleware.token_middleware import TokenAuthMiddlewareStack
+from django.core.asgi import get_asgi_application
 import os
 
-from django.core.asgi import get_asgi_application
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "mes_backend.settings")
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'mes_backend.settings')
+django_asgi_app = get_asgi_application()
 
-application = get_asgi_application()
+application = ProtocolTypeRouter({
+    "http": django_asgi_app,
+    "websocket": TokenAuthMiddlewareStack(
+        URLRouter(websocket_urlpatterns)
+    ),
+})
