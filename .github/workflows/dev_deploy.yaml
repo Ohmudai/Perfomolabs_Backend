@@ -321,7 +321,7 @@ jobs:
                 --name $MYSQL_CONTAINER \
                 --network $NETWORK_NAME \
                 --restart unless-stopped \
-                -p 3310:3306 \ 
+                -p 3310:3306 \
                 -e MYSQL_ROOT_PASSWORD="${{ secrets.MYSQL_ROOT_PASSWORD_DEV }}" \
                 -e MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE_DEV }}" \
                 -e MYSQL_USER="${{ secrets.MYSQL_USER_DEV }}" \
