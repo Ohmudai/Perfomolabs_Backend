@@ -6,6 +6,9 @@ from core.services.api_response  import api_response
 from apps.client_user.models.fabric.roll_inspection_entry import RollInspectionEntry
 from apps.client_user.models.fabric.roll_inspection_defect import RollInspectionDefect
 from django.db import transaction
+from django.http import JsonResponse
+from django.db import connection
+import json
 
 @api_view(['GET'])
 def get_inspection_init(request, qr_id):
@@ -102,3 +105,62 @@ def save_inspection(request):
 
     except Exception as e:
         return api_response('false', 1, str(e), '', {}, '')
+
+
+
+def get_fabric_inspection_report(request):
+    try:
+        with connection.cursor() as cursor:
+
+            query = """
+                SELECT 
+                    mas.id AS grn_id,
+                    entry.id AS roll_id,
+                    entry.roll_no,
+                    entry.fabric,
+                    entry.length,
+
+                    COALESCE(SUM(defect.points), 0) AS total_points,
+
+                    CASE 
+                        WHEN entry.length > 0 
+                        THEN ROUND((SUM(defect.points) * 100.0 / entry.length), 2)
+                        ELSE 0
+                    END AS points_per_100
+
+                FROM mes_fab_grn_mas mas
+
+                LEFT JOIN mes_fab_grn_det det 
+                    ON det.fab_po_id = mas.id
+
+                LEFT JOIN roll_inspection_entry entry 
+                    ON entry.qr_id = det.id
+
+                LEFT JOIN roll_inspection_defect defect 
+                    ON defect.roll_id = entry.id
+
+                GROUP BY entry.id, mas.id, entry.roll_no, entry.fabric, entry.length
+
+                ORDER BY entry.id DESC
+            """
+
+            query += " WHERE mas.id = %s "
+            cursor.execute(query, [grn_id])
+           
+            columns = [col[0] for col in cursor.description]
+            rows = cursor.fetchall()
+
+            data = []
+            for row in rows:
+                data.append(dict(zip(columns, row)))
+
+        return JsonResponse({
+            "status": True,
+            "data": data
+        })
+
+    except Exception as e:
+        return JsonResponse({
+            "status": False,
+            "message": str(e)
+        })        
