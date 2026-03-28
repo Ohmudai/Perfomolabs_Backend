@@ -9,6 +9,9 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.db import connection
 import json
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+
 
 @api_view(['GET'])
 def get_inspection_init(request, qr_id):
@@ -68,6 +71,7 @@ def get_inspection_init(request, qr_id):
 
 @api_view(['POST'])
 def save_inspection(request):
+
     try:
        
         data = json.loads(request.data.get('value'))
@@ -107,60 +111,97 @@ def save_inspection(request):
         return api_response('false', 1, str(e), '', {}, '')
 
 
+class FabricInsepctionDetailAPI(APIView):
 
-def get_fabric_inspection_report(request):
-    try:
-        with connection.cursor() as cursor:
+    permission_classes = [AllowAny]
+    authentication_classes = []  
+       
+    def get(self, request, id):
+        try:
+            grn_id = id
 
-            query = """
-                SELECT 
-                    mas.id AS grn_id,
-                    entry.id AS roll_id,
-                    entry.roll_no,
-                    entry.fabric,
-                    entry.length,
+            if not grn_id:
+                return JsonResponse({
+                    "status": False,
+                    "message": "grn_id is required"
+                })
 
-                    COALESCE(SUM(defect.points), 0) AS total_points,
+            with connection.cursor() as cursor:
 
-                    CASE 
-                        WHEN entry.length > 0 
-                        THEN ROUND((SUM(defect.points) * 100.0 / entry.length), 2)
-                        ELSE 0
-                    END AS points_per_100
+                # 🔹 Roll-wise data
+                query = """
+                    SELECT                  
+                        det.id AS det_id,
+                        det.roll_no,
+                        det.roll_wt,
 
-                FROM mes_fab_grn_mas mas
+                        entry.id AS inspection_id,
+                        entry.act_width,
+                        entry.gsm,
+                        entry.length,
+                        entry.short_qty,
+                        entry.status,
 
-                LEFT JOIN mes_fab_grn_det det 
-                    ON det.fab_po_id = mas.id
+                        COALESCE(SUM(def.count), 0) AS total_defect_points,
 
-                LEFT JOIN roll_inspection_entry entry 
-                    ON entry.qr_id = det.id
+                        CASE 
+                            WHEN entry.length > 0 
+                            THEN ROUND((SUM(def.count) * 100.0 / entry.length), 2)
+                            ELSE 0
+                        END AS points_per_100
 
-                LEFT JOIN roll_inspection_defect defect 
-                    ON defect.roll_id = entry.id
+                    FROM mes_fab_grn_mas mas
 
-                GROUP BY entry.id, mas.id, entry.roll_no, entry.fabric, entry.length
+                    LEFT JOIN mes_fab_grn_det det 
+                        ON det.fab_grn_id = mas.id
 
-                ORDER BY entry.id DESC
-            """
+                    LEFT JOIN roll_inspection_entry entry 
+                        ON entry.qr_id = det.id
 
-            query += " WHERE mas.id = %s "
-            cursor.execute(query, [grn_id])
-           
-            columns = [col[0] for col in cursor.description]
-            rows = cursor.fetchall()
+                    LEFT JOIN roll_inspection_defect def 
+                        ON def.inspection_id = entry.id
 
-            data = []
-            for row in rows:
-                data.append(dict(zip(columns, row)))
+                    WHERE mas.id = %s  and inspection_id != ''
 
-        return JsonResponse({
-            "status": True,
-            "data": data
-        })
+                    GROUP BY                    
+                        det.id,
+                        det.roll_no,
+                        det.roll_wt,
+                        entry.id,
+                        entry.act_width,
+                        entry.gsm,
+                        entry.length,
+                        entry.short_qty,
+                        entry.status
 
-    except Exception as e:
-        return JsonResponse({
-            "status": False,
-            "message": str(e)
-        })        
+                    ORDER BY det.id DESC;
+                """
+
+                cursor.execute(query, [grn_id])
+                roll_columns = [col[0] for col in cursor.description]
+                roll_rows = cursor.fetchall()
+                roll_data = [dict(zip(roll_columns, row)) for row in roll_rows]
+
+                # 🔹 Master data
+                mas_query = """
+                    SELECT * 
+                    FROM mes_fab_grn_mas 
+                    WHERE id = %s;
+                """
+
+                cursor.execute(mas_query, [grn_id])
+                mas_columns = [col[0] for col in cursor.description]
+                mas_rows = cursor.fetchall()
+                mas_data = [dict(zip(mas_columns, row)) for row in mas_rows]
+
+            return JsonResponse({
+                "status": True,
+                "data": roll_data,
+                "mas_data": mas_data[0] if mas_data else {}
+            })
+
+        except Exception as e:
+            return JsonResponse({
+                "status": False,
+                "message": str(e)
+            })
