@@ -44,7 +44,7 @@ from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
 
-from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
+from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection
 
 
 urlpatterns = [
@@ -146,7 +146,9 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
-    path("api/qc_insepction/add/", SaveRollInspection.as_view()),
+    # urls.py
+    path('api/inspection/init/<int:qr_id>/', get_inspection_init),
+    path('api/qc_insepction/add/', save_inspection),
 
     #fabric_inspection
     #Defect Category Master

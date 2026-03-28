@@ -10,3 +10,5 @@ from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.models.fabric.defect_mas import MesDefectMas
 from apps.client_user.models.fabric.mes_rack_mas import MesRackMas,MesRackLineDetails
+from apps.client_user.models.fabric.roll_inspection_entry import RollInspectionEntry
+from apps.client_user.models.fabric.roll_inspection_defect import RollInspectionDefect
