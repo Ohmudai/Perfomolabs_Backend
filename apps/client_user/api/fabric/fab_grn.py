@@ -93,29 +93,23 @@ class updateGrnDetails(APIView) :
             ndata = json.loads(json_string)
 
             if ndata.get('id'):
-
-                print('edit')
-
+                
                 grn_id = ndata['id']
                 instance = MesFabricGrnMas.objects.get(id=grn_id)
                 serializer = MesFabricGrnMasSerializer(instance, data=ndata)
 
             else :      
-                
-                print('add')
-
                 serializer = MesFabricGrnMasSerializer(data=ndata)
 
             if serializer.is_valid():
 
-                serializer.save()
-        
+                serializer.save()        
                 return api_response('false','', 'success','',{ 'grn_id' : serializer.data['id']},'',200)
             
             else :                
-                return api_response('false','', 'success','', serializer.errors,'',200)  
+                return api_response('false','', 'error','', serializer.errors,'',500)  
         else :            
-            return api_response('false','', 'success','','Invalid Data','',200)
+            return api_response('false','', 'error','','Invalid Data','',500)
 
 class getGrnRolls(APIView) :
 

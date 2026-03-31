@@ -47,6 +47,9 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
 
 
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas
+
+
 urlpatterns = [
     # Django Admin Panel
     path("django-admin/", admin.site.urls),
@@ -184,4 +187,14 @@ urlpatterns = [
 
     #rack Master
     #rack Master
+
+
+    # cutting management
+    # cutting management
+
+    path("api/cutting/get_marker/",getMarkerCreation.as_view()),
+    path("api/cutting/update_marker/",UpdateMarkerMas.as_view())
+
+    # cutting management
+    # cutting management
 ]
