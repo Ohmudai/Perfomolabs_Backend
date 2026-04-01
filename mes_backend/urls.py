@@ -26,6 +26,7 @@ from core.api.admin_password_api import (
     AdminResetPasswordAPI,
     AdminChangePasswordAPI,
 )
+from core.api.user_list_api import UserListAPI
 from core.api.user_password_api import (
     UserForgetPasswordAPI,
     UserResetPasswordAPI,
@@ -56,7 +57,7 @@ urlpatterns = [
 
     # Unified Login (Single endpoint for all user types)
     path("api/login/", UnifiedLoginAPI.as_view(), name="unified-login"),
-
+    path("api/admin/user-list/", UserListAPI.as_view() , name="user-list"),
     # Admin Auth
     path("api/admin/login/", AdminLoginAPI.as_view(), name="admin-login"),
     path("api/admin/logout/", AdminLogoutAPI.as_view(), name="admin-logout"),
