@@ -7,6 +7,7 @@ import json
 from apps.client_user.models.fabric.cbr_po_allocation_sizewise import CbrPoAllocationSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
+from rest_framework.pagination import PageNumberPagination
 
 
 
@@ -105,9 +106,32 @@ class UpdateMarkerMas(APIView) :
 
             if serializer.is_valid():
                 serializer.save()        
-                return api_response('false','', 'success','',ndata,'',200)
+                return api_response('true', '', 'success','Marker updated', '' ,'',200)
             
             else :                
                 return api_response('false','', 'error','', serializer.errors,'',500)  
         else :            
             return api_response('false','', 'error','','Invalid Data','',500)
+        
+
+class getCuttingMarkerList(APIView):
+
+    def post(self, request):
+
+        queryset = MesCuttingMarkerMas.objects.all().order_by('id')
+        
+        search =  request.POST.get('search')
+
+        if search:
+            queryset = queryset.filter(Q(grn_no__icontains=search))
+
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = MesCuttingMarkerMasSerializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)

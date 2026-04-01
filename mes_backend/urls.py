@@ -47,7 +47,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList
 
 
 urlpatterns = [
@@ -193,7 +193,8 @@ urlpatterns = [
     # cutting management
 
     path("api/cutting/get_marker/",getMarkerCreation.as_view()),
-    path("api/cutting/update_marker/",UpdateMarkerMas.as_view())
+    path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
+    path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),
 
     # cutting management
     # cutting management
