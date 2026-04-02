@@ -26,17 +26,53 @@ from core.api.admin_password_api import (
     AdminResetPasswordAPI,
     AdminChangePasswordAPI,
 )
+from core.api.user_list_api import UserListAPI
 from core.api.user_password_api import (
     UserForgetPasswordAPI,
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
+
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
 from apps.voice_assistant.views import VoiceExecuteAPI
-from apps.client_user.api.common.masters import company_list_create, company_detail
+# from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
-from apps.client_user.api.fabric.fab_po import getFabPoListApi
+from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
+# from apps.client_user.api.fabric.fab_grn import getFabricGrn
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
+
+from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
+
+
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList
+
+from apps.maintanance.api.asset_api import (
+    AssetListCreateAPI, AssetDetailAPI,
+    AssetCategoryListAPI, AssetModelListAPI, VendorListAPI,
+    LocationListAPI, DepartmentListAPI, UserListAPI,
+    GenerateAssetTagAPI, GenerateQRCodeAPI, FetchQRCodeAPI,
+    AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
+    CalculateDepreciationAPI, DepreciationHistoryAPI,
+    ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
+    UserMasterListCreateAPI, UserMasterDetailAPI
+)
+
+from apps.maintanance.api.master_api import (
+    ModelNumberMasterListCreateAPI, ModelNumberMasterDetailAPI,
+    LocationMasterListCreateAPI, LocationMasterDetailAPI,
+    DepartmentMasterListCreateAPI, DepartmentMasterDetailAPI,
+    ModelNumberBulkUploadAPI, LocationBulkUploadAPI,
+    AMCContractListCreateAPI, AMCContractDetailAPI,
+    AMCMachineMappingListCreateAPI, AMCMachineMappingDetailAPI,
+    AMCLookupBySerialAPI,
+    DepreciationMasterListCreateAPI, DepreciationMasterDetailAPI,
+    CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
+    ActivityLogListAPI
+)
 
 urlpatterns = [
     # Django Admin Panel
@@ -44,7 +80,7 @@ urlpatterns = [
 
     # Unified Login (Single endpoint for all user types)
     path("api/login/", UnifiedLoginAPI.as_view(), name="unified-login"),
-
+    path("api/admin/user-list/", UserListAPI.as_view() , name="user-list"),
     # Admin Auth
     path("api/admin/login/", AdminLoginAPI.as_view(), name="admin-login"),
     path("api/admin/logout/", AdminLogoutAPI.as_view(), name="admin-logout"),
@@ -58,7 +94,7 @@ urlpatterns = [
     path("api/user/refresh-token/", UserRefreshTokenAPI.as_view()),
     
     # Session check (for detecting logged in elsewhere)
-    path("api/user/session-check/", UserSessionCheckAPI.as_view()),
+    # path("api/user/session-check/", UserSessionCheckAPI.as_view()),
 
     # Password management
     path("api/admin/forgetpassword/", AdminForgetPasswordAPI.as_view()),
@@ -70,13 +106,18 @@ urlpatterns = [
     path("api/user/change-password/", UserChangePasswordAPI.as_view()),
 
     # Company Master
-    path("api/company/", company_list_create, name="company-list-create"),
-    path("api/company/<int:pk>/", company_detail, name="company-detail"),
+    path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
+    path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
+
+    # Color Master
+    path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
+    path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
 
     # fabric masters
     # fabric masters
     
+    path("api/fabric-godown", FabricGodownMasAPI.as_view()),
     path("api/fabric-godown/list", GetFabricGodownList.as_view()),
     path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
 
@@ -88,8 +129,29 @@ urlpatterns = [
     # common masters
 
 
-    path("api/size/list/", GetFabricGodownList.as_view()),
-    path("api/size/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+    # Size Master
+    path("api/size/", SizeListCreateAPI.as_view(), name="size-list-create"),
+    path("api/size/<int:pk>/", SizeDetailAPI.as_view(), name="size-detail"),
+
+    # Size Group Master
+    path("api/size-group/", SizeGroupListCreateAPI.as_view(), name="size-group-list-create"),
+    path("api/size-group/<int:pk>/", SizeGroupDetailAPI.as_view(), name="size-group-detail"),
+
+    # Party Master
+    path("api/party/", PartyListCreateAPI.as_view(), name="party-list-create"),
+    path("api/party/<int:pk>/", PartyDetailAPI.as_view(), name="party-detail"),
+
+    # Currency Master
+    path("api/currency/", CurrencyListCreateAPI.as_view(), name="currency-list-create"),
+    path("api/currency/<int:pk>/", CurrencyDetailAPI.as_view(), name="currency-detail"),
+
+    # HSN Master
+    path("api/hsn/", HsnListCreateAPI.as_view(), name="hsn-list-create"),
+    path("api/hsn/<int:pk>/", HsnDetailAPI.as_view(), name="hsn-detail"),
+
+    # UOM Master
+    path("api/uom/", UomListCreateAPI.as_view(), name="uom-list-create"),
+    path("api/uom/<int:pk>/", UomDetailAPI.as_view(), name="uom-detail"),
 
     # common masters
     # common masters
@@ -97,12 +159,151 @@ urlpatterns = [
     # fabric_trans
     # fabric_trans
 
+# eliminated from module
 
-    path("api/fab_po/list/", getFabPoListApi.as_view()),
+    # path("api/fab_po/list/", getFabPoListApi.as_view()), 
+    # path("api/fab_po/info/<int:fab_po_id>/", FabPoDetails.as_view()),
+    
+# eliminated from module
+
+
+    path("api/fab_grn/list/", getFabGrnListApi.as_view()),
+    path("api/fab_grn/<int:fab_grn_id>/", getGrnDetails.as_view()),
+    path("api/fab_grn/update/", updateGrnDetails.as_view()),
+    path("api/get_grn_rolls/<int:grn_id>/", getGrnRolls.as_view()),
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
 
+    
+    # Asset CRUD
+    path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
+    path("api/assets/<int:pk>/", AssetDetailAPI.as_view(), name="asset-detail"),
+
+    # Supporting APIs
+    path("api/asset-categories/", AssetCategoryListAPI.as_view(), name="asset-category-list"),
+    path("api/asset-models/", AssetModelListAPI.as_view(), name="asset-model-list"),
+    path("api/asset-vendors/", VendorListAPI.as_view(), name="asset-vendor-list"),
+    path("api/asset-locations/", LocationListAPI.as_view(), name="asset-location-list"),
+    path("api/asset-departments/", DepartmentListAPI.as_view(), name="asset-department-list"),
+    path("api/asset-users/", UserListAPI.as_view(), name="asset-user-list"),
+
+    # User Master CRUD
+    path("api/user-master/", UserMasterListCreateAPI.as_view(), name="user-master-list-create"),
+    path("api/user-master/<int:pk>/", UserMasterDetailAPI.as_view(), name="user-master-detail"),
+
+    # Utility APIs
+    path("api/assets/generate-tag/", GenerateAssetTagAPI.as_view(), name="asset-generate-tag"),
+    path("api/assets/<int:pk>/generate-qr/", GenerateQRCodeAPI.as_view(), name="asset-generate-qr"),
+    path("api/assets/<int:pk>/qr-code/", FetchQRCodeAPI.as_view(), name="asset-fetch-qr"),
+    path("api/assets/<int:pk>/documents/", AssetDocumentUploadAPI.as_view(), name="asset-document-upload"),
+    path("api/assets/<int:pk>/documents/<int:doc_id>/", AssetDocumentDeleteAPI.as_view(), name="asset-document-delete"),
+
+    # Depreciation APIs
+    path("api/assets/<int:pk>/depreciation/calculate/", CalculateDepreciationAPI.as_view(), name="asset-depreciation-calculate"),
+    path("api/assets/<int:pk>/depreciation/history/", DepreciationHistoryAPI.as_view(), name="asset-depreciation-history"),
+
+    # PO Validation
+    path("api/assets/validate-po/", ValidatePurchaseOrderAPI.as_view(), name="asset-validate-po"),
+
+    # Bulk Upload
+    path("api/assets/bulk-upload/", AssetBulkUploadAPI.as_view(), name="asset-bulk-upload"),
+
+    # Asset Reports
+    path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
+
     # fabric_trans
     # fabric_trans
+
+    #fabric_inspection
+    #fabric_inspection
+
+    path("api/qc_insepction/add/", SaveRollInspection.as_view()),
+
+    #fabric_inspection
+    #Defect Category Master
+    #Defect Category Master
+
+    path("api/defect-category", DefectCategoryMasAPI.as_view()),
+    path("api/defect-category/list", GetDefectCategoryList.as_view()),
+    path("api/defect-category/<int:id>/", DefectCategoryMasDetailAPI.as_view()),
+
+
+
+    #Defect Category Master
+    #Defect Category Master
+
+    #Defect Master
+    #Defect Master
+
+    path("api/defect", DefectMasAPI.as_view()),
+    path("api/defect/list", GetDefectList.as_view()),
+    path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
+
+
+
+    #Defect Master
+    #Defect Master
+
+    #rack Master
+    #rack Master
+
+    path("api/rack", RackMasAPI.as_view()),
+    path("api/rack/list", GetRackList.as_view()),
+    path("api/rack/<int:id>/", RackMasDetailAPI.as_view()),
+
+
+
+    #rack Master
+    #rack Master
+
+
+    # cutting management
+    # cutting management
+
+    path("api/cutting/get_marker/",getMarkerCreation.as_view()),
+    path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
+    path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),
+
+    # cutting management
+    # cutting management
+
+
+    # ================= MASTER SECTION APIs =================
+
+    # Model Number Master CRUD
+    path("api/model-number-master/", ModelNumberMasterListCreateAPI.as_view(), name="model-number-master-list-create"),
+    path("api/model-number-master/<int:pk>/", ModelNumberMasterDetailAPI.as_view(), name="model-number-master-detail"),
+
+    # Location Master CRUD
+    path("api/location-master/", LocationMasterListCreateAPI.as_view(), name="location-master-list-create"),
+    path("api/location-master/<int:pk>/", LocationMasterDetailAPI.as_view(), name="location-master-detail"),
+
+    # Department Master CRUD
+    path("api/department-master/", DepartmentMasterListCreateAPI.as_view(), name="department-master-list-create"),
+    path("api/department-master/<int:pk>/", DepartmentMasterDetailAPI.as_view(), name="department-master-detail"),
+
+    # Bulk Upload APIs
+    path("api/model-number-master/bulk-upload/", ModelNumberBulkUploadAPI.as_view(), name="model-number-bulk-upload"),
+    path("api/location-master/bulk-upload/", LocationBulkUploadAPI.as_view(), name="location-bulk-upload"),
+
+    # AMC Contract Master CRUD
+    path("api/amc-contract/", AMCContractListCreateAPI.as_view(), name="amc-contract-list-create"),
+    path("api/amc-contract/<int:pk>/", AMCContractDetailAPI.as_view(), name="amc-contract-detail"),
+
+    # AMC Machine Mapping
+    path("api/amc-mapping/", AMCMachineMappingListCreateAPI.as_view(), name="amc-mapping-list-create"),
+    path("api/amc-mapping/<int:pk>/", AMCMachineMappingDetailAPI.as_view(), name="amc-mapping-detail"),
+    path("api/amc-lookup/", AMCLookupBySerialAPI.as_view(), name="amc-lookup-serial"),
+
+    # Depreciation Master CRUD
+    path("api/depreciation-master/", DepreciationMasterListCreateAPI.as_view(), name="depreciation-master-list-create"),
+    path("api/depreciation-master/<int:pk>/", DepreciationMasterDetailAPI.as_view(), name="depreciation-master-detail"),
+
+    # Category Master CRUD
+    path("api/category-master/", CategoryMasterListCreateAPI.as_view(), name="category-master-list-create"),
+    path("api/category-master/<int:pk>/", CategoryMasterDetailAPI.as_view(), name="category-master-detail"),
+
+    # Activity Logs
+    path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
 ]

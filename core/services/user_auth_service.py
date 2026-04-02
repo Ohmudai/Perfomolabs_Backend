@@ -203,9 +203,14 @@ class UserAuthService:
                 user_agent = request.META.get("HTTP_USER_AGENT")
 
             # Deactivate ALL old sessions for this user (refresh counts as new login from same device)
+            # UserSession.objects.filter(
+            #     user_id=user.user_id,
+            #     is_active=True
+            # ).update(is_active=False)
+            old_token_hash = hashlib.sha256(old_access_token.encode()).hexdigest()
+
             UserSession.objects.filter(
-                user_id=user.user_id,
-                is_active=True
+                session_token=old_token_hash
             ).update(is_active=False)
 
             # Create new session
