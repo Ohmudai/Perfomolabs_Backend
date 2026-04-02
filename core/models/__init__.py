@@ -20,3 +20,8 @@ from core.models.auth.jwt_blacklist import JWTBlacklist
 
 from core.models.auth.session_authentication import SessionAuthentication
 from core.models.websocket_connection import WebSocketConnection
+
+from core.models.tenant import Tenant
+from core.models.role import Role
+from core.models.department import Department
+from .company import Company
