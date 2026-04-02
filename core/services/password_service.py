@@ -78,6 +78,7 @@ class PasswordService:
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],
         fail_silently=False,
+        timeout=5
     )
         except Exception as e:
                 print("Error sending password reset email:", e)  
