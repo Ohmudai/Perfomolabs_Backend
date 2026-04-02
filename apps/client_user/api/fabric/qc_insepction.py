@@ -114,8 +114,8 @@ def save_inspection(request):
 class FabricInsepctionDetailAPI(APIView):
 
     permission_classes = [AllowAny]
-    authentication_classes = []  
-       
+    authentication_classes = []
+
     def get(self, request, id):
         try:
             grn_id = id
@@ -128,7 +128,6 @@ class FabricInsepctionDetailAPI(APIView):
 
             with connection.cursor() as cursor:
 
-                # 🔹 Roll-wise data
                 query = """
                     SELECT                  
                         det.id AS det_id,
@@ -148,7 +147,14 @@ class FabricInsepctionDetailAPI(APIView):
                             WHEN entry.length > 0 
                             THEN ROUND((SUM(def.count) * 100.0 / entry.length), 2)
                             ELSE 0
-                        END AS points_per_100
+                        END AS points_per_100,
+
+                        JSON_ARRAYAGG(
+                            JSON_OBJECT(
+                                'defect_name', dm.name,
+                                'points', def.count
+                            )
+                        ) AS defect_details
 
                     FROM mes_fab_grn_mas mas
 
@@ -161,7 +167,11 @@ class FabricInsepctionDetailAPI(APIView):
                     LEFT JOIN roll_inspection_defect def 
                         ON def.inspection_id = entry.id
 
-                    WHERE mas.id = %s  and inspection_id != ''
+                    LEFT JOIN mes_defect_mas dm
+                        ON dm.id = def.defect_id
+
+                    WHERE mas.id = %s  
+                    AND entry.id IS NOT NULL
 
                     GROUP BY                    
                         det.id,
@@ -180,9 +190,20 @@ class FabricInsepctionDetailAPI(APIView):
                 cursor.execute(query, [grn_id])
                 roll_columns = [col[0] for col in cursor.description]
                 roll_rows = cursor.fetchall()
-                roll_data = [dict(zip(roll_columns, row)) for row in roll_rows]
+                roll_data = []
 
-                # 🔹 Master data
+                for row in roll_rows:
+                    row_dict = dict(zip(roll_columns, row))
+                    if row_dict.get("defect_details"):
+                        try:
+                            import json
+                            row_dict["defect_details"] = json.loads(row_dict["defect_details"])
+                        except:
+                            row_dict["defect_details"] = []
+                    else:
+                        row_dict["defect_details"] = []
+                    roll_data.append(row_dict)
+
                 mas_query = """
                     SELECT * 
                     FROM mes_fab_grn_mas 

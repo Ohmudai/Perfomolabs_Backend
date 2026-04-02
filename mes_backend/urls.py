@@ -46,6 +46,8 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
+from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -187,4 +189,15 @@ urlpatterns = [
 
     #rack Master
     #rack Master
+
+
+     #fabric_inspection
+    #fabric_inspection
+
+    # urls.py
+    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
+    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
+    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
+
+    #fabric_inspection
 ]
