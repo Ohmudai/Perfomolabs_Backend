@@ -136,6 +136,29 @@ class ModelNumberMasterListCreateAPI(APIView):
                     'toast': 'true', 'type': 'error'
                 }, status=400)
 
+            is_new_vendor = data.get('is_new_vendor', False)
+            new_vendor_name = data.get('new_vendor_name', '').strip()
+
+            if is_new_vendor:
+                if not new_vendor_name:
+                    return JsonResponse({
+                        'result': None, 'status': False,
+                        'message': 'New Vendor Name is required',
+                        'toast': 'true', 'type': 'error'
+                    }, status=400)
+                
+                vendor, _ = Vendor.objects.get_or_create(
+                    name=new_vendor_name, tenant=tenant,
+                    defaults={
+                        'vendor_type': 'General',
+                        'contact_person': 'N/A',
+                        'email': 'na@example.com',
+                        'phone': '0000000000',
+                        'address': 'Auto created'
+                    }
+                )
+                data['oem_vendor'] = vendor.id
+
             if not data.get('oem_vendor'):
                 return JsonResponse({
                     'result': None, 'status': False,
@@ -233,6 +256,29 @@ class ModelNumberMasterDetailAPI(APIView):
             data = parse_request_data(request)
 
             tenant, _ = get_default_tenant_and_company()
+
+            is_new_vendor = data.get('is_new_vendor', False)
+            new_vendor_name = data.get('new_vendor_name', '').strip()
+
+            if is_new_vendor:
+                if not new_vendor_name:
+                    return JsonResponse({
+                        'result': None, 'status': False,
+                        'message': 'New Vendor Name is required',
+                        'toast': 'true', 'type': 'error'
+                    }, status=400)
+                
+                vendor, _ = Vendor.objects.get_or_create(
+                    name=new_vendor_name, tenant=tenant,
+                    defaults={
+                        'vendor_type': 'General',
+                        'contact_person': 'N/A',
+                        'email': 'na@example.com',
+                        'phone': '0000000000',
+                        'address': 'Auto created'
+                    }
+                )
+                data['oem_vendor'] = vendor.id
 
             # Check uniqueness on update
             model_number = data.get('model_number', '').strip()
