@@ -34,4 +34,29 @@ class Migration(migrations.Migration):
         #         'indexes': [models.Index(fields=['status'], name='idx_status')],
         #     },
         # ),
+    #     migrations.CreateModel(
+    #         name='CompanyMas',
+    #         fields=[
+    #             ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+    #             ('name', models.CharField(max_length=60, unique=True)),
+    #             ('phone_no', models.CharField(max_length=191)),
+    #             ('address1', models.CharField(max_length=191)),
+    #             ('address2', models.CharField(max_length=191)),
+    #             ('city', models.CharField(max_length=191)),
+    #             ('state', models.CharField(max_length=191)),
+    #             ('country', models.CharField(max_length=191)),
+    #             ('pan_no', models.CharField(blank=True, max_length=191, null=True, unique=True)),
+    #             ('gst_in', models.CharField(max_length=191, unique=True)),
+    #             ('status', models.BooleanField()),
+    #             ('created_time', models.DateTimeField()),
+    #             ('updated_time', models.DateTimeField()),
+    #             ('created_by', models.CharField(max_length=191)),
+    #             ('updated_by', models.CharField(max_length=191)),
+    #         ],
+    #         options={
+    #             'db_table': 'company_mas',
+    #             'indexes': [models.Index(fields=['status'], name='idx_status')],
+    #         },
+    #     ),
+    # 
     ]

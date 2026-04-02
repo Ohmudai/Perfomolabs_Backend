@@ -12,6 +12,7 @@ class Command(BaseCommand):
             call_command("seed_initial_data")
             call_command("seed_users")
             call_command("seed_admin_users")
+            call_command("seed_user_for_reset_pass")
 
             self.stdout.write(self.style.SUCCESS("All seeds executed successfully!"))
 

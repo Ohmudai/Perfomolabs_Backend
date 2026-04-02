@@ -46,7 +46,7 @@ class Migration(migrations.Migration):
                 ('state', models.CharField(max_length=255)),
                 ('country', models.CharField(max_length=255)),
                 ('pan_no', models.CharField(blank=True, max_length=255, null=True, unique=True)),
-                ('gst_in', models.CharField(max_length=255, unique=True)),
+                ('gst_in', models.CharField(max_length=191, unique=True)),
                 ('status', models.BooleanField()),
                 ('created_time', models.DateTimeField()),
                 ('updated_time', models.DateTimeField()),
