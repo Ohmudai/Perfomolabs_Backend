@@ -43,7 +43,7 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('deleted_at', models.DateTimeField(blank=True, null=True)),
-                ('serial_number', models.CharField(max_length=255)),
+                ('serial_number', models.CharField(max_length=191)),
                 ('is_active', models.BooleanField(default=True)),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='maintanance.tenant')),
                 ('amc_contract', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='machine_mappings', to='maintanance.amccontract')),
@@ -82,7 +82,7 @@ class Migration(migrations.Migration):
             name='ActivityLog',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('user', models.CharField(max_length=255)),
+                ('user', models.CharField(max_length=191)),
                 ('action', models.CharField(max_length=50)),
                 ('module', models.CharField(max_length=100)),
                 ('record_id', models.IntegerField(blank=True, null=True)),

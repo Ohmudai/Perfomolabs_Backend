@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='asset',
             name='installed_by',
-            field=models.CharField(blank=True, max_length=255, null=True),
+            field=models.CharField(blank=True, max_length=191, null=True),
         ),
         migrations.AlterField(
             model_name='asset',

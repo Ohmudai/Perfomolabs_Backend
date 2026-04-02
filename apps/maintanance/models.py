@@ -14,7 +14,7 @@ class BaseModel(models.Model):
 
 # ================= TENANT =================
 class Tenant(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=191)
     subdomain = models.CharField(max_length=100, unique=True)
 
     def __str__(self):
@@ -43,7 +43,7 @@ class Department(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     company = models.ForeignKey('Company', on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=191)
     code = models.CharField(max_length=50)
 
     manager = models.ForeignKey(
@@ -62,7 +62,7 @@ class User(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 
     email = models.EmailField(unique=True)
-    password_hash = models.CharField(max_length=255)
+    password_hash = models.CharField(max_length=191)
 
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -88,7 +88,7 @@ class User(BaseModel):
 # ================= ORGANIZATION =================
 class Company(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=191)
     company_type = models.CharField(max_length=100)
     code = models.CharField(max_length=50)
 
@@ -107,8 +107,8 @@ class Location(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=255)
-    building_name = models.CharField(max_length=255, null=True, blank=True)
+    name = models.CharField(max_length=191)
+    building_name = models.CharField(max_length=191, null=True, blank=True)
     floor_number = models.CharField(max_length=50, null=True, blank=True)
     room_number = models.CharField(max_length=50, null=True, blank=True)
 
@@ -131,7 +131,7 @@ class Location(BaseModel):
 class AssetCategory(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=191)
     code = models.CharField(max_length=50)
     category_type = models.CharField(max_length=100)
 
@@ -153,10 +153,10 @@ class AssetCategory(BaseModel):
 class Vendor(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=191)
     vendor_type = models.CharField(max_length=100)
 
-    contact_person = models.CharField(max_length=255)
+    contact_person = models.CharField(max_length=191)
     email = models.EmailField()
     phone = models.CharField(max_length=20)
 
@@ -177,17 +177,17 @@ class AssetModel(BaseModel):
     category = models.ForeignKey(AssetCategory, on_delete=models.CASCADE)
     oem_vendor = models.ForeignKey(Vendor, on_delete=models.SET_NULL, null=True, blank=True)
 
-    manufacturer = models.CharField(max_length=255)
+    manufacturer = models.CharField(max_length=191)
 
-    model_name = models.CharField(max_length=255)
+    model_name = models.CharField(max_length=191)
     model_number = models.CharField(max_length=100)
-    asset_name = models.CharField(max_length=255, null=True, blank=True)
+    asset_name = models.CharField(max_length=191, null=True, blank=True)
 
     specifications = models.JSONField(null=True, blank=True)
 
     default_warranty_months = models.IntegerField()
     weight = models.FloatField(null=True, blank=True)
-    dimensions = models.CharField(max_length=255, null=True, blank=True)
+    dimensions = models.CharField(max_length=191, null=True, blank=True)
 
     image_url = models.URLField(null=True, blank=True)
     description = models.TextField(null=True, blank=True)
@@ -209,10 +209,10 @@ class Asset(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 
     asset_tag = models.CharField(max_length=100, unique=True)
-    qr_code = models.CharField(max_length=255, null=True, blank=True)
+    qr_code = models.CharField(max_length=191, null=True, blank=True)
 
-    name = models.CharField(max_length=255)
-    serial_number = models.CharField(max_length=255, null=True, blank=True)
+    name = models.CharField(max_length=191)
+    serial_number = models.CharField(max_length=191, null=True, blank=True)
 
     category = models.ForeignKey(AssetCategory, on_delete=models.SET_NULL, null=True)
     model = models.ForeignKey(AssetModel, on_delete=models.SET_NULL, null=True)
@@ -227,7 +227,7 @@ class Asset(BaseModel):
     warranty_start = models.DateField(null=True, blank=True)
     warranty_end = models.DateField(null=True, blank=True)
     is_under_warranty = models.BooleanField(default=False)
-    amc_contract = models.CharField(max_length=255, null=True, blank=True)
+    amc_contract = models.CharField(max_length=191, null=True, blank=True)
 
     # Depreciation
     depreciation_method = models.CharField(max_length=100)
@@ -255,7 +255,7 @@ class Asset(BaseModel):
 
     # Installation
     installation_status = models.CharField(max_length=50, null=True, blank=True)
-    installed_by = models.CharField(max_length=255, null=True, blank=True)
+    installed_by = models.CharField(max_length=191, null=True, blank=True)
 
     class Meta:
         db_table = 'asset'
@@ -290,7 +290,7 @@ class AssetDocument(models.Model):
     asset = models.ForeignKey(Asset, on_delete=models.CASCADE)
 
     document_type = models.CharField(max_length=100)
-    document_name = models.CharField(max_length=255)
+    document_name = models.CharField(max_length=191)
 
     file_url = models.URLField()
     file_size = models.IntegerField()
@@ -424,7 +424,7 @@ class AMCMachineMapping(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     amc_contract = models.ForeignKey(AMCContract, on_delete=models.CASCADE, related_name='machine_mappings')
     asset = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name='amc_mappings')
-    serial_number = models.CharField(max_length=255)
+    serial_number = models.CharField(max_length=191)
 
     is_active = models.BooleanField(default=True)
 
@@ -458,7 +458,7 @@ class DepreciationMaster(BaseModel):
 # ================= ACTIVITY LOG =================
 class ActivityLog(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, null=True, blank=True)
-    user = models.CharField(max_length=255)
+    user = models.CharField(max_length=191)
     action = models.CharField(max_length=50)  # CREATE, UPDATE, DELETE
     module = models.CharField(max_length=100)
     record_id = models.IntegerField(null=True, blank=True)
