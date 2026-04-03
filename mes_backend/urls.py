@@ -43,7 +43,7 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
@@ -272,6 +272,17 @@ urlpatterns = [
     path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
+
+
+    ##rack Allocation
+    ##rack Allocation
+
+
+    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
+
+    ##rack Allocation
+    ##rack Allocation
+
     # cutting management
     # cutting management
 
