@@ -9,16 +9,16 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Starting all seed commands..."))
 
         try:
-            call_command("seed_initial_data")
-            call_command("seed_users")
-            call_command("seed_admin_users")
-            call_command("seed_user_for_reset_pass")
-            call_command("seed_tenants")
-            call_command("seed_roles")
-            call_command("seed_companies")
-            call_command("seed_departments")
-
-
+            call_command("seed_user_roles")
+            
+            call_command("seed_tenants")           # Tenant must exist first
+            call_command("seed_roles")             # Role depends on Tenant
+            call_command("seed_companies")         # Company depends on Tenant
+            call_command("seed_departments")       # Department depends on Tenant & Company
+            call_command("seed_users")             # Users depend on Role, Tenant, Department
+            call_command("seed_admin_users")       # Admin users (if separate)
+            call_command("seed_user_for_reset_pass")  # Any additional user setup
+            call_command("seed_initial_data")      # User statuses, old roles if needed
             self.stdout.write(self.style.SUCCESS("All seeds executed successfully!"))
 
         except Exception as e:
