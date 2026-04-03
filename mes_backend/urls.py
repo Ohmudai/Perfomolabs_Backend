@@ -267,7 +267,7 @@ urlpatterns = [
 
     # cutting management
     # cutting management
-]
+
 
     # ================= MASTER SECTION APIs =================
 
