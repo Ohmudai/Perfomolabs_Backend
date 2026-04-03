@@ -14,13 +14,13 @@ class Migration(migrations.Migration):
             name='SizeGroupMas',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=255)),
-                ('size_id', models.CharField(max_length=255)),
+                ('name', models.CharField(max_length=191)),
+                ('size_id', models.CharField(max_length=191)),
                 ('status', models.BooleanField()),
                 ('created_time', models.DateTimeField()),
                 ('updated_time', models.DateTimeField()),
-                ('created_by', models.CharField(max_length=255)),
-                ('updated_by', models.CharField(max_length=255)),
+                ('created_by', models.CharField(max_length=191)),
+                ('updated_by', models.CharField(max_length=191)),
             ],
             options={
                 'db_table': 'size_group_mas',

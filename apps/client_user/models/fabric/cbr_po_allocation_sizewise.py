@@ -17,8 +17,8 @@ class CbrPoAllocationSizewise(models.Model):
     created_time = models.DateTimeField()
     updated_time = models.DateTimeField()
 
-    created_by = models.CharField(max_length=255)
-    updated_by = models.CharField(max_length=255)
+    created_by = models.CharField(max_length=191)
+    updated_by = models.CharField(max_length=191)
 
     class Meta:
         db_table = 'cbr_po_allocation_sizewise'

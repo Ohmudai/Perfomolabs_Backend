@@ -5,7 +5,7 @@ from django.contrib.auth.hashers import make_password, check_password
 class User(models.Model):
 
     USERNAME_FIELD ='email'
-    REQUIRED_FIELDS = [''] 
+    REQUIRED_FIELDS = [] 
 
     user_id = models.AutoField(primary_key=True)
 

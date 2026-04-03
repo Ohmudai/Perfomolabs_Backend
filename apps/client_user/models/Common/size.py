@@ -6,8 +6,8 @@ class SizeMas(models.Model):
     status = models.BooleanField()
     created_time = models.DateTimeField()
     updated_time = models.DateTimeField()
-    created_by = models.CharField(max_length=255)
-    updated_by = models.CharField(max_length=255)
+    created_by = models.CharField(max_length=191)
+    updated_by = models.CharField(max_length=191)
 
     class Meta:
         db_table = "size_mas"
