@@ -77,5 +77,5 @@ class User(models.Model):
     class Meta:
         db_table = "users"
         indexes = [
-            models.Index(fields=["is_active", "deleted_at"]),
+            models.Index(fields=["is_active", "deleted_at", "role_id", "status"]),
         ]
