@@ -110,7 +110,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='user',
             name='first_name',
-            field=models.CharField(default='Default', max_length=100),
+            field=models.CharField(default='Defau1lt', max_length=100),
             preserve_default=False,
         ),
         migrations.AddField(
@@ -168,7 +168,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='user',
             name='tenant',
-            field=models.ForeignKey(default='Default', on_delete=django.db.models.deletion.CASCADE, to='core.tenant'),
+            field=models.ForeignKey(default=1, on_delete=django.db.models.deletion.CASCADE, to='core.tenant'),
             preserve_default=False,
         ),
     ]
