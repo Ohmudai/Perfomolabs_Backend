@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.exceptions import ValidationError
-
+from core.models import User, Tenant, Role, Department
+from core.models import Company
 
 # ================= COMMON BASE =================
 class BaseModel(models.Model):
@@ -12,23 +13,23 @@ class BaseModel(models.Model):
         abstract = True
 
 
-# ================= TENANT =================
-class Tenant(models.Model):
-    name = models.CharField(max_length=191)
-    subdomain = models.CharField(max_length=100, unique=True)
+# # ================= TENANT =================
+# class Tenant(models.Model):
+#     name = models.CharField(max_length=191)
+#     subdomain = models.CharField(max_length=100, unique=True)
 
-    def __str__(self):
-        return self.name
+#     def __str__(self):
+#         return self.name
 
 
-# ================= USERS / RBAC =================
-class Role(BaseModel):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-    name = models.CharField(max_length=100)
-    slug = models.SlugField()
-    permissions = models.JSONField()
-    is_system_role = models.BooleanField(default=False)
-    description = models.TextField(null=True, blank=True)
+# # ================= USERS / RBAC =================
+# class Role(BaseModel):
+#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+#     name = models.CharField(max_length=100)
+#     slug = models.SlugField()
+#     permissions = models.JSONField()
+#     is_system_role = models.BooleanField(default=False)
+#     description = models.TextField(null=True, blank=True)
 
 
 class Permission(models.Model):
@@ -39,68 +40,68 @@ class Permission(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-class Department(BaseModel):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-    company = models.ForeignKey('Company', on_delete=models.CASCADE)
+# class Department(BaseModel):
+#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+#     company = models.ForeignKey('Company', on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=191)
-    code = models.CharField(max_length=50)
+#     name = models.CharField(max_length=191)
+#     code = models.CharField(max_length=50)
 
-    manager = models.ForeignKey(
-        'User',
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='managed_departments'   
-    )
+#     manager = models.ForeignKey(
+#         'User',
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         related_name='managed_departments'   
+#     )
 
-    cost_center_code = models.CharField(max_length=50, null=True, blank=True)
-    description = models.TextField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-
-
-class User(BaseModel):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-
-    email = models.EmailField(unique=True)
-    password_hash = models.CharField(max_length=191)
-
-    first_name = models.CharField(max_length=100)
-    last_name = models.CharField(max_length=100)
-
-    role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True)
-
-    department = models.ForeignKey(
-        Department,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='users'   
-    )
-
-    status = models.CharField(max_length=50)
-    two_factor_enabled = models.BooleanField(default=False)
-
-    phone_number = models.CharField(max_length=20, null=True, blank=True)
-    avatar_url = models.URLField(null=True, blank=True)
-
-    last_login_at = models.DateTimeField(null=True, blank=True)
+#     cost_center_code = models.CharField(max_length=50, null=True, blank=True)
+#     description = models.TextField(null=True, blank=True)
+#     is_active = models.BooleanField(default=True)
 
 
-# ================= ORGANIZATION =================
-class Company(BaseModel):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-    name = models.CharField(max_length=191)
-    company_type = models.CharField(max_length=100)
-    code = models.CharField(max_length=50)
+# class User(BaseModel):
+#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 
-    tax_id = models.CharField(max_length=100, null=True, blank=True)
-    registration_number = models.CharField(max_length=100, null=True, blank=True)
+#     email = models.EmailField(unique=True)
+#     password_hash = models.CharField(max_length=191)
 
-    is_primary = models.BooleanField(default=False)
+#     first_name = models.CharField(max_length=100)
+#     last_name = models.CharField(max_length=100)
 
-    address = models.TextField()
-    phone = models.CharField(max_length=20)
-    email = models.EmailField()
-    website = models.URLField(null=True, blank=True)
+#     role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True)
+
+#     department = models.ForeignKey(
+#         Department,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         related_name='users'   
+#     )
+
+#     status = models.CharField(max_length=50)
+#     two_factor_enabled = models.BooleanField(default=False)
+
+#     phone_number = models.CharField(max_length=20, null=True, blank=True)
+#     avatar_url = models.URLField(null=True, blank=True)
+
+#     last_login_at = models.DateTimeField(null=True, blank=True)
+
+
+# # ================= ORGANIZATION =================
+# class Company(BaseModel):
+#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+#     name = models.CharField(max_length=191)
+#     company_type = models.CharField(max_length=100)
+#     code = models.CharField(max_length=50)
+
+#     tax_id = models.CharField(max_length=100, null=True, blank=True)
+#     registration_number = models.CharField(max_length=100, null=True, blank=True)
+
+#     is_primary = models.BooleanField(default=False)
+
+#     address = models.TextField()
+#     phone = models.CharField(max_length=20)
+#     email = models.EmailField()
+#     website = models.URLField(null=True, blank=True)
 
 
 class Location(BaseModel):
