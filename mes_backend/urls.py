@@ -74,6 +74,8 @@ from apps.maintanance.api.master_api import (
     ActivityLogListAPI
 )
 
+from core.api.client_user_list_api import ClientUserListAPI
+
 urlpatterns = [
     # Django Admin Panel
     path("django-admin/", admin.site.urls),
@@ -112,6 +114,8 @@ urlpatterns = [
     # Color Master
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
+
+    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
 
 
     # fabric masters
