@@ -25,6 +25,13 @@ from apps.client_user.serializers.common.party_serializer import PartySerializer
 from apps.client_user.models.Common import CurrencyMas
 from apps.client_user.serializers.common.currency_serializer import CurrencySerializer
 
+from apps.client_user.models.Common import UomMas
+from apps.client_user.serializers.common.uom_serializer import UomSerializer
+
+
+from apps.client_user.models.Common import HsnMas
+from apps.client_user.serializers.common.hsn_serializer import HsnSerializer
+
 
 def parse_request_data(request):
     """
@@ -1227,6 +1234,406 @@ class CurrencyDetailAPI(APIView):
             'result': None,
             'status': True,
             'message': 'Currency deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class HsnListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all HSNs
+        """
+        try:
+            hsns = HsnMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(hsns, request)
+
+            serializer = HsnSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='HSNs fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new HSN
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = HsnSerializer(data=data)
+
+            if serializer.is_valid():
+
+                hsn = serializer.save(
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': HsnSerializer(hsn).data,
+                    'status': True,
+                    'message': 'HSN created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class HsnDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return HsnMas.objects.get(pk=pk)
+        except HsnMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve HSN
+        """
+        hsn = self.get_object(pk)
+
+        if not hsn:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'HSN not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = HsnSerializer(hsn)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'HSN retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update HSN
+        """
+        hsn = self.get_object(pk)
+
+        if not hsn:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'HSN not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = HsnSerializer(hsn, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                hsn = serializer.save()
+
+                return JsonResponse({
+                    'result': HsnSerializer(hsn).data,
+                    'status': True,
+                    'message': 'HSN updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete HSN
+        """
+        hsn = self.get_object(pk)
+
+        if not hsn:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'HSN not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        hsn.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'HSN deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class UomListCreateAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        """
+        List all UOMs
+        """
+        try:
+            uoms = UomMas.objects.all().order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(uoms, request)
+
+            serializer = UomSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(serializer.data, message='UOMs fetched successfully')
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new UOM
+        """
+        try:
+            data = parse_request_data(request)
+
+            serializer = UomSerializer(data=data)
+
+            if serializer.is_valid():
+
+                uom = serializer.save(
+                    created_time=timezone.now(),
+                    updated_time=timezone.now(),
+                    created_by=data.get('created_by', 'admin'),
+                    updated_by=data.get('updated_by', 'admin')
+                )
+
+                return JsonResponse({
+                    'result': UomSerializer(uom).data,
+                    'status': True,
+                    'message': 'UOM created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class UomDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk):
+        try:
+            return UomMas.objects.get(pk=pk)
+        except UomMas.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        """
+        Retrieve UOM
+        """
+        uom = self.get_object(pk)
+
+        if not uom:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'UOM not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = UomSerializer(uom)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'UOM retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        """
+        Update UOM
+        """
+        uom = self.get_object(pk)
+
+        if not uom:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'UOM not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = UomSerializer(uom, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                uom = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': UomSerializer(uom).data,
+                    'status': True,
+                    'message': 'UOM updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete UOM
+        """
+        uom = self.get_object(pk)
+
+        if not uom:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'UOM not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        uom.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'UOM deleted successfully',
             'toast': 'true',
             'type': 'success'
         }, status=200)
