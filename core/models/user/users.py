@@ -10,12 +10,12 @@ class User(models.Model):
     user_id = models.AutoField(primary_key=True)
     user_uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
-    # 🔹 Basic Info
+    # Basic Info
     email = models.EmailField(max_length=191, unique=True)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
 
-    # 🔹 Relationships (centralized in core)
+    # Relationships (centralized in core)
     tenant = models.ForeignKey("core.Tenant", on_delete=models.CASCADE)
 
     role = models.ForeignKey("core.Role", on_delete=models.SET_NULL, null=True)
@@ -27,31 +27,30 @@ class User(models.Model):
         related_name="users"
     )
 
-    # 🔹 Contact
+    # Contact
     phone_number = models.CharField(max_length=20, null=True, blank=True)
     avatar_url = models.URLField(null=True, blank=True)
 
-    # 🔹 Employee Info (KEPT from old core)
     employee_id = models.CharField(max_length=100, null=True, blank=True)
     designation = models.CharField(max_length=150, null=True, blank=True)
     reports_to = models.IntegerField(null=True, blank=True)
 
-    # 🔹 Auth & Security
+    # Auth & Security
     password_hash = models.CharField(max_length=191)
     two_factor_enabled = models.BooleanField(default=False)
     permissions = models.JSONField(null=True, blank=True)
 
-    # 🔹 Status
+    # Status
     status = models.CharField(max_length=50)
     is_active = models.BooleanField(default=True)
 
-    # 🔹 Tracking
+    # Tracking
     last_login_at = models.DateTimeField(null=True, blank=True)
     password_changed_at = models.DateTimeField(null=True, blank=True)
     failed_login_attempts = models.IntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
 
-    # 🔹 Metadata
+    # Metadata
     profile_data = models.JSONField(null=True, blank=True)
     timezone = models.CharField(max_length=50, default="Asia/Kolkata")
     language = models.CharField(max_length=10, default="en")
