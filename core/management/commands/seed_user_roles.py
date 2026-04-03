@@ -1,8 +1,9 @@
 from django.core.management.base import BaseCommand
 from core.models.user.user_role_master import UserRoleMaster
+from core.models.admin.admin_role_master import AdminRoleMaster
 
 class Command(BaseCommand):
-    help = "Seed default user roles in user_role_master"
+    help = "Seed default roles in user_role_master and admin_role_master"
 
     def handle(self, *args, **kwargs):
         roles = [
@@ -49,13 +50,31 @@ class Command(BaseCommand):
         ]
 
         for role in roles:
-            obj, created = UserRoleMaster.objects.get_or_create(
+            # Seed UserRoleMaster
+            obj_user, created_user = UserRoleMaster.objects.get_or_create(
                 role_code=role["role_code"],
                 defaults=role,
             )
-            if created:
-                self.stdout.write(self.style.SUCCESS(f"Role created: {role['role_name']}"))
+            if created_user:
+                self.stdout.write(self.style.SUCCESS(f"[UserRoleMaster] Role created: {role['role_name']}"))
             else:
-                self.stdout.write(self.style.WARNING(f"Role already exists: {role['role_name']}"))
+                self.stdout.write(self.style.WARNING(f"[UserRoleMaster] Role already exists: {role['role_name']}"))
 
-        self.stdout.write(self.style.SUCCESS("All user roles seeded successfully."))
+            # Seed AdminRoleMaster
+            obj_admin, created_admin = AdminRoleMaster.objects.get_or_create(
+                role_code=role["role_code"],
+                defaults={
+                    "role_name": role["role_name"],
+                    "description": role["description"],
+                    "permissions": role["module_permissions"],  # you can adjust mapping
+                    "is_system_role": role["is_system_role"],
+                    "is_default": role["is_default"],
+                    "level": role["hierarchy_level"],
+                },
+            )
+            if created_admin:
+                self.stdout.write(self.style.SUCCESS(f"[AdminRoleMaster] Role created: {role['role_name']}"))
+            else:
+                self.stdout.write(self.style.WARNING(f"[AdminRoleMaster] Role already exists: {role['role_name']}"))
+
+        self.stdout.write(self.style.SUCCESS("All roles seeded successfully in both tables."))

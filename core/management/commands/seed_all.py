@@ -15,10 +15,11 @@ class Command(BaseCommand):
             call_command("seed_roles")             # Role depends on Tenant
             call_command("seed_companies")         # Company depends on Tenant
             call_command("seed_departments")       # Department depends on Tenant & Company
-            call_command("seed_users")             # Users depend on Role, Tenant, Department
-            call_command("seed_admin_users")       # Admin users (if separate)
-            call_command("seed_user_for_reset_pass")  # Any additional user setup
-            call_command("seed_initial_data")      # User statuses, old roles if needed
+            call_command("seed_all_users")
+            # call_command("seed_users")             # Users depend on Role, Tenant, Department
+            # call_command("seed_admin_users")       # Admin users (if separate)
+            # call_command("seed_user_for_reset_pass")  # Any additional user setup
+            # call_command("seed_initial_data")      # User statuses, old roles if needed
             self.stdout.write(self.style.SUCCESS("All seeds executed successfully!"))
 
         except Exception as e:
