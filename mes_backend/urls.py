@@ -73,6 +73,9 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
+from core.api.client_user_list_api import ClientUserListAPI
+from core.api.admin_user_detail_api import AdminUserDetailAPI
+from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -306,4 +309,9 @@ urlpatterns = [
 
     # Activity Logs
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
+
+    # Admin Panel URL 
+    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
+    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
+    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
 ]
