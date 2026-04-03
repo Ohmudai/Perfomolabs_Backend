@@ -68,14 +68,14 @@ class Migration(migrations.Migration):
         #     model_name='user',
         #     fields=['status'],
         # ),
-        migrations.RunSQL(
-            sql="DROP INDEX IF EXISTS role_id ON users;",
-            reverse_sql="CREATE INDEX role_id ON users(role_id);"
-        ),
-        migrations.RunSQL(
-            sql="DROP INDEX IF EXISTS status ON users;",
-            reverse_sql="CREATE INDEX status ON users(status);"
-        ),
+        # migrations.RunSQL(
+        #     sql="DROP INDEX IF EXISTS role_id ON users;",
+        #     reverse_sql="CREATE INDEX role_id ON users(role_id);"
+        # ),
+        # migrations.RunSQL(
+        #     sql="DROP INDEX IF EXISTS status ON users;",
+        #     reverse_sql="CREATE INDEX status ON users(status);"
+        # ),
         migrations.RenameField(
             model_name='user',
             old_name='last_login',
