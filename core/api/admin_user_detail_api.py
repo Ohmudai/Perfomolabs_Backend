@@ -8,15 +8,28 @@ from core.serializers.admin_user_serializer import AdminUserDetailSerializer
 
 
 class AdminUserDetailAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
 
     def get_admin_from_token(self, request):
         try:
-            token = request.headers.get("Authorization").split(" ")[1]
+            auth_header = request.headers.get("Authorization")
+
+        
+            if not auth_header:
+                return None
+
+
+            token = auth_header.split(" ")[1]
             decoded = AccessToken(token)
             user_id = decoded.get("user_id")
 
+            if not user_id:
+                return None
+
             return AdminUser.objects.filter(admin_user_id=user_id).first()
-        except:
+
+        except Exception:
             return None
 
     def get(self, request, pk):
@@ -76,3 +89,6 @@ class AdminUserDetailAPI(APIView):
             })
 
         return Response(serializer.errors, status=400)
+    
+
+   
