@@ -75,6 +75,8 @@ from apps.maintanance.api.master_api import (
 )
 
 from core.api.client_user_list_api import ClientUserListAPI
+from core.api.admin_user_detail_api import AdminUserDetailAPI
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -116,7 +118,7 @@ urlpatterns = [
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
     path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
-
+    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
 
     # fabric masters
     # fabric masters
