@@ -73,6 +73,7 @@ class Command(BaseCommand):
         )
         self.stdout.write(self.style.SUCCESS(f"Normal Admin '{admin_email}' seeded."))
 
+        
         # --------------------------
         # Normal User
         # --------------------------
@@ -112,5 +113,24 @@ class Command(BaseCommand):
             }
         )
         self.stdout.write(self.style.SUCCESS(f"Normal User '{user_email}' seeded."))
-
+        # --------------------------
+        # Normal Admin in User table (separate)
+        # --------------------------
+        admin_user_role = Role.objects.filter(tenant=tenant, slug="ADMIN").first()
+        if not admin_user_role:
+            self.stdout.write(self.style.ERROR("ADMIN role not found for tenant."))
+        else:
+            User.objects.update_or_create(
+                email="admin@performolabs.com",
+                defaults={
+                    "password_hash": hashed_admin_password,
+                    "role": admin_user_role,
+                    "status_id": active_status.status_id,
+                    "is_active": True,
+                    "failed_login_attempts": 0,
+                    "locked_until": None,
+                    "created_at": timezone.now()
+                }
+            )
+            self.stdout.write(self.style.SUCCESS("Normal Admin 'admin@performolabs.com' seeded in User table."))
         self.stdout.write(self.style.SUCCESS("All users seeded successfully."))
