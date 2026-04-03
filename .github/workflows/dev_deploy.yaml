@@ -360,6 +360,16 @@ jobs:
 
             # Run migrations
             echo "Running migrations..."
+             docker run --rm \
+              --network $NETWORK_NAME \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+              -e DB_HOST="$MYSQL_CONTAINER" \
+              -e DB_PORT="3306" \
+              $IMAGE_NAME \
+              python manage.py migrate core --noinput
+
             docker run --rm \
               --network $NETWORK_NAME \
               -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
