@@ -1,45 +1,21 @@
 import bcrypt
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+
 from core.models.admin.admin_users import AdminUser
 from core.models.admin.admin_role_master import AdminRoleMaster
 from core.models.user.users import User
-from core.models.user.user_role_master import UserRoleMaster
 from core.models.user.user_status_master import UserStatusMaster
+from core.models.tenant import Tenant
+from core.models.role import Role  # Make sure this is your tenant Role model
 
 class Command(BaseCommand):
-    help = "Seed admin_users and default user table"
+    help = "Seed Super Admin, Normal Admin, and Normal User"
 
     def handle(self, *args, **kwargs):
-        # --- Normal Admin ---
-        admin_username = "admin"
-        admin_password = "Admin@123"
-        admin_email = "admin@performolabs.com"
-
-        hashed_admin_password = bcrypt.hashpw(
-            admin_password.encode("utf-8"), bcrypt.gensalt()
-        ).decode("utf-8")
-
-        normal_admin_role = AdminRoleMaster.objects.filter(role_code="ADMIN").first()
-        if not normal_admin_role:
-            self.stdout.write(self.style.ERROR("ADMIN role not found."))
-            return
-
-        AdminUser.objects.update_or_create(
-            username=admin_username,
-            defaults={
-                "email": admin_email,
-                "password_hash": hashed_admin_password,
-                "full_name": "Normal Admin",
-                "role_id": normal_admin_role.role_id,
-                "is_active": True,
-                "is_super_admin": False,
-                "created_at": timezone.now()
-            }
-        )
-        self.stdout.write(self.style.SUCCESS(f"Normal Admin '{admin_email}' seeded."))
-
-        # --- Super Admin ---
+        # --------------------------
+        # Super Admin
+        # --------------------------
         super_username = "superadmin"
         super_password = "SuperAdmin@123"
         super_email = "superadmin@performolabs.com"
@@ -67,7 +43,44 @@ class Command(BaseCommand):
         )
         self.stdout.write(self.style.SUCCESS(f"Super Admin '{super_email}' seeded."))
 
-        # --- Normal User ---
+        # --------------------------
+        # Normal Admin
+        # --------------------------
+        admin_username = "admin"
+        admin_password = "Admin@123"
+        admin_email = "admin@performolabs.com"
+
+        hashed_admin_password = bcrypt.hashpw(
+            admin_password.encode("utf-8"), bcrypt.gensalt()
+        ).decode("utf-8")
+
+        normal_admin_role = AdminRoleMaster.objects.filter(role_code="ADMIN").first()
+        if not normal_admin_role:
+            self.stdout.write(self.style.ERROR("ADMIN role not found."))
+            return
+
+        AdminUser.objects.update_or_create(
+            username=admin_username,
+            defaults={
+                "email": admin_email,
+                "password_hash": hashed_admin_password,
+                "full_name": "Normal Admin",
+                "role_id": normal_admin_role.role_id,
+                "is_active": True,
+                "is_super_admin": False,
+                "created_at": timezone.now()
+            }
+        )
+        self.stdout.write(self.style.SUCCESS(f"Normal Admin '{admin_email}' seeded."))
+
+        # --------------------------
+        # Normal User
+        # --------------------------
+        tenant = Tenant.objects.filter(subdomain="performolabs").first()
+        if not tenant:
+            self.stdout.write(self.style.ERROR("Tenant 'performolabs' not found."))
+            return
+
         user_email = "developer@gmail.com"
         user_password = "User@123"
 
@@ -75,9 +88,10 @@ class Command(BaseCommand):
             user_password.encode("utf-8"), bcrypt.gensalt()
         ).decode("utf-8")
 
-        user_role = UserRoleMaster.objects.filter(role_code="USER").first()
+        # Fetch tenant-specific Role
+        user_role = Role.objects.filter(tenant=tenant, slug="USER").first()
         if not user_role:
-            self.stdout.write(self.style.ERROR("USER role not found."))
+            self.stdout.write(self.style.ERROR("USER role not found for tenant."))
             return
 
         active_status = UserStatusMaster.objects.filter(status_code="ACTIVE").first()
@@ -89,7 +103,7 @@ class Command(BaseCommand):
             email=user_email,
             defaults={
                 "password_hash": hashed_user_password,
-                "role": None,               # Assign None if using separate Role table
+                "role": user_role,  
                 "status_id": active_status.status_id,
                 "is_active": True,
                 "failed_login_attempts": 0,
