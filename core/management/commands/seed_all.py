@@ -13,6 +13,11 @@ class Command(BaseCommand):
             call_command("seed_users")
             call_command("seed_admin_users")
             call_command("seed_user_for_reset_pass")
+            call_command("seed_tenants")
+            call_command("seed_roles")
+            call_command("seed_companies")
+            call_command("seed_departments")
+
 
             self.stdout.write(self.style.SUCCESS("All seeds executed successfully!"))
 
