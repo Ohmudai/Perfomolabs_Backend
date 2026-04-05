@@ -2,8 +2,7 @@ from django.db import models
 
 
 class MesCuttingMarkerMas(models.Model):
-
-    
+   
     id = models.AutoField(primary_key=True)
     style_id = models.IntegerField(blank=True) 
     color_id = models.IntegerField(blank=True) 
@@ -21,4 +20,4 @@ class MesCuttingMarkerMas(models.Model):
         ]
 
     def __str__(self):
-        return self.id
+        return str(self.id)
