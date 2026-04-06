@@ -8,6 +8,8 @@ class MesCuttingMarkerSizes(models.Model):
     
     marker_det = models.ForeignKey(MesCuttingMarkerDet, on_delete=models.CASCADE,db_column='marker_id', related_name='size_list')
 
+    marker_mas = models.ForeignKey(MesCuttingMarkerMas, on_delete=models.CASCADE,db_column='marker_mas_id')
+
     id = models.AutoField(primary_key=True)
     size_id = models.IntegerField(blank=False) 
     qty = models.IntegerField(blank=False)    

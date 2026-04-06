@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='passwordresettoken',
             name='email',
-            field=models.EmailField(max_length=255, null=True),
+            field=models.EmailField(max_length=191, null=True),
         ),
         migrations.AddField(
             model_name='passwordresettoken',

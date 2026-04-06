@@ -7,8 +7,8 @@ class PartyMas(models.Model):
     created_time = models.DateTimeField(auto_now_add=True)
     updated_time = models.DateTimeField(auto_now=True)
 
-    created_by = models.CharField(max_length=255)
-    updated_by = models.CharField(max_length=255)
+    created_by = models.CharField(max_length=191)
+    updated_by = models.CharField(max_length=191)
 
     class Meta:
         db_table = 'party_mas'

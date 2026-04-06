@@ -1,15 +1,15 @@
 from django.db import models
 
 class CurrencyMas(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=191)
 
     status = models.BooleanField(default=True)
 
     created_time = models.DateTimeField(auto_now_add=True)
     updated_time = models.DateTimeField(auto_now=True)
 
-    created_by = models.CharField(max_length=255)
-    updated_by = models.CharField(max_length=255)
+    created_by = models.CharField(max_length=191)
+    updated_by = models.CharField(max_length=191)
 
     class Meta:
         db_table = 'currency_mas'

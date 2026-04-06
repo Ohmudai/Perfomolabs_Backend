@@ -9,6 +9,7 @@ from channels.db import database_sync_to_async
 logger = logging.getLogger(__name__)
 
 class UserConsumer(AsyncWebsocketConsumer):
+    
     async def connect(self):
         from core.models.websocket_connection import WebSocketConnection
 
@@ -16,11 +17,17 @@ class UserConsumer(AsyncWebsocketConsumer):
             logger.info(f"New WebSocket connection attempt")
             
             user = self.scope['user']
-            
-            if not user or not user.is_authenticated:
-                logger.warning("Connection rejected: Not authenticated")
+            print("USER OBJECT:", user)
+            print("IS AUTH:", user.is_authenticated)
+            print("IS ACTIVE:", getattr(user, "is_active", None))
+            print("DELETED AT:", getattr(user, "deleted_at", None))
+            if not user:
                 await self.close()
                 return
+            # if not user or not user.is_authenticated:
+            #     logger.warning("Connection rejected: Not authenticated")
+            #     await self.close()
+            #     return
 
             self.user_id = user.user_id
             self.group_name = f"user_{self.user_id}"

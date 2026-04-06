@@ -2,6 +2,8 @@ from django.contrib import admin
 
 # Register your models here.
 from .models import *
+from core.models import (Tenant, Role, Company, Department, Permission)
+from core.models.user.users import ( User )
 
 admin.site.register(Tenant)
 admin.site.register(User)
