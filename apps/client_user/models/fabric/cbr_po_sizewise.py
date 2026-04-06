@@ -8,7 +8,7 @@ class CbrPoSizewise(models.Model):
     size = models.ForeignKey(SizeMas, db_column='size_id', on_delete=models.PROTECT)
 
     id = models.AutoField(primary_key=True)
-    cbr_id = models.IntegerField()
+    po_id = models.IntegerField()
     po_clrwise_id = models.IntegerField()
     color_id = models.IntegerField()   
 

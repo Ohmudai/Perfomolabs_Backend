@@ -48,7 +48,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList, getLayPlan
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList, getLayPlan, getOrderDetailsAndFirstMarker
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -304,6 +304,7 @@ urlpatterns = [
     # cutting management
 
     path("api/cutting/get_marker/",getMarkerCreation.as_view()),
+    path("api/cutting/get_orderdet/",getOrderDetailsAndFirstMarker.as_view()),
     path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
     path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),    
     path("api/cutting/cut_plan_list/", getCutPlanList.as_view()),

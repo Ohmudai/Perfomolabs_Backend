@@ -16,3 +16,4 @@ from apps.client_user.models.fabric.mes_cutting_marker_det import MesCuttingMark
 from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMarkerSizes
 from apps.client_user.models.fabric.cbr_entry import CbrEntry 
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise 
+from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
