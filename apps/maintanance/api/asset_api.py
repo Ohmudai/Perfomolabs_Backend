@@ -18,14 +18,25 @@ from rest_framework.permissions import AllowAny
 
 from apps.client_user.models.Common import company
 from apps.client_user.paginators.common.pagination import MasterPagination
+from core.models import ( Department, Company, Tenant )
+from core.models.user.users import User
+
 from apps.maintanance.models import (
-    Asset, AssetCategory, AssetModel, Vendor, Location, Department, User,
-    AssetDocument, NumberSequence, DepreciationRecord, Tenant, Company
+    Asset, AssetCategory, AssetModel, Vendor, Location,
+    AssetDocument, NumberSequence, DepreciationRecord
 )
+# from apps.maintanance.serializers.asset_serializer import (
+#     AssetSerializer, AssetListSerializer, AssetCategorySerializer,
+#     AssetModelSerializer, VendorSerializer, LocationSerializer,
+#     DepartmentSerializer, UserSerializer, AssetDocumentSerializer,
+#     DepreciationRecordSerializer
+# )
+from core.serializers.user_auth_serializer import( DepartmentSerializer, UserSerializer )
+
 from apps.maintanance.serializers.asset_serializer import (
     AssetSerializer, AssetListSerializer, AssetCategorySerializer,
     AssetModelSerializer, VendorSerializer, LocationSerializer,
-    DepartmentSerializer, UserSerializer, AssetDocumentSerializer,
+    AssetDocumentSerializer,
     DepreciationRecordSerializer
 )
 
@@ -663,6 +674,7 @@ class DepartmentListAPI(APIView):
                 'toast': 'false',
                 'type': 'success'
             })
+           
         except Exception as e:
             return JsonResponse({
                 'result': None, 'status': False,

@@ -21,8 +21,8 @@ class Migration(migrations.Migration):
                 ('qty', models.FloatField()),
                 ('created_time', models.DateTimeField()),
                 ('updated_time', models.DateTimeField()),
-                ('created_by', models.CharField(max_length=255)),
-                ('updated_by', models.CharField(max_length=255)),
+                ('created_by', models.CharField(max_length=191)),
+                ('updated_by', models.CharField(max_length=191)),
             ],
             options={
                 'db_table': 'cbr_po_allocation_sizewise',

@@ -35,7 +35,7 @@ class Command(BaseCommand):
             User.objects.create(
                 email=email,
                 password_hash=hashed_password,
-                role_id=role.role_id,
+                role=role,
                 status_id=status.status_id,   
                 is_active=True,
                 failed_login_attempts=0,

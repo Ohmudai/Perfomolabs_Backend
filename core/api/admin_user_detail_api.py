@@ -14,11 +14,9 @@ class AdminUserDetailAPI(APIView):
     def get_admin_from_token(self, request):
         try:
             auth_header = request.headers.get("Authorization")
-
         
             if not auth_header:
                 return None
-
 
             token = auth_header.split(" ")[1]
             decoded = AccessToken(token)

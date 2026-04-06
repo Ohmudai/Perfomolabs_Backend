@@ -14,12 +14,12 @@ class Migration(migrations.Migration):
             name='CurrencyMas',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=255)),
+                ('name', models.CharField(max_length=191)),
                 ('status', models.BooleanField(default=True)),
                 ('created_time', models.DateTimeField(auto_now_add=True)),
                 ('updated_time', models.DateTimeField(auto_now=True)),
-                ('created_by', models.CharField(max_length=255)),
-                ('updated_by', models.CharField(max_length=255)),
+                ('created_by', models.CharField(max_length=191)),
+                ('updated_by', models.CharField(max_length=191)),
             ],
             options={
                 'db_table': 'currency_mas',

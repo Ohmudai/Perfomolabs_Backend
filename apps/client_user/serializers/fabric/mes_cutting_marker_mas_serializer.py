@@ -30,7 +30,7 @@ class MesCuttingMarkerMasSerializer(serializers.ModelSerializer):
 
                 for size in size_list:
 
-                    MesCuttingMarkerSizes.objects.create(marker_det=marker_det, **size)
+                    MesCuttingMarkerSizes.objects.create(marker_det=marker_det,marker_mas=marker_mas, **size)
 
         return marker_mas
     
@@ -82,7 +82,7 @@ class MesCuttingMarkerMasSerializer(serializers.ModelSerializer):
                     if size_id:
                         size_det = MesCuttingMarkerSizes.objects.filter(
                             size_id=size_id,
-                            marker_det=marker_data  
+                            marker_det=marker_data, marker_mas=instance
                         ).first()
 
                         if size_det:
@@ -90,9 +90,9 @@ class MesCuttingMarkerMasSerializer(serializers.ModelSerializer):
                                 setattr(size_det, key, value)
                             size_det.save()
                         else:
-                            MesCuttingMarkerSizes.objects.create( marker_det=marker_data,**size)
+                            MesCuttingMarkerSizes.objects.create( marker_det=marker_data, marker_mas=instance,**size)
                     else:
 
-                        MesCuttingMarkerSizes.objects.create(marker_det=marker_data,**size)
+                        MesCuttingMarkerSizes.objects.create(marker_det=marker_data, marker_mas=instance,**size)
 
         return instance
