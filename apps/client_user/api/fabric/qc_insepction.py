@@ -111,6 +111,12 @@ def save_inspection(request):
         return api_response('false', 1, str(e), '', {}, '')
 
 
+from django.http import JsonResponse
+from django.db import connection
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+
+
 class FabricInsepctionDetailAPI(APIView):
 
     permission_classes = [AllowAny]
@@ -133,46 +139,35 @@ class FabricInsepctionDetailAPI(APIView):
                         det.id AS det_id,
                         det.roll_no,
                         det.roll_wt,
-
                         entry.id AS inspection_id,
                         entry.act_width,
                         entry.gsm,
                         entry.length,
                         entry.short_qty,
                         entry.status,
-
                         COALESCE(SUM(def.count), 0) AS total_defect_points,
-
                         CASE 
                             WHEN entry.length > 0 
-                            THEN ROUND((SUM(def.count) * 100.0 / entry.length), 2)
+                            THEN ROUND((SUM(def.count) / entry.length) * 100, 2)
                             ELSE 0
                         END AS points_per_100,
-
                         JSON_ARRAYAGG(
                             JSON_OBJECT(
                                 'defect_name', dm.name,
                                 'points', def.count
                             )
                         ) AS defect_details
-
                     FROM mes_fab_grn_mas mas
-
                     LEFT JOIN mes_fab_grn_det det 
                         ON det.fab_grn_id = mas.id
-
                     LEFT JOIN roll_inspection_entry entry 
                         ON entry.qr_id = det.id
-
                     LEFT JOIN roll_inspection_defect def 
                         ON def.inspection_id = entry.id
-
                     LEFT JOIN mes_defect_mas dm
                         ON dm.id = def.defect_id
-
                     WHERE mas.id = %s  
                     AND entry.id IS NOT NULL
-
                     GROUP BY                    
                         det.id,
                         det.roll_no,
@@ -183,7 +178,6 @@ class FabricInsepctionDetailAPI(APIView):
                         entry.length,
                         entry.short_qty,
                         entry.status
-
                     ORDER BY det.id DESC;
                 """
 
@@ -192,11 +186,11 @@ class FabricInsepctionDetailAPI(APIView):
                 roll_rows = cursor.fetchall()
                 roll_data = []
 
+                import json
                 for row in roll_rows:
                     row_dict = dict(zip(roll_columns, row))
                     if row_dict.get("defect_details"):
                         try:
-                            import json
                             row_dict["defect_details"] = json.loads(row_dict["defect_details"])
                         except:
                             row_dict["defect_details"] = []
@@ -204,21 +198,58 @@ class FabricInsepctionDetailAPI(APIView):
                         row_dict["defect_details"] = []
                     roll_data.append(row_dict)
 
-                mas_query = """
-                    SELECT * 
-                    FROM mes_fab_grn_mas 
-                    WHERE id = %s;
-                """
-
+                mas_query = "SELECT * FROM mes_fab_grn_mas WHERE id = %s;"
                 cursor.execute(mas_query, [grn_id])
                 mas_columns = [col[0] for col in cursor.description]
                 mas_rows = cursor.fetchall()
                 mas_data = [dict(zip(mas_columns, row)) for row in mas_rows]
 
+                summary_query = """
+                    SELECT 
+                        COALESCE(SUM(def.count), 0) AS total_defects,
+                        COALESCE(SUM(entry.length), 0) AS total_length,
+                        CASE 
+                            WHEN SUM(entry.length) > 0 
+                            THEN ROUND((SUM(def.count) / SUM(entry.length)) * 100, 2)
+                            ELSE 0
+                        END AS points_per_100
+                    FROM mes_fab_grn_mas mas
+                    LEFT JOIN mes_fab_grn_det det 
+                        ON det.fab_grn_id = mas.id
+                    LEFT JOIN roll_inspection_entry entry 
+                        ON entry.qr_id = det.id
+                    LEFT JOIN roll_inspection_defect def 
+                        ON def.inspection_id = entry.id
+                    WHERE mas.id = %s
+                    AND entry.id IS NOT NULL;
+                """
+
+                cursor.execute(summary_query, [grn_id])
+                summary_columns = [col[0] for col in cursor.description]
+                summary_row = cursor.fetchone()
+                summary_data = dict(zip(summary_columns, summary_row)) if summary_row else {}
+
+                points = summary_data.get("points_per_100", 0)
+
+                if points <= 15:
+                    grade = "B"
+                elif points <= 25:
+                    grade = "B"
+                elif points <= 40:
+                    grade = "C"
+                else:
+                    grade = "D"
+
+                status = "Accepted" if points <= 28 else "Rejected"
+
+                summary_data["grade"] = grade
+                summary_data["final_status"] = status
+
             return JsonResponse({
                 "status": True,
                 "data": roll_data,
-                "mas_data": mas_data[0] if mas_data else {}
+                "mas_data": mas_data[0] if mas_data else {},
+                "summary": summary_data
             })
 
         except Exception as e:
