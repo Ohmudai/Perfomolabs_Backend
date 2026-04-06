@@ -44,6 +44,7 @@ class User(models.Model):
     last_login = models.DateTimeField(null=True, blank=True)
     password_changed_at = models.DateTimeField(null=True, blank=True)
     failed_login_attempts = models.IntegerField(default=0)
+    failed_login_attempts = models.IntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     profile_data = models.JSONField(null=True, blank=True)
     timezone = models.CharField(max_length=50, default="Asia/Kolkata")
@@ -66,7 +67,7 @@ class User(models.Model):
     @property
     def is_anonymous(self):
         return False
-    
+
     def get_username(self):
         return self.username
     
