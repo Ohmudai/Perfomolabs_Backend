@@ -43,9 +43,11 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, saveRackAllocation
 
-from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
+from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
+
+from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList, getLayPlan
@@ -225,7 +227,10 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
-    path("api/qc_insepction/add/", SaveRollInspection.as_view()),
+    # urls.py
+    path('api/inspection/init/<int:qr_id>/', get_inspection_init),
+    path('api/qc_insepction/add/', save_inspection),
+    path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
     #Defect Category Master
@@ -264,6 +269,26 @@ urlpatterns = [
     #rack Master
     #rack Master
 
+
+     #fabric_inspection
+    #fabric_inspection
+
+    # urls.py
+    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
+    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
+    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
+
+    #fabric_inspection
+
+
+    ##rack Allocation
+    ##rack Allocation
+
+
+    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
+
+    ##rack Allocation
+    ##rack Allocation
 
     # cutting management
     # cutting management

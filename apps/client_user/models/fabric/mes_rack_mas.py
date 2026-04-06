@@ -14,6 +14,10 @@ class MesRackMas(models.Model):
 
     req_lines = models.IntegerField()
 
+    req_cols = models.IntegerField()
+    
+    capacity_per_pallet = models.IntegerField()
+
     status = models.BooleanField(default=True)
 
     created_by = models.CharField(max_length=150)
@@ -44,6 +48,8 @@ class MesRackLineDetails(models.Model):
     rack_id = models.IntegerField()
 
     rack_name = models.CharField(max_length=150)
+
+    capacity = models.IntegerField()
 
     created_by = models.CharField(max_length=150)
 
