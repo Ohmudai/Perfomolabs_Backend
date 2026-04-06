@@ -78,8 +78,8 @@ from apps.maintanance.api.master_api import (
 from core.api.client_user_list_api import ClientUserListAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
+from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 
-from core.api.client_user_list_api import ClientUserListAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -121,8 +121,9 @@ urlpatterns = [
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
     path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
-
-
+    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
+    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+    path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
     # fabric masters
     # fabric masters
     
@@ -183,7 +184,6 @@ urlpatterns = [
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
-
     
     # Asset CRUD
     path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
