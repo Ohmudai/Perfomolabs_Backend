@@ -23,7 +23,7 @@ class CbrPoAllocationSizewise(models.Model):
     class Meta:
         db_table = 'cbr_po_allocation_sizewise'
         indexes = [
-            models.Index(fields=['po_id', 'po_clrwise_id'], name='po_id1')
+            models.Index(fields=['po_id', 'po_clrwise_id'], name='po_sizze_id1')
         ]
 
     def __str__(self):

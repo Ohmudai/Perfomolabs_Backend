@@ -48,7 +48,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList, getLayPlan
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -76,6 +76,8 @@ from apps.maintanance.api.master_api import (
 from core.api.client_user_list_api import ClientUserListAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
+
+from core.api.client_user_list_api import ClientUserListAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -115,6 +117,8 @@ urlpatterns = [
     # Color Master
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
+
+    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
 
 
     # fabric masters
@@ -266,7 +270,9 @@ urlpatterns = [
 
     path("api/cutting/get_marker/",getMarkerCreation.as_view()),
     path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
-    path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),
+    path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),    
+    path("api/cutting/cut_plan_list/", getCutPlanList.as_view()),
+    path("api/cutting/get_lay_plan/", getLayPlan.as_view()),
 
     # cutting management
     # cutting management
