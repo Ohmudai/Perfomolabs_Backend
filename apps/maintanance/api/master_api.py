@@ -12,13 +12,21 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
 from apps.client_user.paginators.common.pagination import MasterPagination
+# from apps.maintanance.models import (
+#     AssetModel, AssetCategory, Vendor, Location, Department,
+#     Tenant, Company, Asset,
+#     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
+# )
+from core.models import ( Department, Company, Tenant )
+
 from apps.maintanance.models import (
-    AssetModel, AssetCategory, Vendor, Location, Department,
-    Tenant, Company, Asset,
+    AssetModel, AssetCategory, Vendor, Location, Asset,
     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
 )
+from core.serializers.user_auth_serializer import( DepartmentSerializer )
+
 from apps.maintanance.serializers.asset_serializer import (
-    AssetModelSerializer, AssetCategorySerializer, LocationSerializer, DepartmentSerializer,
+    AssetModelSerializer, AssetCategorySerializer, LocationSerializer,
     AMCContractSerializer, AMCMachineMappingSerializer,
     DepreciationMasterSerializer, ActivityLogSerializer
 )
@@ -604,6 +612,7 @@ class DepartmentMasterListCreateAPI(APIView):
                     'message': 'Department created successfully',
                     'toast': 'true', 'type': 'success'
                 }, status=201)
+                
             else:
                 error_messages = []
                 for field, errors in serializer.errors.items():
@@ -651,6 +660,7 @@ class DepartmentMasterDetailAPI(APIView):
             'message': 'Department retrieved successfully',
             'toast': 'false', 'type': 'success'
         }, status=200)
+     
 
     def put(self, request, pk):
         dept = self.get_object(pk)
@@ -673,6 +683,7 @@ class DepartmentMasterDetailAPI(APIView):
                     'message': 'Department updated successfully',
                     'toast': 'true', 'type': 'success'
                 }, status=200)
+                
             else:
                 error_messages = []
                 for field, errors in serializer.errors.items():

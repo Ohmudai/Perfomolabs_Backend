@@ -10,7 +10,13 @@ from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.models.fabric.defect_mas import MesDefectMas
 from apps.client_user.models.fabric.mes_rack_mas import MesRackMas,MesRackLineDetails
+from apps.client_user.models.fabric.roll_inspection_entry import RollInspectionEntry
+from apps.client_user.models.fabric.roll_inspection_defect import RollInspectionDefect
 from apps.client_user.models.fabric.cbr_po_allocation_sizewise import CbrPoAllocationSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.models.fabric.mes_cutting_marker_det import MesCuttingMarkerDet
 from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMarkerSizes
+from apps.client_user.models.fabric.mes_rack_allocation import MesRackAllocation
+
+from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
+from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMas 

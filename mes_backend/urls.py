@@ -43,12 +43,14 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, saveRackAllocation
 
-from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
+from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
+
+from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -73,6 +75,11 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
+from core.api.client_user_list_api import ClientUserListAPI
+from core.api.admin_user_detail_api import AdminUserDetailAPI
+from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
+from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
+from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -113,7 +120,11 @@ urlpatterns = [
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
-
+    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
+    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
+    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+    path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
+    path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
     # fabric masters
     # fabric masters
     
@@ -174,7 +185,6 @@ urlpatterns = [
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
-
     
     # Asset CRUD
     path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
@@ -218,7 +228,10 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
-    path("api/qc_insepction/add/", SaveRollInspection.as_view()),
+    # urls.py
+    path('api/inspection/init/<int:qr_id>/', get_inspection_init),
+    path('api/qc_insepction/add/', save_inspection),
+    path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
     #Defect Category Master
@@ -258,12 +271,38 @@ urlpatterns = [
     #rack Master
 
 
+     #fabric_inspection
+    #fabric_inspection
+
+    # urls.py
+    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
+    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
+    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
+
+    #fabric_inspection
+
+
+    ##rack Allocation
+    ##rack Allocation
+
+
+    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
+
+    ##rack Allocation
+    ##rack Allocation
+
     # cutting management
     # cutting management
 
     path("api/cutting/get_marker/",getMarkerCreation.as_view()),
+    path("api/cutting/get_orderdet/",getOrderDetailsAndFirstMarker.as_view()),
+    path("api/cutting/get_plydet/",getOrderDetailsAndFirstPly.as_view()),
     path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
-    path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),
+    path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),    
+    path("api/cutting/cut_plan_list/", getCutPlanList.as_view()),
+    # path("api/cutting/get_lay_plan/", getLayPlan.as_view()),
+    path("api/cutting/priority_plan_list/", getPriorotyNoList.as_view()),
+    path("api/cutting/get_po_nos/<int:style_id>/", getPoNosForStyle.as_view()),
 
     # cutting management
     # cutting management
@@ -306,4 +345,9 @@ urlpatterns = [
 
     # Activity Logs
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
+
+    # Admin Panel URL 
+    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
+    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
+    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
 ]

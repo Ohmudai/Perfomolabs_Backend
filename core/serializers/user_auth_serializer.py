@@ -1,5 +1,6 @@
 from rest_framework import serializers
-
+from core.models import (Department)
+from core.models.user.users import (User)
 
 class UserLoginSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
@@ -31,3 +32,25 @@ class UserLoginSerializer(serializers.Serializer):
             )
 
         return data
+    
+    
+class DepartmentSerializer(serializers.ModelSerializer):
+    company_name = serializers.CharField(source='company.name', read_only=True)
+
+    class Meta:
+        model = Department
+        fields = [
+            'id', 'company', 'company_name', 'name', 'code',
+            'cost_center_code', 'description', 'is_active'
+        ]
+
+
+class UserSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['user_id', 'first_name', 'last_name', 'email', 'phone_number', 'full_name', 'status_id']
+
+    def get_full_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}".strip()

@@ -1,6 +1,14 @@
 from rest_framework import serializers
+# from apps.maintanance.models import (
+#     Asset, AssetCategory, AssetModel, Vendor, Location, Department, User,
+#     AssetDocument, AssetMovement, DepreciationRecord,
+#     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
+# )
+from core.models import (Department)
+from core.models.user.users import (User)
+
 from apps.maintanance.models import (
-    Asset, AssetCategory, AssetModel, Vendor, Location, Department, User,
+    Asset, AssetCategory, AssetModel, Vendor, Location, 
     AssetDocument, AssetMovement, DepreciationRecord,
     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
 )
@@ -58,26 +66,26 @@ class LocationSerializer(serializers.ModelSerializer):
         ]
 
 
-class DepartmentSerializer(serializers.ModelSerializer):
-    company_name = serializers.CharField(source='company.name', read_only=True)
+# class DepartmentSerializer(serializers.ModelSerializer):
+#     company_name = serializers.CharField(source='company.name', read_only=True)
 
-    class Meta:
-        model = Department
-        fields = [
-            'id', 'company', 'company_name', 'name', 'code',
-            'cost_center_code', 'description', 'is_active'
-        ]
+#     class Meta:
+#         model = Department
+#         fields = [
+#             'id', 'company', 'company_name', 'name', 'code',
+#             'cost_center_code', 'description', 'is_active'
+#         ]
 
 
-class UserSerializer(serializers.ModelSerializer):
-    full_name = serializers.SerializerMethodField()
+# class UserSerializer(serializers.ModelSerializer):
+#     full_name = serializers.SerializerMethodField()
 
-    class Meta:
-        model = User
-        fields = ['id', 'first_name', 'last_name', 'email', 'phone_number', 'full_name', 'status']
+#     class Meta:
+#         model = User
+#         fields = ['id', 'first_name', 'last_name', 'email', 'phone_number', 'full_name', 'status']
 
-    def get_full_name(self, obj):
-        return f"{obj.first_name} {obj.last_name}".strip()
+#     def get_full_name(self, obj):
+#         return f"{obj.first_name} {obj.last_name}".strip()
 
 
 class DepreciationRecordSerializer(serializers.ModelSerializer):

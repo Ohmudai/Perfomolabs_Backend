@@ -8,7 +8,7 @@ class MesCuttingMarkerDet(models.Model):
     marker_mas = models.ForeignKey(MesCuttingMarkerMas, on_delete=models.CASCADE,db_column='marker_mas_id', related_name='marker_list')
 
     id = models.AutoField(primary_key=True)
-    marker_name = models.CharField(max_length=100, blank=False) 
+    marker_name = models.CharField(max_length= 100, blank=False) 
     total = models.IntegerField(blank=False) 
     cons = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
     ley_length = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
