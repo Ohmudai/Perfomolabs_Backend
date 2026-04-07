@@ -21,8 +21,6 @@ class BaseModel(models.Model):
 
 #     def __str__(self):
 #         return self.name
-#     def __str__(self):
-#         return self.name
 
 
 # ================= USERS / RBAC =================
@@ -46,21 +44,10 @@ class BaseModel(models.Model):
 # class Department(BaseModel):
 #     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 #     company = models.ForeignKey('Company', on_delete=models.CASCADE)
-# class Department(BaseModel):
-#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-#     company = models.ForeignKey('Company', on_delete=models.CASCADE)
 
 #     name = models.CharField(max_length=191)
 #     code = models.CharField(max_length=50)
-#     name = models.CharField(max_length=191)
-#     code = models.CharField(max_length=50)
 
-#     manager = models.ForeignKey(
-#         'User',
-#         on_delete=models.SET_NULL,
-#         null=True,
-#         related_name='managed_departments'   
-#     )
 #     manager = models.ForeignKey(
 #         'User',
 #         on_delete=models.SET_NULL,
@@ -75,28 +62,15 @@ class BaseModel(models.Model):
 
 # class User(BaseModel):
 #     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-# class User(BaseModel):
-#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
 
-#     email = models.EmailField(unique=True)
-#     password_hash = models.CharField(max_length=191)
 #     email = models.EmailField(unique=True)
 #     password_hash = models.CharField(max_length=191)
 
 #     first_name = models.CharField(max_length=100)
 #     last_name = models.CharField(max_length=100)
-#     first_name = models.CharField(max_length=100)
-#     last_name = models.CharField(max_length=100)
 
 #     role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True)
-#     role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True)
 
-#     department = models.ForeignKey(
-#         Department,
-#         on_delete=models.SET_NULL,
-#         null=True,
-#         related_name='users'   
-#     )
 #     department = models.ForeignKey(
 #         Department,
 #         on_delete=models.SET_NULL,
@@ -106,15 +80,10 @@ class BaseModel(models.Model):
 
 #     status = models.CharField(max_length=50)
 #     two_factor_enabled = models.BooleanField(default=False)
-#     status = models.CharField(max_length=50)
-#     two_factor_enabled = models.BooleanField(default=False)
 
 #     phone_number = models.CharField(max_length=20, null=True, blank=True)
 #     avatar_url = models.URLField(null=True, blank=True)
-#     phone_number = models.CharField(max_length=20, null=True, blank=True)
-#     avatar_url = models.URLField(null=True, blank=True)
 
-#     last_login_at = models.DateTimeField(null=True, blank=True)
 #     last_login_at = models.DateTimeField(null=True, blank=True)
 
 
@@ -127,16 +96,9 @@ class BaseModel(models.Model):
 
 #     tax_id = models.CharField(max_length=100, null=True, blank=True)
 #     registration_number = models.CharField(max_length=100, null=True, blank=True)
-#     tax_id = models.CharField(max_length=100, null=True, blank=True)
-#     registration_number = models.CharField(max_length=100, null=True, blank=True)
 
 #     is_primary = models.BooleanField(default=False)
-#     is_primary = models.BooleanField(default=False)
 
-#     address = models.TextField()
-#     phone = models.CharField(max_length=20)
-#     email = models.EmailField()
-#     website = models.URLField(null=True, blank=True)
 #     address = models.TextField()
 #     phone = models.CharField(max_length=20)
 #     email = models.EmailField()
@@ -147,8 +109,6 @@ class Location(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=191)
-    building_name = models.CharField(max_length=191, null=True, blank=True)
     name = models.CharField(max_length=191)
     building_name = models.CharField(max_length=191, null=True, blank=True)
     floor_number = models.CharField(max_length=50, null=True, blank=True)

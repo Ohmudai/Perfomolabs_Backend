@@ -10,7 +10,6 @@ from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
 from rest_framework.response import Response
 from rest_framework import status
-from core.models import UserSession
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCK_TIME_MINUTES = 15
@@ -96,7 +95,6 @@ class AuthService:
             )
 
         refresh = RefreshToken()
-        refresh["user_id"] = admin.admin_user_id
         refresh["admin_user_id"] = admin.admin_user_id
         refresh["is_super_admin"] = admin.is_super_admin
 
@@ -238,4 +236,3 @@ class AuthService:
 
         token = auth.split(" ")[1]
         return token, None
-    

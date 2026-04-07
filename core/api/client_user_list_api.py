@@ -36,7 +36,7 @@ class ClientUserListAPI(APIView):
                 return Response({"error": "Forbidden"}, status=403)
 
             
-            users = list(User.objects.all().values("user_id", "email"))
+            users = list(User.objects.all().values("user_id","username","tenant_id", "email", "first_name", "last_name", "phone_number","designation"))
 
             return Response({
                 "status": "success",

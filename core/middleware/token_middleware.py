@@ -1,9 +1,7 @@
 from urllib.parse import parse_qs
 from channels.db import database_sync_to_async
 from django.conf import settings
-# from jwt import decode as jwt_decode, InvalidTokenError
-from rest_framework_simplejwt.tokens import AccessToken
-from rest_framework_simplejwt.exceptions import TokenError
+from jwt import decode as jwt_decode, InvalidTokenError
 from core.models.user.users import User
 
 class SimpleAnonymousUser:
@@ -30,33 +28,29 @@ class SimpleAnonymousUser:
 @database_sync_to_async
 def get_user_from_token(token: str):
     try:
-        access_token = AccessToken(token)
-        user_id = access_token.get("user_id")
-
-        print("USER ID FROM TOKEN:", user_id)
-
+        payload = jwt_decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        
+        user_id = payload.get("user_id")
+        
         if not user_id:
             return SimpleAnonymousUser()
-
+        
         try:
             user = User.objects.get(user_id=user_id, deleted_at__isnull=True)
-
+            
             if not user.is_active:
                 return SimpleAnonymousUser()
-
+                
             return user
-
+            
         except User.DoesNotExist:
-            print("User not found")
             return SimpleAnonymousUser()
+            
+    except InvalidTokenError:
+        return SimpleAnonymousUser()
+    except Exception:
+        return SimpleAnonymousUser()
 
-    except TokenError as e:
-        print("Token Error:", e)
-        return SimpleAnonymousUser()
-    except Exception as e:
-        print("Unexpected Error:", e)
-        print("JWT ERROR:", str(e))
-        return SimpleAnonymousUser()
 
 class TokenAuthMiddleware:
     def __init__(self, app):
