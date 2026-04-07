@@ -1325,7 +1325,7 @@ class AssetBulkUploadAPI(APIView):
         try:
             file = request.FILES.get('file')
             if not file:
-                return JsonResponse({'status': False, 'message': 'No file provided'}, status=400)
+                return JsonResponse({'status': False, 'message': 'No file was provided for upload.'}, status=400)
 
             filename = file.name.lower()
             rows_data = []
@@ -1333,15 +1333,25 @@ class AssetBulkUploadAPI(APIView):
             # 1. Parse File
             if filename.endswith(('.xlsx', '.xls')):
                 if openpyxl is None:
-                    return JsonResponse({'status': False, 'message': 'openpyxl required'}, status=400)
-                wb = openpyxl.load_workbook(file, data_only=True)
-                ws = wb.active
-                headers = [str(cell.value).strip() if cell.value else "" for cell in ws[1]]
-                for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-                    row_dict = {headers[j]: val for j, val in enumerate(row) if j < len(headers)}
-                    if any(row_dict.values()):
-                        row_dict['_row_num'] = i
-                        rows_data.append(row_dict)
+                    return JsonResponse({'status': False, 'message': 'Requirement "openpyxl" is missing on server. Please contact administrator.'}, status=400)
+                
+                if filename.endswith('.xls'):
+                    return JsonResponse({'status': False, 'message': 'Legacy Excel (.xls) is not supported. Please save as .xlsx and try again.'}, status=400)
+
+                try:
+                    wb = openpyxl.load_workbook(file, data_only=True)
+                    ws = wb.active
+                    if not ws or ws.max_row < 2:
+                         return JsonResponse({'status': False, 'message': 'The Excel file is empty or has no data rows.'}, status=400)
+
+                    headers = [str(cell.value).strip() if cell.value else "" for cell in ws[1]]
+                    for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+                        row_dict = {headers[j]: val for j, val in enumerate(row) if j < len(headers)}
+                        if any(val is not None and str(val).strip() != "" for val in row_dict.values()):
+                            row_dict['_row_num'] = i
+                            rows_data.append(row_dict)
+                except Exception as file_err:
+                    return JsonResponse({'status': False, 'message': f'Failed to read Excel file: {str(file_err)}'}, status=400)
             elif filename.endswith('.csv'):
                 decoded = file.read().decode('utf-8-sig')
                 reader = csv.DictReader(io.StringIO(decoded))
@@ -1521,7 +1531,8 @@ class AssetBulkUploadAPI(APIView):
             })
 
         except Exception as e:
-            return JsonResponse({'status': False, 'message': str(e)}, status=400)
+            print("CRITICAL BULK UPLOAD ERROR:", str(e))
+            return JsonResponse({'status': False, 'message': f'Server Error during upload: {str(e)}'}, status=400)
 
 
 # ================= DYNAMIC REPORT API =================
