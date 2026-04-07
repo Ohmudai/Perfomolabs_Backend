@@ -133,7 +133,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='vendor',
             name='email',
-            field=models.EmailField(max_length=190),
+            field=models.EmailField(max_length=254),
         ),
         migrations.DeleteModel(
             name='Company',

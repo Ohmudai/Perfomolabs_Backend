@@ -11,8 +11,6 @@ class MesDefectMas(models.Model):
     name = models.CharField(max_length=150)
 
     category_id = models.IntegerField()
-
-    type = models.CharField(max_length=100, null=True, blank=True)
    
     status = models.BooleanField(default=True) 
     

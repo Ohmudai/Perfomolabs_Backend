@@ -25,5 +25,5 @@ from core.models.company import Company
 from core.models.department import Department
 from core.models.role import Role
 from core.models.tenant import Tenant
-from core.models.permissions import Permission
+from core.models.permission import Permission
 

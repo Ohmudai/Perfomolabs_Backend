@@ -11,10 +11,15 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterUniqueTogether(
-            name='amcmachinemapping',
-            unique_together={('tenant', 'asset', 'amc_contract')},
+        migrations.AlterField(
+            model_name='amcmachinemapping',
+            name='serial_number',
+            field=models.CharField(max_length=191),
         ),
+        # migrations.AlterUniqueTogether(
+        #     name='amcmachinemapping',
+        #     unique_together={('tenant', 'asset', 'amc_contract')},
+        # ),
         migrations.AlterField(
             model_name='amcmachinemapping',
             name='asset',

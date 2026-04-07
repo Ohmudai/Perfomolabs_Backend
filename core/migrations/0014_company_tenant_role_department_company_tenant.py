@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
                 ('is_primary', models.BooleanField(default=False)),
                 ('address', models.TextField()),
                 ('phone', models.CharField(max_length=20)),
-                ('email', models.EmailField(max_length=190)),
+                ('email', models.EmailField(max_length=254)),
                 ('website', models.URLField(blank=True, null=True)),
             ],
         ),

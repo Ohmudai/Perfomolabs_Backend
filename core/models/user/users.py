@@ -17,7 +17,7 @@ class User(models.Model):
 
     username = models.CharField(max_length=150)
     email = models.EmailField(max_length=191, unique=True)
-    # phone = models.CharField(max_length=20, null=True, blank=True)
+    phone = models.CharField(max_length=20, null=True, blank=True)
     password_hash = models.CharField(max_length=191)
     # full_name = models.CharField(max_length=191)
     
@@ -41,8 +41,9 @@ class User(models.Model):
     reports_to = models.IntegerField(null=True, blank=True)
     permissions = models.JSONField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
-    # last_login = models.DateTimeField(null=True, blank=True)
+    last_login = models.DateTimeField(null=True, blank=True)
     password_changed_at = models.DateTimeField(null=True, blank=True)
+    failed_login_attempts = models.IntegerField(default=0)
     failed_login_attempts = models.IntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     profile_data = models.JSONField(null=True, blank=True)
@@ -66,7 +67,7 @@ class User(models.Model):
     @property
     def is_anonymous(self):
         return False
-    
+
     def get_username(self):
         return self.username
     

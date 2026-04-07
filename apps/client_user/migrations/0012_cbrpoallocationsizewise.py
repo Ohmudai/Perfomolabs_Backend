@@ -26,7 +26,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'db_table': 'cbr_po_allocation_sizewise',
-                'indexes': [models.Index(fields=['po_id', 'po_clrwise_id'], name='po_sizze_id1')],
+                'indexes': [models.Index(fields=['po_id', 'po_clrwise_id'], name='po_id1')],
             },
         ),
     ]

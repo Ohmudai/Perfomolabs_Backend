@@ -8,6 +8,3 @@ class Role(models.Model):
     permissions = models.JSONField()
     is_system_role = models.BooleanField(default=False)
     description = models.TextField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    deleted_at = models.DateTimeField(null=True, blank=True)

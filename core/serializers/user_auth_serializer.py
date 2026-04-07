@@ -50,7 +50,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['user_id', 'first_name', 'last_name', 'email', 'phone_number', 'full_name', 'status_id']
+        fields = ['id', 'first_name', 'last_name', 'email', 'phone_number', 'full_name', 'status']
 
     def get_full_name(self, obj):
         return f"{obj.first_name} {obj.last_name}".strip()

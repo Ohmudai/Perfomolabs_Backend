@@ -6,7 +6,7 @@ class RackLineDetailsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesRackLineDetails
-        fields = ['id', 'rack_name','capacity']
+        fields = ['id', 'rack_name']
 
 
 class RackMasSerializer(serializers.ModelSerializer):
@@ -20,8 +20,6 @@ class RackMasSerializer(serializers.ModelSerializer):
             'name',
             'fabric_godown_id',
             'req_lines',
-            'req_cols',
-            'capacity_per_pallet',
             'status',
             'created_by',
             'updated_by',

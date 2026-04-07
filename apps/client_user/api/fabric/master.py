@@ -12,7 +12,6 @@ from apps.client_user.serializers.fabric.defect_category_mas_serializer import D
 from apps.client_user.models.fabric.defect_mas import MesDefectMas
 from apps.client_user.serializers.fabric.defect_mas_serializer import DefectMasSerializer
 from django.shortcuts import get_object_or_404
-import json
 
 
 class GetFabricGodownList(APIView):
@@ -438,7 +437,6 @@ class RackMasAPI(APIView):
                 MesRackLineDetails.objects.create(
                     rack_id=rack.id,
                     rack_name=line.get('rack_name'),
-                    capacity=line.get('capacity'),
                     created_by=data['created_by'],
                     updated_by=data['updated_by']
                 )
