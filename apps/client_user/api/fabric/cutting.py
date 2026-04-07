@@ -2,15 +2,21 @@
 
 from core.services.api_response  import api_response
 from rest_framework.views import APIView
+from apps.client_user.services.marker_service import get_marker_data , get_qty_details, get_ply_details
 
-from django.db import connection
+
 import json
+from django.db.models import F, Value, CharField
+from django.db.models.functions import Concat, Cast
 from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
+from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
+from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMas
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
+from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from rest_framework.pagination import PageNumberPagination
 
 from django_mysql.models import GroupConcat
@@ -22,17 +28,17 @@ class getCutPlanList(APIView):
 
     def post(self, request):
 
-        queryset = CbrPoClrwise.objects.values('cbr_id').annotate(color_ids=GroupConcat('color_id'),color_names=GroupConcat('color__name'),ord_qty=Sum('qty'),cut_ord_qty=Sum('cut_ord_qty'))
-        
         search =  request.POST.get('search')
 
         if search:
-            queryset = queryset.filter(Q(grn_no__icontains=search))
+            queryset = queryset.filter(Q(po_id__icontains=search))
 
+            # ,'po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name,po__style_no
 
+        queryset = CbrPoClrwise.objects.values('po_id','po__buyer_ord_no','po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name','po__style_no','po__style_type','po__style_id').annotate(color_ids=GroupConcat('color_id'),color_names=GroupConcat('color__name'),ord_qty=Sum('qty'),cut_ord_qty=Sum('cut_ord_qty'))        
+       
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
-
 
         result_page = paginator.paginate_queryset(queryset, request)
 
@@ -57,8 +63,7 @@ class getMarkerCreation(APIView):
     
             return_data = serializer.data[0]
 
-            return_data['header_sizes'] = CbrPoSizewise.objects.filter(cbr_id=152,color_id=35).values('size_id','size__name') 
-
+            return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id=152,color_id=35).values('size_id','size__name') 
 
             for marker in return_data['marker_list']:
 
@@ -87,7 +92,7 @@ class getMarkerCreation(APIView):
 
             return_data = {}
             
-            return_data['header_sizes'] = CbrPoSizewise.objects.filter(cbr_id=152,color_id=35).values('size_id','size__name')  
+            return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id=152,color_id=35).values('size_id','size__name')  
             return_data['marker_list'] = []
 
             for i in range(10):
@@ -122,9 +127,7 @@ class UpdateMarkerMas(APIView) :
 
             ndata = json.loads(json_string)
 
-
-            if ndata.get('id'): 
-                
+            if ndata.get('id') :                
                 
                 marker_mas_id = ndata['id']
                 instance = MesCuttingMarkerMas.objects.get(id=marker_mas_id)
@@ -170,66 +173,109 @@ class getCuttingMarkerList(APIView):
 
 
   
-class getLayPlan(APIView) :
+class getOrderDetailsAndFirstMarker(APIView):
+
+    def post(self, request):
+
+        post_data = request.data
+
+        return_data = {}
+
+        base_qs = CbrPoDetails.objects.filter(style_id=101)
+
+        first_row = base_qs.values('buyer_ord_no','buyer_ord_dt','buyer_ex_fac_dt','po_no','po_ex_fac_dt','buyer_name','buyer_id','style_no','style_id','style_type').first()
+
+        total = base_qs.aggregate(total_qty=Sum('total_ord_qty'))
+        po_ids = base_qs.aggregate(po_ids=GroupConcat('id'))
+
+        result = {**first_row, **total, **po_ids}
+
+        return_data['order_det'] =  result
+
+        po_ids_list = result['po_ids'].split(',')
+
+        ClrQ = CbrPoClrwise.objects.filter(po_id__in = po_ids_list).values('color_id','color__name').distinct()
+
+        return_data['color_list'] = ClrQ
+
+        for color in return_data['color_list'] : 
+            
+            marker_data = get_marker_data(po_ids_list,101,color['color_id'],1) 
+
+            color['marker_list'] = marker_data['marker_list']
+            color['header_sizes'] = marker_data['header_sizes']
+            color['id'] = marker_data['id']
+
+            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
+
+        return api_response('false', '', 'success','', return_data ,'',200)
     
-    def post(self, request) :     
 
-        data = request.data
+class getPoNosForStyle(APIView):
 
-        return_data = {}            
-        return_data['total_plies'] = 0            
+    def post(self,request, style_id):
 
-        return_data['header_sizes'] = CbrPoSizewise.objects.filter(cbr_id=152,color_id=35).values('size_id','size__name')
-
-        MarkerQ =  """select * from (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s and fabric_id = %s)x left join (select id as marker_id, marker_mas_id, marker_name, total, cons, ley_length from mes_cutting_marker_det)y on x.marker_mas_id = y.marker_mas_id"""
+        queryset = CbrPoDetails.objects.filter(style_id=style_id).annotate(value=F('id'),name=Concat(F('po_no'),Value(' - '),Cast('po_ex_fac_dt', CharField()))).values('value', 'name', 'total_ord_qty')
 
 
-        with connection.cursor() as cursor:
-            cursor.execute(MarkerQ, [1, 1, 1])
+        return api_response('false', '', 'success','', queryset ,'',200)
+    
+class getPriorotyNoList(APIView):
 
-            columns = [col[0] for col in cursor.description]
-            return_data['marker_list'] = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    def post(self, request):
 
-            for marker in return_data['marker_list']:
+        queryset = MesPriorityPlanMas.objects.all().order_by('id')
+        
+        search =  request.POST.get('search')
 
-                marker['total_plies'] = 0
-                marker['cut_plan_qty'] = 0
-
-                MinQtyMarker =  """select z.id, z.marker_qty , min(z.marker_qty) as marker_qty, sz.qty,  round(sz.qty / min(z.marker_qty),0) as no_of_plies from (select id, marker_id, size_id, qty as marker_qty from mes_cutting_marker_sizes where qty > 0 and marker_id = %s)z left join (select size_id, qty from cbr_po_sizewise where cbr_id = %s and color_id = %s)sz on z.size_id = sz.size_id;"""
-
-                with connection.cursor() as cursor:
-                    cursor.execute(MinQtyMarker, [marker['marker_id'],152,35])
-                
-                    columns = [col[0] for col in cursor.description]
-                    min_marker = [dict(zip(columns, row)) for row in cursor.fetchall()]
-
-                    marker['no_of_plies'] = min_marker[0]['no_of_plies']
-
-                
-                sizeQ =  """select * from (select id, marker_id, size_id, qty as marker_qty from mes_cutting_marker_sizes where marker_id = %s)z left join (select size_id, qty from cbr_po_sizewise where cbr_id = %s and color_id = %s)sz on z.size_id = sz.size_id;"""
-
-                with connection.cursor() as cursor:
-                    cursor.execute(sizeQ, [marker['marker_id'],152,35])
-                
-                    columns = [col[0] for col in cursor.description]
-                    marker['size'] = [dict(zip(columns, row)) for row in cursor.fetchall()]
-
-                    for size in marker['size'] :
-
-                       size['cut_plan_qty'] = size['marker_qty'] * marker['no_of_plies']
-                       marker['cut_plan_qty'] += size['cut_plan_qty']
-                       marker['size_id' + str(size['size_id'])] =  size['cut_plan_qty']          
+        if search:
+            queryset = queryset.filter(Q(grn_no__icontains=search))
 
 
-                marker['lays'] = int(marker['no_of_plies']) / int(data['max_plies'])
-                marker['total_fab_required'] = marker['cons'] * marker['total_plies']
-
-                return_data['total_plies'] += marker['no_of_plies']
-
-            for mk in return_data['marker_list']:
-                mk['pli_perc'] = round(int(mk['total_plies']) / int(return_data['total_plies']) * 100,2)
-                    
-        return api_response('false','', 'success','', return_data,'',200)
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
 
 
-       
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = MesPriorityPlanMaserializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+    
+
+class getOrderDetailsAndFirstPly(APIView):
+
+    def post(self, request):
+
+        post_data = request.data
+
+        return_data = {}
+
+        plan_data = MesPriorityPlanMas.objects.filter(id=post_data.get('plan_id')).values('po_ids','style_id','total_po_qty').first()
+
+        po_ids = plan_data['po_ids']
+        style_id = plan_data['style_id']
+
+        base_qs = CbrPoDetails.objects.filter(style_id=style_id)
+
+        first_row = base_qs.values('buyer_ord_no','buyer_ord_dt','buyer_ex_fac_dt','po_no','po_ex_fac_dt','buyer_name','buyer_id','style_no','style_id','style_type').first()
+
+        result = {**first_row}
+
+        return_data['order_det'] =  result
+
+        po_ids_list = po_ids.split(',')
+
+        return_data['color_list'] = CbrPoClrwise.objects.filter(po_id__in = po_ids_list).values('color_id','color__name').distinct()
+
+        for color in return_data['color_list'] : 
+            
+            marker_data = get_ply_details(style_id,po_ids_list,po_ids,color['color_id']) 
+
+            color['marker_list'] = marker_data['marker_list']
+            color['header_sizes'] = marker_data['header_sizes']
+            # color['id'] = marker_data['id']
+
+            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
+
+        return api_response('false', '', 'success','', return_data ,'',200)

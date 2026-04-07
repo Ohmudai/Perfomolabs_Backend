@@ -3,11 +3,16 @@ from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
 
 class CbrPoClrListSerializer(serializers.Serializer):
 
-    order_no = serializers.CharField(default='Test order')
-    order_dt = serializers.DateField(default='2025-12-12')    
-    style_no = serializers.CharField(default='Test Style')
-    item_type = serializers.CharField(default='Test ITEM')
-    cbr_id = serializers.IntegerField()
+    buyer_ord_no = serializers.CharField(source='po__buyer_ord_no')
+    buyer_ord_dt = serializers.DateField(source='po__buyer_ord_dt')
+    buyer_ex_fac_dt = serializers.DateField(source='po__buyer_ex_fac_dt')
+    buyer_name = serializers.CharField(source='po__buyer_name')
+    style_no = serializers.CharField(source='po__style_no')
+    style_id = serializers.CharField(source='po__style_id')
+    style_type = serializers.CharField(source='po__style_type')
+
+
+    po_id = serializers.IntegerField()
     color_ids = serializers.CharField()
     color_names = serializers.CharField()
     ord_qty = serializers.IntegerField()
