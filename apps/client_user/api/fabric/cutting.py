@@ -135,8 +135,6 @@ class UpdateMarkerMas(APIView) :
                 serializer = MesCuttingMarkerMasSerializer(instance, data=ndata)
 
             else :      
-                
-                print('add')
 
                 serializer = MesCuttingMarkerMasSerializer(data=ndata)
 
@@ -289,6 +287,7 @@ class getOrderDetailsAndFirstPly(APIView):
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
             color['id'] = marker_data['id']
+            color['fabric_id'] = marker_data['fabric_id']
             color['style_id'] = style_id
 
             color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
@@ -309,8 +308,6 @@ class UpdatePliesForMarker(APIView) :
                 json_string = json_string[0]
 
             ndata = json.loads(json_string)
-
-            print(ndata)
 
             if ndata.get('id') :                
                 

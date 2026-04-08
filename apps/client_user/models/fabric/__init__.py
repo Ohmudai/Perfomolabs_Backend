@@ -18,3 +18,4 @@ from apps.client_user.models.fabric.cbr_entry import CbrEntry
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise 
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel 
+from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel 
