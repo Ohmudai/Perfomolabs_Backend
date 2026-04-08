@@ -13,4 +13,5 @@ class MesCuttingMarkerDetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingMarkerDet
-        fields = ['id', 'marker_name', 'total','cons','ley_length', 'size_list'] 
+        fields = ['id', 'marker_name', 'total', 'cons', 'ley_length', 'marker_mas_id', 'total_fab_required', 'total_plies',
+        'size_list'] 

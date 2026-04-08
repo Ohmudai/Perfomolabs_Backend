@@ -12,9 +12,10 @@ from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
-from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMas
+from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
+from apps.client_user.serializers.fabric.mes_ply_update_serializer import MesPlyUpdateSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from rest_framework.pagination import PageNumberPagination
@@ -181,7 +182,9 @@ class getOrderDetailsAndFirstMarker(APIView):
 
         return_data = {}
 
-        base_qs = CbrPoDetails.objects.filter(style_id=101)
+        style_id = post_data.get('style_id')
+
+        base_qs = CbrPoDetails.objects.filter(style_id=style_id)
 
         first_row = base_qs.values('buyer_ord_no','buyer_ord_dt','buyer_ex_fac_dt','po_no','po_ex_fac_dt','buyer_name','buyer_id','style_no','style_id','style_type').first()
 
@@ -208,6 +211,13 @@ class getOrderDetailsAndFirstMarker(APIView):
 
             color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
+        return_data['plan_list'] = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
+
+        for plan in return_data['plan_list'] :
+            
+            plan['po_ids'] = plan['po_ids'].split(',') 
+
+
         return api_response('false', '', 'success','', return_data ,'',200)
     
 
@@ -224,7 +234,7 @@ class getPriorotyNoList(APIView):
 
     def post(self, request):
 
-        queryset = MesPriorityPlanMas.objects.all().order_by('id')
+        queryset = MesPriorityPlanMasModel.objects.all().order_by('id')
         
         search =  request.POST.get('search')
 
@@ -249,9 +259,11 @@ class getOrderDetailsAndFirstPly(APIView):
 
         post_data = request.data
 
+        plan_id = post_data.get('plan_id')
+
         return_data = {}
 
-        plan_data = MesPriorityPlanMas.objects.filter(id=post_data.get('plan_id')).values('po_ids','style_id','total_po_qty').first()
+        plan_data = MesPriorityPlanMasModel.objects.filter(id=plan_id).values('po_ids','style_id','total_po_qty').first()
 
         po_ids = plan_data['po_ids']
         style_id = plan_data['style_id']
@@ -274,8 +286,112 @@ class getOrderDetailsAndFirstPly(APIView):
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
-            # color['id'] = marker_data['id']
+            color['id'] = marker_data['id']
+            color['style_id'] = style_id
 
             color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
         return api_response('false', '', 'success','', return_data ,'',200)
+    
+
+class UpdatePliesForMarker(APIView) :
+    
+    def post(self, request) :     
+
+        data = request.data
+
+        if isinstance(data, dict) or hasattr(data, 'get'):
+            json_string = data.get('value') 
+
+            if isinstance(json_string, list):
+                json_string = json_string[0]
+
+            ndata = json.loads(json_string)
+
+            print(ndata)
+
+            if ndata.get('id') :                
+                
+                marker_mas_id = ndata['id']
+                instance = MesCuttingMarkerMas.objects.get(id=marker_mas_id)
+                serializer = MesPlyUpdateSerializer(instance, data=ndata)
+
+                if serializer.is_valid():
+                    serializer.save()        
+                    return api_response('true', '', 'success','Marker updated', '' ,'',200)
+                            
+                else :                
+                    return api_response('false','', 'error','', serializer.errors,'',500)  
+        else :            
+            return api_response('false','', 'error','','Invalid Data','',500)
+        
+
+class UpdatePriorityPlan(APIView) :
+    
+    def post(self, request) :     
+
+        data = request.data
+
+        if isinstance(data, dict) or hasattr(data, 'get'):
+            json_string = data.get('value') 
+
+            if isinstance(json_string, list):
+                json_string = json_string[0]
+
+            ndata = json.loads(json_string)
+
+            for dt in ndata['plan_list'] :
+                dt['po_ids'] = ", ".join(map(str, dt['po_ids']))
+                
+                if dt.get('id') :
+
+                    obj = MesPriorityPlanMasModel.objects.filter(style_id = style_id).objects.filter(id=data.get('id')).first()
+
+                    if obj :
+                        for key, value in dt.items() :
+                               setattr(obj, key, value)
+                        obj.save()
+
+                else :
+                    
+                    obj = MesPriorityPlanMasModel.objects.filter(style_id = style_id).objects.create(style_id=ndata['style_id'], **dt)
+
+
+
+
+                # data = request.data
+
+                # obj = YourModel.objects.filter(unique_field=data.get('unique_field')).first()
+
+                # if obj:
+                #     # UPDATE
+                #     for key, value in data.items():
+                #         setattr(obj, key, value)
+                #     obj.save()
+                #     return Response({"message": "Updated"})
+                # else:
+                #     # CREATE
+                #     obj = YourModel.objects.create(**data)
+                #     return Response({"message": "Created"})
+
+        #     if ndata.get('id') :                
+                
+        #         marker_mas_id = ndata['id']
+        #         instance = MesCuttingMarkerMas.objects.get(id=marker_mas_id)
+        #         serializer = MesCuttingMarkerMasSerializer(instance, data=ndata)
+
+        #     else :      
+                
+        #         print('add')
+
+        #         serializer = MesCuttingMarkerMasSerializer(data=ndata)
+
+        #     if serializer.is_valid():
+        #         serializer.save()        
+        #         return api_response('true', '', 'success','Marker updated', '' ,'',200)
+            
+        #     else :                
+        #         return api_response('false','', 'error','', serializer.errors,'',500)  
+        # else :            
+            return api_response('false','', 'error','',ndata,'',200)
+    

@@ -48,7 +48,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import SaveRollInspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -307,10 +307,12 @@ urlpatterns = [
     path("api/cutting/get_orderdet/",getOrderDetailsAndFirstMarker.as_view()),
     path("api/cutting/get_plydet/",getOrderDetailsAndFirstPly.as_view()),
     path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
+    path("api/cutting/update_plies/",UpdatePliesForMarker.as_view()), 
     path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),    
     path("api/cutting/cut_plan_list/", getCutPlanList.as_view()),
     # path("api/cutting/get_lay_plan/", getLayPlan.as_view()),
     path("api/cutting/priority_plan_list/", getPriorotyNoList.as_view()),
+    path("api/cutting/update_priority/", UpdatePriorityPlan.as_view()),
     path("api/cutting/get_po_nos/<int:style_id>/", getPoNosForStyle.as_view()),
 
     # cutting management

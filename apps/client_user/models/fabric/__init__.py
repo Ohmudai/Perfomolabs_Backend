@@ -17,4 +17,4 @@ from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMa
 from apps.client_user.models.fabric.cbr_entry import CbrEntry 
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise 
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
-from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMas 
+from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel 
