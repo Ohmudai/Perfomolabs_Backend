@@ -30,9 +30,11 @@ def get_marker_data(po_ids,style_id,color_id,fabric_id):
             
             obj = {
                 "marker_name": 'M ' + str(i),  
-                "ley_length": 1.5,
+                "ley_length": 0,
                 "cons" : 0,
-                "total" : 0
+                "total" : 0,
+                "total_plies" : 0,
+                "total_fab_required" : 0
             }
             
             for size in return_data['header_sizes'] :
@@ -54,9 +56,11 @@ def get_marker_data(po_ids,style_id,color_id,fabric_id):
         for i in range(10):
             obj = {
                 "marker_name": 'M ' + str(i + 1),  
-                "ley_length": 1.5,
+                "ley_length": 0,
                 "cons" : 0,
-                "total" : 0
+                "total" : 0,
+                "total_plies" : 0,
+                "total_fab_required" : 0
             }
 
             for size in return_data['header_sizes'] :

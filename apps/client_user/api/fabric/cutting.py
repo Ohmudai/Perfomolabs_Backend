@@ -78,7 +78,7 @@ class getMarkerCreation(APIView):
 
                 obj = {
                     "marker_name": 'M ' + str(i + 2),  
-                    "ley_length": 1.5,
+                    "ley_length": 0,
                     "cons" : 0,
                     "total" : 0
                 }
@@ -99,7 +99,7 @@ class getMarkerCreation(APIView):
             for i in range(10):
                 obj = {
                     "marker_name": 'M ' + str(i + 1),  
-                    "ley_length": 1.5,
+                    "ley_length": 0,
                     "cons" : 0,
                     "total" : 0
                 }
@@ -360,7 +360,6 @@ class UpdatePriorityPlan(APIView) :
 
                 else :
                     
-
                     obj = MesPriorityPlanMasModel.objects.create(style_id=ndata['style_id'], **dt)
 
 
