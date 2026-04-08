@@ -332,6 +332,7 @@ class UpdatePriorityPlan(APIView) :
 
         data = request.data
 
+
         if isinstance(data, dict) or hasattr(data, 'get'):
             json_string = data.get('value') 
 
@@ -339,13 +340,18 @@ class UpdatePriorityPlan(APIView) :
                 json_string = json_string[0]
 
             ndata = json.loads(json_string)
+            
+            style_id = ndata['style_id']
 
             for dt in ndata['plan_list'] :
+
                 dt['po_ids'] = ", ".join(map(str, dt['po_ids']))
                 
                 if dt.get('id') :
 
-                    obj = MesPriorityPlanMasModel.objects.filter(style_id = style_id).objects.filter(id=data.get('id')).first()
+                    id = dt.get('id')
+
+                    obj = MesPriorityPlanMasModel.objects.filter(id = id).first()
 
                     if obj :
                         for key, value in dt.items() :
@@ -354,44 +360,9 @@ class UpdatePriorityPlan(APIView) :
 
                 else :
                     
-                    obj = MesPriorityPlanMasModel.objects.filter(style_id = style_id).objects.create(style_id=ndata['style_id'], **dt)
+
+                    obj = MesPriorityPlanMasModel.objects.create(style_id=ndata['style_id'], **dt)
 
 
-
-
-                # data = request.data
-
-                # obj = YourModel.objects.filter(unique_field=data.get('unique_field')).first()
-
-                # if obj:
-                #     # UPDATE
-                #     for key, value in data.items():
-                #         setattr(obj, key, value)
-                #     obj.save()
-                #     return Response({"message": "Updated"})
-                # else:
-                #     # CREATE
-                #     obj = YourModel.objects.create(**data)
-                #     return Response({"message": "Created"})
-
-        #     if ndata.get('id') :                
-                
-        #         marker_mas_id = ndata['id']
-        #         instance = MesCuttingMarkerMas.objects.get(id=marker_mas_id)
-        #         serializer = MesCuttingMarkerMasSerializer(instance, data=ndata)
-
-        #     else :      
-                
-        #         print('add')
-
-        #         serializer = MesCuttingMarkerMasSerializer(data=ndata)
-
-        #     if serializer.is_valid():
-        #         serializer.save()        
-        #         return api_response('true', '', 'success','Marker updated', '' ,'',200)
-            
-        #     else :                
-        #         return api_response('false','', 'error','', serializer.errors,'',500)  
-        # else :            
-            return api_response('false','', 'error','',ndata,'',200)
+        return api_response('true','', 'success','','Plan updated','',200)
     
