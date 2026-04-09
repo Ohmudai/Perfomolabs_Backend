@@ -43,14 +43,14 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, saveRackAllocation
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
 from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList, getLayPlan
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -78,6 +78,8 @@ from apps.maintanance.api.master_api import (
 from core.api.client_user_list_api import ClientUserListAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
+from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
+from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -119,8 +121,10 @@ urlpatterns = [
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
     path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
-
-
+    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
+    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+    path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
+    path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
     # fabric masters
     # fabric masters
     
@@ -181,44 +185,6 @@ urlpatterns = [
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
-
-    
-    # Asset CRUD
-    path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
-    path("api/assets/<int:pk>/", AssetDetailAPI.as_view(), name="asset-detail"),
-
-    # Supporting APIs
-    path("api/asset-categories/", AssetCategoryListAPI.as_view(), name="asset-category-list"),
-    path("api/asset-models/", AssetModelListAPI.as_view(), name="asset-model-list"),
-    path("api/asset-vendors/", VendorListAPI.as_view(), name="asset-vendor-list"),
-    path("api/asset-locations/", LocationListAPI.as_view(), name="asset-location-list"),
-    path("api/asset-departments/", DepartmentListAPI.as_view(), name="asset-department-list"),
-    path("api/asset-users/", UserListAPI.as_view(), name="asset-user-list"),
-
-    # User Master CRUD
-    path("api/user-master/", UserMasterListCreateAPI.as_view(), name="user-master-list-create"),
-    path("api/user-master/<int:pk>/", UserMasterDetailAPI.as_view(), name="user-master-detail"),
-
-    # Utility APIs
-    path("api/assets/generate-tag/", GenerateAssetTagAPI.as_view(), name="asset-generate-tag"),
-    path("api/assets/<int:pk>/generate-qr/", GenerateQRCodeAPI.as_view(), name="asset-generate-qr"),
-    path("api/assets/<int:pk>/qr-code/", FetchQRCodeAPI.as_view(), name="asset-fetch-qr"),
-    path("api/assets/<int:pk>/documents/", AssetDocumentUploadAPI.as_view(), name="asset-document-upload"),
-    path("api/assets/<int:pk>/documents/<int:doc_id>/", AssetDocumentDeleteAPI.as_view(), name="asset-document-delete"),
-
-    # Depreciation APIs
-    path("api/assets/<int:pk>/depreciation/calculate/", CalculateDepreciationAPI.as_view(), name="asset-depreciation-calculate"),
-    path("api/assets/<int:pk>/depreciation/history/", DepreciationHistoryAPI.as_view(), name="asset-depreciation-history"),
-
-    # PO Validation
-    path("api/assets/validate-po/", ValidatePurchaseOrderAPI.as_view(), name="asset-validate-po"),
-
-    # Bulk Upload
-    path("api/assets/bulk-upload/", AssetBulkUploadAPI.as_view(), name="asset-bulk-upload"),
-
-    # Asset Reports
-    path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
-
     
     # Asset CRUD
     path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
@@ -329,10 +295,14 @@ urlpatterns = [
     # cutting management
 
     path("api/cutting/get_marker/",getMarkerCreation.as_view()),
+    path("api/cutting/get_orderdet/",getOrderDetailsAndFirstMarker.as_view()),
+    path("api/cutting/get_plydet/",getOrderDetailsAndFirstPly.as_view()),
     path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
     path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),    
     path("api/cutting/cut_plan_list/", getCutPlanList.as_view()),
-    path("api/cutting/get_lay_plan/", getLayPlan.as_view()),
+    # path("api/cutting/get_lay_plan/", getLayPlan.as_view()),
+    path("api/cutting/priority_plan_list/", getPriorotyNoList.as_view()),
+    path("api/cutting/get_po_nos/<int:style_id>/", getPoNosForStyle.as_view()),
 
     # cutting management
     # cutting management

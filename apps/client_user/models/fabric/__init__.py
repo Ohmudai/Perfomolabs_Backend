@@ -17,3 +17,6 @@ from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMark
 from apps.client_user.models.fabric.mes_cutting_marker_det import MesCuttingMarkerDet
 from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMarkerSizes
 from apps.client_user.models.fabric.mes_rack_allocation import MesRackAllocation
+
+from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
+from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMas 
