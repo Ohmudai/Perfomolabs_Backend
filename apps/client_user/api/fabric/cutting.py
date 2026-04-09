@@ -13,11 +13,14 @@ from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMark
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
+from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
 from apps.client_user.serializers.fabric.mes_ply_update_serializer import MesPlyUpdateSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
+from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
+
 from rest_framework.pagination import PageNumberPagination
 
 from django_mysql.models import GroupConcat
@@ -363,4 +366,64 @@ class UpdatePriorityPlan(APIView) :
 
 
         return api_response('true','', 'success','','Plan updated','',200)
+    
+
+class getFabRequestList(APIView):
+
+    def post(self, request):
+
+        queryset = MesCuttingFabricReqMasModel.objects.all().order_by('id')
+        
+        search =  request.POST.get('search')
+
+        if search:
+            queryset = queryset.filter(Q(grn_no__icontains=search))
+
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = MesCuttingFabReqSerializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+    
+class getFabRequest(APIView):
+
+    def get(self, request, req_id):
+
+        data = MesCuttingFabricReqMasModel.objects.filter(id=req_id).first()
+
+        serializer = MesCuttingFabReqSerializer(data)
+
+        return_data = serializer.data
+        return_data['style_no'] = '001'
+        return_data['garment_color'] = 'Red'
+        return_data['fabric_color'] = 'Red'
+        return_data['fabric_name'] = 'Single Jersy'
+        return_data['uom'] = 'Mtrs'
+        return_data['plan_no'] = 'Priority 1'
+        return_data['request_from'] = 'Cutting'
+        return_data['request_to'] = 'Fabric'
+
+        return api_response('false','', '','', return_data,'',200)
+class UpdateFabricRequest(APIView):
+
+    def post(self, request):
+
+        post_data = request.data
+
+        obj = MesCuttingFabricReqMasModel.objects.get(pk=post_data.get('id'))
+
+        serializer = MesCuttingFabReqSerializer(obj, data=post_data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+                        
+            return api_response('true','', 'success','','Request updated','',200)
+        else:            
+            return api_response('false','', 'warning','',serializer.errors,'',500)
+
     
