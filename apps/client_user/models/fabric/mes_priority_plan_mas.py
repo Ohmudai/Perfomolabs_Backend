@@ -1,7 +1,7 @@
 from django.db import models
 
 
-class MesPriorityPlanMas(models.Model):
+class MesPriorityPlanMasModel(models.Model):
     
     id = models.AutoField(primary_key=True)
     style_id = models.IntegerField(null=True, blank=True) 
