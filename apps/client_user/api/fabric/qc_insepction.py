@@ -148,7 +148,7 @@ class FabricInsepctionDetailAPI(APIView):
                         COALESCE(SUM(def.count), 0) AS total_defect_points,
                         CASE 
                             WHEN entry.length > 0 
-                            THEN ROUND((SUM(def.count) / entry.length) * 100, 2)
+                            THEN ROUND((SUM(def.count) / entry.length) * (36/entry.act_width) * 100, 2)
                             ELSE 0
                         END AS points_per_100,
                         JSON_ARRAYAGG(
@@ -196,6 +196,28 @@ class FabricInsepctionDetailAPI(APIView):
                             row_dict["defect_details"] = []
                     else:
                         row_dict["defect_details"] = []
+
+                      # Get points
+                    points = float(row_dict.get("points_per_100") or 0)
+   
+                    if points <= 15:
+                        grade = 'A'
+                    elif 15 < points <= 25:
+                        grade = 'B'
+                    elif 25 < points <= 40:
+                        grade = 'C'
+                    else:
+                        grade = 'C'  
+              
+                    if points <= 28:
+                        status = 'Accepted'
+                    else:
+                        status = 'Rejected'
+
+            
+                    row_dict["grade"] = grade
+                    row_dict["final_status"] = status
+
                     roll_data.append(row_dict)
 
                 mas_query = "SELECT * FROM mes_fab_grn_mas WHERE id = %s;"
@@ -210,7 +232,7 @@ class FabricInsepctionDetailAPI(APIView):
                         COALESCE(SUM(entry.length), 0) AS total_length,
                         CASE 
                             WHEN SUM(entry.length) > 0 
-                            THEN ROUND((SUM(def.count) / SUM(entry.length)) * 100, 2)
+                            THEN ROUND((SUM(def.count) / SUM(entry.length)) * (36 / avg(entry.act_width)) * 100, 2)
                             ELSE 0
                         END AS points_per_100
                     FROM mes_fab_grn_mas mas
