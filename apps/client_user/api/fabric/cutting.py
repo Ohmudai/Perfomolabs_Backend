@@ -199,19 +199,20 @@ class getOrderDetailsAndFirstMarker(APIView):
 
         po_ids_list = result['po_ids'].split(',')
 
+
         ClrQ = CbrPoClrwise.objects.filter(po_id__in = po_ids_list).values('color_id','color__name').distinct()
 
         return_data['color_list'] = ClrQ
 
         for color in return_data['color_list'] : 
             
+            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])            
             marker_data = get_marker_data(po_ids_list,style_id,color['color_id'],1) 
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
             color['id'] = marker_data['id']
 
-            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
         PlanQ = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
 
@@ -291,7 +292,7 @@ class getOrderDetailsAndFirstPly(APIView):
 
         for color in return_data['color_list'] : 
             
-            marker_data = get_ply_details(style_id,po_ids_list,po_ids,color['color_id']) 
+            marker_data = get_ply_details(style_id,po_ids_list,color['color_id']) 
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
@@ -299,7 +300,7 @@ class getOrderDetailsAndFirstPly(APIView):
             color['fabric_id'] = marker_data['fabric_id']
             color['style_id'] = style_id
 
-            # color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
+            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
         return api_response('false', '', 'success','', return_data ,'',200)
     
