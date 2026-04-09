@@ -12,8 +12,6 @@ class MesCuttingMarkerDet(models.Model):
     total = models.IntegerField(blank=False) 
     cons = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
     ley_length = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)       
-    total_plies = models.IntegerField(blank=False) 
-    total_fab_required = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)    
     updated_by = models.IntegerField(null=True, blank=True)

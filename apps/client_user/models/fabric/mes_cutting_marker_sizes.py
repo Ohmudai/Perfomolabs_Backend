@@ -12,8 +12,7 @@ class MesCuttingMarkerSizes(models.Model):
 
     id = models.AutoField(primary_key=True)
     size_id = models.IntegerField(blank=False) 
-    qty = models.IntegerField(blank=False)    
-    cut_plan_qty = models.IntegerField(null=True, blank=True)    
+    qty = models.IntegerField(blank=False)     
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)    
     updated_by = models.IntegerField(null=True, blank=True)

@@ -12,7 +12,6 @@ class CbrPoClrListSerializer(serializers.Serializer):
     style_type = serializers.CharField(source='po__style_type')
 
 
-    po_id = serializers.IntegerField()
     color_ids = serializers.CharField()
     color_names = serializers.CharField()
     ord_qty = serializers.IntegerField()

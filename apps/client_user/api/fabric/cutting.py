@@ -4,6 +4,8 @@ from core.services.api_response  import api_response
 from rest_framework.views import APIView
 from apps.client_user.services.marker_service import get_marker_data , get_qty_details, get_ply_details
 
+from django.db.models import Q
+
 
 import json
 from django.db.models import F, Value, CharField
@@ -37,10 +39,8 @@ class getCutPlanList(APIView):
         if search:
             queryset = queryset.filter(Q(po_id__icontains=search))
 
-            # ,'po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name,po__style_no
+        queryset = CbrPoClrwise.objects.values('po__buyer_ord_no','po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name','po__style_no','po__style_type','po__style_id').annotate(color_ids=GroupConcat('color_id',distinct=True),color_names=GroupConcat('color__name',distinct=True),ord_qty=Sum('qty'),cut_ord_qty=Sum('cut_ord_qty'))  
 
-        queryset = CbrPoClrwise.objects.values('po_id','po__buyer_ord_no','po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name','po__style_no','po__style_type','po__style_id').annotate(color_ids=GroupConcat('color_id'),color_names=GroupConcat('color__name'),ord_qty=Sum('qty'),cut_ord_qty=Sum('cut_ord_qty'))        
-       
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
 
@@ -49,6 +49,7 @@ class getCutPlanList(APIView):
         serializer = CbrPoClrListSerializer(result_page, many=True)
 
         return api_response('false',queryset.count(), '','', serializer.data,'',200)
+
 
 
 
@@ -204,7 +205,7 @@ class getOrderDetailsAndFirstMarker(APIView):
 
         for color in return_data['color_list'] : 
             
-            marker_data = get_marker_data(po_ids_list,101,color['color_id'],1) 
+            marker_data = get_marker_data(po_ids_list,style_id,color['color_id'],1) 
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
@@ -212,7 +213,12 @@ class getOrderDetailsAndFirstMarker(APIView):
 
             color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
-        return_data['plan_list'] = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
+        PlanQ = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
+
+        if PlanQ.exists():
+             return_data['plan_list'] = list(PlanQ)
+        else:
+             return_data['plan_list'] = []
 
         for plan in return_data['plan_list'] :
             
@@ -334,7 +340,6 @@ class UpdatePriorityPlan(APIView) :
 
         data = request.data
 
-
         if isinstance(data, dict) or hasattr(data, 'get'):
             json_string = data.get('value') 
 
@@ -343,30 +348,27 @@ class UpdatePriorityPlan(APIView) :
 
             ndata = json.loads(json_string)
             
-            style_id = ndata['style_id']
+            style_id = int(ndata['style_id'])
 
-            for dt in ndata['plan_list'] :
+            response_data = []
 
-                dt['po_ids'] = ", ".join(map(str, dt['po_ids']))
-                
-                if dt.get('id') :
+            for dt in ndata['plan_list']:
+                dt['style_id'] = style_id   
 
-                    id = dt.get('id')
+                if dt.get('id'):
+                    obj = MesPriorityPlanMasModel.objects.filter(id=dt['id']).first()
+                    serializer = MesPriorityPlanMaserializer(obj, data=dt, partial=True)
+                else:
+                    serializer = MesPriorityPlanMaserializer(data=dt)
 
-                    obj = MesPriorityPlanMasModel.objects.filter(id = id).first()
+                if serializer.is_valid():
+                    obj = serializer.save()
+                    response_data.append(obj.id)
+                else:
+                    return api_response('false', '', '', '', serializer.errors, '', 400)
 
-                    if obj :
-                        for key, value in dt.items() :
-                               setattr(obj, key, value)
-                        obj.save()
-
-                else :
-                    
-                    obj = MesPriorityPlanMasModel.objects.create(style_id=ndata['style_id'], **dt)
-
-
-        return api_response('true','', 'success','','Plan updated','',200)
-    
+            return api_response('true', '', 'success','Plan Updated', '' ,'',200)
+            
 
 class getFabRequestList(APIView):
 
