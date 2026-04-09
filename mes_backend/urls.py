@@ -75,11 +75,16 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
-from core.api.client_user_list_api import ClientUserListAPI
+from core.api.client_user_list_api import ClientUserAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
+
+from core.api.tenant_api import TenantAPI
+from core.api.company_api import CompanyAPI
+from core.api.department_api import DepartmentAPI
+from core.api.role_api import RoleAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -120,7 +125,7 @@ urlpatterns = [
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
-    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
+    path("api/admin/client-user-list/", ClientUserAPI.as_view()),
     path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
     path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
@@ -347,7 +352,19 @@ urlpatterns = [
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
 
     # Admin Panel URL 
-    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
-    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
-    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+    path("api/admin/client-user/<int:user_id>/", ClientUserAPI.as_view(), name="client-user-detail"),
+    path("api/admin/client-user/", ClientUserAPI.as_view(), name="add-client-user"),
+
+    path("api/admin/tenants/", TenantAPI.as_view()),
+    path("api/admin/tenants/<int:tenant_id>/", TenantAPI.as_view()),
+
+    path("api/admin/companies/", CompanyAPI.as_view()),
+    path("api/admin/companies/<int:company_id>/", CompanyAPI.as_view()),
+
+    path("api/admin/departments/", DepartmentAPI.as_view()),
+    path("api/admin/departments/<int:department_id>/", DepartmentAPI.as_view()),
+
+    path("api/admin/roles/", RoleAPI.as_view()),
+    path("api/admin/roles/<int:role_id>/", RoleAPI.as_view()),
+
 ]

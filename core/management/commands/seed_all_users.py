@@ -68,6 +68,7 @@ class Command(BaseCommand):
                 "role_id": normal_admin_role.role_id,
                 "is_active": True,
                 "is_super_admin": False,
+                "tenant_id": 1,
                 "created_at": timezone.now()
             }
         )
@@ -109,7 +110,8 @@ class Command(BaseCommand):
                 "is_active": True,
                 "failed_login_attempts": 0,
                 "locked_until": None,
-                "created_at": timezone.now()
+                "created_at": timezone.now(),
+                "tenant_id": 2
             }
         )
         self.stdout.write(self.style.SUCCESS(f"Normal User '{user_email}' seeded."))
@@ -129,7 +131,8 @@ class Command(BaseCommand):
                     "is_active": True,
                     "failed_login_attempts": 0,
                     "locked_until": None,
-                    "created_at": timezone.now()
+                    "created_at": timezone.now(),
+                    "tenant_id": 2
                 }
             )
             self.stdout.write(self.style.SUCCESS("Normal Admin 'admin@performolabs.com' seeded in User table."))
