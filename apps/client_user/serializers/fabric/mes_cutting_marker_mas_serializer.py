@@ -29,7 +29,7 @@ class MesCuttingMarkerMasSerializer(serializers.ModelSerializer):
                 marker_det = MesCuttingMarkerDet.objects.create(marker_mas=marker_mas, **marker)    
 
                 for size in size_list:
-
+                                        
                     MesCuttingMarkerSizes.objects.create(marker_det=marker_det,marker_mas=marker_mas, **size)
 
         return marker_mas
