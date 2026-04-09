@@ -2,14 +2,11 @@
 
 from core.services.api_response  import api_response
 from rest_framework.views import APIView
-from django.db import transaction, connection
 
 from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
-from apps.client_user.models.fabric.mes_rack_allocation import MesRackAllocation
 from apps.client_user.serializers.fabric.mes_fab_grn_mas_serializer import MesFabricGrnMasSerializer
 from apps.client_user.serializers.fabric.mes_fab_grn_det_serializer import MesFabricGrnDetSerializer
-from apps.client_user.serializers.fabric.mes_rack_allocation_serializer import MesRackAllocationSerializer
 
 
 from rest_framework.decorators import authentication_classes, permission_classes
@@ -123,87 +120,3 @@ class getGrnRolls(APIView) :
         serializer = MesFabricGrnDetSerializer(RawData, many=True)
         
         return api_response('false','', 'success','', serializer.data,'',200)
-
-class saveRackAllocation(APIView):
-
-    def post(self, request):
-
-        data = request.data
-
-        if isinstance(data, dict) or hasattr(data, 'get'):
-
-            json_string = data.get('value')
-
-            if isinstance(json_string, list):
-                json_string = json_string[0]
-
-            ndata = json.loads(json_string)
-
-            try:
-                with transaction.atomic():
-
-                    for group in ndata.get('allocations', []):
-
-                        rack_id = group.get('rack_id')
-                        roll_ids = group.get('roll_ids', [])
-
-                        # 🔹 Get rack capacity
-                        with connection.cursor() as cursor:
-
-                            cursor.execute("""
-                                SELECT capacity as max_capacity 
-                                FROM mes_rack_line_details 
-                                WHERE id = %s
-                            """, [rack_id])
-
-                            rack = cursor.fetchone()
-
-                            if not rack:
-                                return api_response('false','','error','','Invalid Rack','',500)
-
-                            max_capacity = rack[0]
-
-                            # 🔹 Current allocation count
-                            cursor.execute("""
-                                SELECT COUNT(*) 
-                                FROM mes_rack_allocation 
-                                WHERE rack_id = %s
-                            """, [rack_id])
-
-                            current_count = cursor.fetchone()[0]
-
-                            if current_count + len(roll_ids) > max_capacity:
-                                return api_response(
-                                    'false','','error','',
-                                    f'Rack {rack_id} capacity exceeded','',500
-                                )
-
-                        # 🔹 Save allocations
-                        for roll_id in roll_ids:
-
-                            # prevent duplicate
-                            if MesRackAllocation.objects.filter(roll_id=roll_id).exists():
-                                continue
-
-                            MesRackAllocation.objects.create(
-                                rack_id=rack_id,
-                                roll_id=roll_id
-                            )
-
-                return api_response(
-                    'false','', 'success','',
-                    'Allocation Saved Successfully','',200
-                )
-
-            except Exception as e:
-                return api_response(
-                    'false','', 'error','',
-                    str(e),'',500
-                )
-
-        else:
-            return api_response(
-                'false','', 'error','',
-                'Invalid Data','',500
-            )
-
