@@ -2,6 +2,7 @@ from django.db import models
 
 from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
 from apps.client_user.models.fabric.mes_cutting_ply_det import MesCuttingPlyDetModel
+from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMarkerSizes
 from apps.client_user.models.Common.size import SizeMas
 
 
@@ -10,6 +11,8 @@ class MesCuttingPlySizesModel(models.Model):
     ply_mas = models.ForeignKey(MesCuttingPlyMasModel, on_delete=models.CASCADE,db_column='ply_mas_id',related_name='size_list')
 
     ply_det = models.ForeignKey(MesCuttingPlyDetModel, on_delete=models.CASCADE,db_column='ply_det_id')
+
+    marker_size_det = models.ForeignKey(MesCuttingMarkerSizes, on_delete=models.CASCADE,db_column='marker_size_id')
     
     size = models.ForeignKey(SizeMas, on_delete=models.PROTECT,db_column='size_id')
 

@@ -3,6 +3,11 @@ from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMark
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
 from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
 from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel
+from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
+
+from django.db.models import Value
+from django.db.models.functions import Coalesce
+from django.db.models import IntegerField, FloatField, CharField
 
 from django.db import connection
 
@@ -111,61 +116,67 @@ def get_ply_details(style_id,po_ids,po_ids2, color_id) :
 
     return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id=color_id).values('size_id','size__name')
 
-    MarkerQ =  """select * from (select id as marker_mas_id, fabric_id from mes_cutting_marker_mas where style_id = %s and color_id = %s and fabric_id = %s)x left join (select id as marker_id, marker_mas_id, marker_name, total, cons, ley_length, total_plies, total_fab_required from mes_cutting_marker_det)y on x.marker_mas_id = y.marker_mas_id"""
+    plyMasData = MesCuttingPlyMasModel.objects.filter(plan_id=1,fabric_id=1,fabric_color_id=1,gmt_color_id=1).annotate(total_plies_val=Coalesce('total_plies', Value(0)),fab_req_qty_val=Coalesce('fab_req_qty', Value(0))).values('id_val','total_plies_val','fab_req_qty_val')
+
+    print(plyMasData)
+
+    # MarkerQ =  """select mk.*, ifnull(total_plies,0) as total_plies, ifnull(total_fab_required,0) as total_fab_required from (select id as marker_id, marker_name, total, cons, ley_length from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s and fabric_id = %s))mk left join (select ley_length, total_plies, total_fab_required, marker_id from mes_cutting_ply_det where ply_mas_id = 1)pl on mk.marker_id = pl.marker_id;"""
 
 
-    with connection.cursor() as cursor:
-        cursor.execute(MarkerQ, [style_id, color_id, 1])
+    # with connection.cursor() as cursor:
+    #     cursor.execute(MarkerQ, [style_id, color_id, 1])
 
-        columns = [col[0] for col in cursor.description]
-        return_data['marker_list'] = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    #     columns = [col[0] for col in cursor.description]
+    #     return_data['marker_list'] = [dict(zip(columns, row)) for row in cursor.fetchall()]
 
 
-        for marker in return_data['marker_list']:
+    #     for marker in return_data['marker_list']:
 
-            marker['total_plies'] = 0
-            marker['cut_plan_qty'] = 0
+    #         marker['total_plies'] = 0
+    #         marker['cut_plan_qty'] = 0
 
-            marker['id'] = marker['marker_id']
+    #         marker['id'] = marker['marker_id']
             
-            return_data['id'] = marker['marker_mas_id']
-            return_data['fabric_id'] = marker['fabric_id']
+    #         return_data['id'] = marker['marker_mas_id']
+    #         return_data['fabric_id'] = marker['fabric_id']
 
-            MinQtyMarker =  """select z.id, z.marker_qty , min(z.marker_qty) as marker_qty, sz.qty,  round(sz.qty / min(z.marker_qty),0) as no_of_plies from (select id, marker_id, size_id, qty as marker_qty from mes_cutting_marker_sizes where qty > 0 and marker_id = %s)z left join (select size_id, qty from cbr_po_sizewise where po_id in(%s) and color_id = %s)sz on z.size_id = sz.size_id;"""
+    #         MinQtyMarker =  """select z.id, z.marker_qty , min(z.marker_qty) as marker_qty, sz.qty,  round(sz.qty / min(z.marker_qty),0) as no_of_plies from (select id, marker_id, size_id, qty as marker_qty from mes_cutting_marker_sizes where qty > 0 and marker_id = %s)z left join (select size_id, qty from cbr_po_sizewise where po_id in(%s) and color_id = %s)sz on z.size_id = sz.size_id;"""
 
-            with connection.cursor() as cursor:
-                cursor.execute(MinQtyMarker, [marker['marker_id'],po_ids2,color_id])
+    #         with connection.cursor() as cursor:
+    #             cursor.execute(MinQtyMarker, [marker['marker_id'],po_ids2,color_id])
             
-                columns = [col[0] for col in cursor.description]
-                min_marker = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    #             columns = [col[0] for col in cursor.description]
+    #             min_marker = [dict(zip(columns, row)) for row in cursor.fetchall()]
 
-                marker['no_of_plies'] = min_marker[0]['no_of_plies']
-                marker['total_plies'] += marker['no_of_plies']
+    #             marker['no_of_plies'] = min_marker[0]['no_of_plies']
+    #             marker['total_plies'] += marker['no_of_plies']
             
-            sizeQ =  """select * from (select id, marker_id, size_id, qty as marker_qty from mes_cutting_marker_sizes where marker_id = %s)z left join (select size_id, qty from cbr_po_sizewise where po_id in(%s) and color_id = %s)sz on z.size_id = sz.size_id;"""
+    #         # sizeQ =  """select * from (select id, marker_id, size_id, qty as marker_qty from mes_cutting_marker_sizes where marker_id = %s)z left join (select size_id, qty from cbr_po_sizewise where po_id in(%s) and color_id = %s)sz on z.size_id = sz.size_id;"""
 
-            with connection.cursor() as cursor:
-                cursor.execute(sizeQ, [marker['marker_id'],po_ids2,color_id])
+    #         sizeQ =  """select * from (select id as marker_size_id, size_id, qty from mes_cutting_marker_sizes where marker_id = 1 and marker_mas_id = 1)mk left join (select marker_size_id, marker_qty, cut_plan_qty from mes_cutting_ply_sizes where ply_mas_id = 1 and ply_det_id = 1)pl on mk.marker_size_id = pl.marker_size_id;"""
+
+    #         with connection.cursor() as cursor:
+    #             cursor.execute(sizeQ, [marker['marker_id'],po_ids2,color_id])
             
-                columns = [col[0] for col in cursor.description]
-                marker['size_list'] = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    #             columns = [col[0] for col in cursor.description]
+    #             marker['size_list'] = [dict(zip(columns, row)) for row in cursor.fetchall()]
 
-                for size in marker['size_list'] :
+    #             for size in marker['size_list'] :
                     
 
-                    size['cut_plan_qty'] = int(size['marker_qty']) * int(marker['no_of_plies'])
-                    marker['cut_plan_qty'] += size['cut_plan_qty']
-                    marker['size_id' + str(size['size_id'])] =  size['cut_plan_qty']          
+    #                 size['cut_plan_qty'] = int(size['marker_qty']) * int(marker['no_of_plies'])
+    #                 marker['cut_plan_qty'] += size['cut_plan_qty']
+    #                 marker['size_id' + str(size['size_id'])] =  size['cut_plan_qty']          
 
-            marker['total_fab_required'] = marker['cons'] * marker['total_plies']
-            marker['pre_total_fab_required'] = marker['total_fab_required']
+    #         marker['total_fab_required'] = marker['cons'] * marker['total_plies']
+    #         marker['pre_total_fab_required'] = marker['total_fab_required']
 
-            return_data['total_plies'] += marker['no_of_plies']
+    #         return_data['total_plies'] += marker['no_of_plies']
 
-        for mk in return_data['marker_list']:
-            mk['pli_perc'] = round(int(mk['total_plies']) / int(return_data['total_plies']) * 100,2)
+    #     for mk in return_data['marker_list']:
+    #         mk['pli_perc'] = round(int(mk['total_plies']) / int(return_data['total_plies']) * 100,2)
                 
-    return return_data
+    # return return_data
 
 
 def add_fab_req(style_id,plan_id,gmt_color_id,fabric_id,fabric_color_id, req_qty) :     

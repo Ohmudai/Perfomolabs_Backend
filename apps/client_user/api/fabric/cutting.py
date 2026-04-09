@@ -299,7 +299,7 @@ class getOrderDetailsAndFirstPly(APIView):
             color['fabric_id'] = marker_data['fabric_id']
             color['style_id'] = style_id
 
-            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
+            # color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
         return api_response('false', '', 'success','', return_data ,'',200)
     
