@@ -29,7 +29,15 @@ class UserConsumer(AsyncWebsocketConsumer):
                 print("here2")
                 if admin_user:
                     is_authenticated = True
-                    self.user_id = admin_user.id
+                    # Handle admin user id safely
+                    if hasattr(admin_user, 'id'):
+                        self.user_id = admin_user.id
+                    elif hasattr(admin_user, 'user_id'):
+                        self.user_id = admin_user.user_id
+                    elif hasattr(admin_user, 'admin_user_id'):
+                        self.user_id = admin_user.admin_user_id
+                    else:
+                        raise Exception("AdminUser has no valid ID field")
                     self.user_type = 'admin'
                     logger.info(f"Admin user authenticated: {self.user_id}")
             
@@ -42,7 +50,7 @@ class UserConsumer(AsyncWebsocketConsumer):
             self.session_id = str(uuid.uuid4())[:8]
             logger.info(f"User {self.user_id} - Session {self.session_id}")
             
-            if self.user_type == 'regular':
+            if self.user_type in ['regular', 'admin']:
                 await self._force_logout_existing_connections()
                 await self._remove_all_connections()
             
@@ -70,7 +78,7 @@ class UserConsumer(AsyncWebsocketConsumer):
     async def disconnect(self, close_code):
         """Handle disconnection"""
         try:
-            if hasattr(self, 'channel_name'):
+            if hasattr(self, 'channel_name') and hasattr(self, 'user_id'):
                 await self._remove_connection()
             
             if hasattr(self, 'group_name'):
@@ -216,24 +224,55 @@ class UserConsumer(AsyncWebsocketConsumer):
         from core.models.auth.refresh_token import AuthRefreshToken 
 
         try:
-            print("here3")
             query_string = self.scope.get('query_string', b'').decode()
-            
+
+            # 🔥 DEBUG LOG 1
+            logger.warning(f"RAW QUERY STRING: {query_string}")
+
+            token = None
+
+            # Extract token
             if 'admin_token=' in query_string:
                 token = query_string.split('admin_token=')[1].split('&')[0]
-                admin_user = AuthRefreshToken.objects.get(token=token, is_active=True)
-                return admin_user
-            
-            headers = dict(self.scope.get('headers', []))
-            auth_header = headers.get(b'authorization', b'').decode()
-            if auth_header.startswith('Admin '):
-                token = auth_header.replace('Admin ', '')
-                admin_user = AuthRefreshToken.objects.get(token=token, is_active=True)
-                return admin_user
-            return None
-            
-        except AdminUser.DoesNotExist:
-            return None
+
+            # 🔥 DEBUG LOG 2
+            logger.warning(f"EXTRACTED TOKEN: {token}")
+
+            if not token:
+                return None
+
+            # TRY 1: DIRECT MATCH
+            refresh_token = AuthRefreshToken.objects.filter(
+                token_hash=token,
+                is_revoked=False,
+                user_type='admin'
+            ).first()
+
+            # TRY 2: HASH MATCH
+            if not refresh_token:
+                hashed_token = hashlib.sha256(token.encode()).hexdigest()
+
+                # 🔥 DEBUG LOG 3
+                logger.warning(f"HASHED TOKEN: {hashed_token}")
+
+                refresh_token = AuthRefreshToken.objects.filter(
+                    token_hash=hashed_token,
+                    is_revoked=False,
+                    user_type='admin'
+                ).first()
+
+            if not refresh_token:
+                logger.warning("Admin token not found or invalid")
+                return None
+
+            admin_user = AdminUser.objects.filter(admin_user_id=refresh_token.user_id).first()
+
+            if not admin_user:
+                logger.warning("Admin user not found")
+                return None
+
+            return admin_user
+
         except Exception as e:
             logger.error(f"Error checking admin user: {e}")
             return None
