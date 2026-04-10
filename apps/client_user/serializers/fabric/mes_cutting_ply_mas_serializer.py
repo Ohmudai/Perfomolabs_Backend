@@ -8,6 +8,7 @@ from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
 
 from apps.client_user.serializers.fabric.mes_cutting_ply_det_serializer import MesCuttingPlyDetSerializer
+from apps.client_user.services.marker_service import add_fab_req
 
 
 
@@ -37,7 +38,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingPlyMasModel
-        fields = ['id', 'avg_cons', 'total_plies', 'fab_req_qty', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fabric_id', 'fab_color_id', 'gmt_color_id', 'plan_id', 'marker_list']
+        fields = ['id', 'avg_cons', 'total_plies', 'fab_req_qty', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fabric_id', 'fab_color_id', 'gmt_color_id', 'plan_id','style_id', 'marker_list']
 
 
 
@@ -49,15 +50,13 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
         for marker in marker_list :
 
-            print(marker)
-
             size_list = marker.pop('size_list',[])
 
             ply_det = MesCuttingPlyDetModel.objects.create(ply_mas=ply_mas, **marker)
 
-            # req_qty = float(marker.get('total_fab_required', 0)) - float(marker.get('pre_total_fab_required') or 0)
+            req_qty = float(marker.get('total_fab_required', 0))
 
-            # add_fab_req(instance.style_id,1,instance.color_id,1,1,req_qty)
+            add_fab_req(ply_mas.style_id,1,ply_mas.gmt_color_id,1,1,req_qty)
             
             for size in size_list:
                 
@@ -68,59 +67,56 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
 
 
-    # def update(self, instance, validated_data):
+    def update(self, instance, validated_data):
 
-        # marker_list = validated_data.pop('marker_list', [])
-
+        marker_list = validated_data.pop('marker_list', [])   
         
-        # for marker in marker_list:
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()     
+        
+        for marker in marker_list:
 
-        #     marker_id = marker.get('id')
+            ply_det_id = marker.get('id')
 
-        #     size_list = marker.pop('size_list', [])
-        #     marker.pop('id', None)
+            size_list = marker.pop('size_list', [])
             
+            if ply_det_id:
 
-        #     if marker_id:
-        #         marker_data = MesCuttingPlyDetModel.objects.filter(
-        #             id=marker_id,
-        #             marker_mas=instance
-        #         ).first()
-
-        #         if marker_data:
-
-        #             for key in marker.items():
-
-        #                 if key in marker:
-
-        #                     setattr(marker_data, key, marker[key])  
-
-        #                     marker_data.save()
+                ply_data = MesCuttingPlyDetModel.objects.filter(id=ply_det_id,ply_mas=instance).first()
                 
-        #         req_qty = float(marker.get('total_fab_required', 0)) - float(marker.get('pre_total_fab_required') or 0)
+                print(ply_data)
+                
+                if ply_data:
 
-        #         add_fab_req(instance.style_id,1,instance.color_id,1,1,req_qty)
-            
-        #     for size in size_list:
-
-        #             size_id = size.get('size_id')
-        #             size.pop('id', None)
-
-        #             if size_id:
-        #                 size_det = MesCuttingPlySizesModel.objects.filter(
-        #                     size_id=size_id,
-        #                     marker_det=marker_data,
-        #                     marker_mas=instance
-        #                 ).first()
-
-        #                 if size_det:
+                    for key, value in marker.items():
                             
-        #                     for key in size.items():
-        #                         if key in size:
-        #                             setattr(size_det, key, size[key]) 
-        #                             size_det.save()
+                        setattr(ply_data, key, value)
 
-                          
-                   
+                        ply_data.save()
+                
+                req_qty = float(marker.get('total_fab_required', 0)) - float(marker.get('pre_total_fab_required') or 0)
 
-        # return instance
+                add_fab_req(instance.style_id,1,instance.gmt_color_id,1,1,req_qty)
+            
+            for size in size_list:
+
+                    size_id = size.get('size_id')
+                    size.pop('id', None)
+
+                    if size_id:
+                        size_det = MesCuttingPlySizesModel.objects.filter(
+                            size_id=size_id,
+                            ply_det=ply_data,
+                            ply_mas=instance
+                        ).first()
+
+                        if size_det:
+                            
+                            for key, value in size.items():
+                               
+                                setattr(size_det, key, value)
+
+                                size_det.save()
+
+        return instance

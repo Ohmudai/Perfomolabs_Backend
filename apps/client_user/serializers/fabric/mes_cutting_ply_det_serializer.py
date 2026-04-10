@@ -6,11 +6,11 @@ from apps.client_user.serializers.fabric.mes_cutting_ply_sizes_serializer import
 
 
 class MesCuttingPlyDetSerializer(serializers.ModelSerializer):    
-    
+        
     size_list = MesCuttingPlySizeSerializer(many=True, required=False)    
     id = serializers.IntegerField(required=False)   
-    # pre_total_fab_required = serializers.FloatField(required=False, write_only=True)
+    pre_total_fab_required = serializers.FloatField(required=False, write_only=True)
 
     class Meta:
         model = MesCuttingPlyDetModel
-        fields = ['id', 'ley_length', 'total_plies', 'total_fab_required', 'created_by', 'created_at', 'updated_by', 'updated_at', 'marker_id', 'ply_mas_id', 'size_list'] 
+        fields = ['id', 'ley_length', 'total_plies', 'total_fab_required', 'created_by', 'created_at', 'updated_by', 'updated_at', 'marker_id', 'ply_mas_id', 'size_list','pre_total_fab_required'] 
