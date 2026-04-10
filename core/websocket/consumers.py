@@ -11,38 +11,50 @@ logger = logging.getLogger(__name__)
 class UserConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         from core.models.websocket_connection import WebSocketConnection
-
+        from core.models.admin.admin_users import AdminUser 
         try:
             logger.info(f"New WebSocket connection attempt")
             
             user = self.scope['user']
+            is_authenticated = False
+
+            if user and user.is_authenticated:
+                is_authenticated = True
+                self.user_id = user.user_id
+                self.user_type = 'regular'
+                logger.info(f"Regular user authenticated: {self.user_id}")
+            else:
+                print("here1")
+                admin_user = await self._check_admin_user()
+                print("here2")
+                if admin_user:
+                    is_authenticated = True
+                    self.user_id = admin_user.id
+                    self.user_type = 'admin'
+                    logger.info(f"Admin user authenticated: {self.user_id}")
             
-            if not user or not user.is_authenticated:
+            if not is_authenticated:
                 logger.warning("Connection rejected: Not authenticated")
                 await self.close()
                 return
-
-            self.user_id = user.user_id
+            
             self.group_name = f"user_{self.user_id}"
-            
             self.session_id = str(uuid.uuid4())[:8]
-            
             logger.info(f"User {self.user_id} - Session {self.session_id}")
             
-            await self._force_logout_existing_connections()
-            
-            await self._remove_all_connections()
+            if self.user_type == 'regular':
+                await self._force_logout_existing_connections()
+                await self._remove_all_connections()
             
             await self._store_connection()
-            
             await self.channel_layer.group_add(self.group_name, self.channel_name)
-            
             await self.accept()
             
             # Send confirmation
             await self.send(text_data=json.dumps({
                 "type": "CONNECTED",
                 "user_id": self.user_id,
+                "user_type": self.user_type,
                 "session_id": self.session_id,
                 "message": "Connected successfully. All other sessions have been logged out."
             }))
@@ -197,3 +209,31 @@ class UserConsumer(AsyncWebsocketConsumer):
         headers = dict(self.scope.get('headers', []))
         ua = headers.get(b'user-agent', b'')
         return ua.decode()[:200] if ua else ''
+    
+    @database_sync_to_async
+    def _check_admin_user(self):
+        from core.models.admin.admin_users import AdminUser 
+        from core.models.auth.refresh_token import AuthRefreshToken 
+
+        try:
+            print("here3")
+            query_string = self.scope.get('query_string', b'').decode()
+            
+            if 'admin_token=' in query_string:
+                token = query_string.split('admin_token=')[1].split('&')[0]
+                admin_user = AuthRefreshToken.objects.get(token=token, is_active=True)
+                return admin_user
+            
+            headers = dict(self.scope.get('headers', []))
+            auth_header = headers.get(b'authorization', b'').decode()
+            if auth_header.startswith('Admin '):
+                token = auth_header.replace('Admin ', '')
+                admin_user = AuthRefreshToken.objects.get(token=token, is_active=True)
+                return admin_user
+            return None
+            
+        except AdminUser.DoesNotExist:
+            return None
+        except Exception as e:
+            logger.error(f"Error checking admin user: {e}")
+            return None

@@ -68,7 +68,7 @@ class Command(BaseCommand):
                 "role_id": normal_admin_role.role_id,
                 "is_active": True,
                 "is_super_admin": False,
-                "tenant_id": 1,
+                # "tenant_id": 1,
                 "created_at": timezone.now()
             }
         )
