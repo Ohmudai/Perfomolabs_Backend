@@ -6,6 +6,8 @@ from core.models.admin.admin_users import AdminUser
 from core.models import User, Company
 from django.utils import timezone
 from django.contrib.auth.hashers import make_password
+from django.db.models import Q
+
 
 class ClientUserAPI(APIView):
     authentication_classes = []
@@ -17,20 +19,26 @@ class ClientUserAPI(APIView):
             return None, Response({"error": "No token"}, status=401)
 
         token = auth_header.split(" ")[1]
-        decoded = AccessToken(token)
-        user_id = decoded.get("user_id")
+
+        try:
+            decoded = AccessToken(token)
+        except Exception:
+            return None, Response({"error": "Invalid token"}, status=401)
+
+        # ✅ FIX: support multiple possible keys
+        user_id = decoded.get("user_id") or decoded.get("id") or decoded.get("admin_user_id")
 
         if not user_id:
             return None, Response({"error": "Invalid token"}, status=401)
 
-        admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+        admin_user = AdminUser.objects.filter(admin_user_id=user_id).first() or AdminUser.objects.filter(id=user_id).first()
         if not admin_user:
             return None, Response({"error": "User not found"}, status=401)
         if not admin_user.is_super_admin:
             return None, Response({"error": "Forbidden"}, status=403)
 
         return admin_user, None
-
+    
     def get(self, request, user_id=None):
         try:
             _, error_response = self.get_admin_user(request)
@@ -65,10 +73,32 @@ class ClientUserAPI(APIView):
                     tenant_id=OuterRef('tenant_id')
                 ).values('name')[:1]
 
+               
+                email_filter = request.GET.get('email', '').strip()
+                name_filter = request.GET.get('name', '').strip()
+
+                
+                users_queryset = User.objects.filter(deleted_at__isnull=True).annotate(
+                    company_name=Subquery(company_subquery)
+                )
+
+                
+                if email_filter:
+                    users_queryset = users_queryset.filter(email__icontains=email_filter)
+
+                
+                if name_filter:
+                    users_queryset = users_queryset.filter(
+                        Q(first_name__icontains=name_filter) |
+                        Q(last_name__icontains=name_filter)
+                    )
+
+              
+                users_queryset = users_queryset.order_by('first_name', 'last_name')
+
+                
                 users = list(
-                    User.objects.filter(deleted_at__isnull=True)
-                    .annotate(company_name=Subquery(company_subquery))
-                    .values(
+                    users_queryset.values(
                         "user_id",
                         "username",
                         "tenant_id",

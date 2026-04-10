@@ -226,7 +226,7 @@ class UserConsumer(AsyncWebsocketConsumer):
         try:
             query_string = self.scope.get('query_string', b'').decode()
 
-            # 🔥 DEBUG LOG 1
+            
             logger.warning(f"RAW QUERY STRING: {query_string}")
 
             token = None
@@ -235,24 +235,24 @@ class UserConsumer(AsyncWebsocketConsumer):
             if 'admin_token=' in query_string:
                 token = query_string.split('admin_token=')[1].split('&')[0]
 
-            # 🔥 DEBUG LOG 2
+            
             logger.warning(f"EXTRACTED TOKEN: {token}")
 
             if not token:
                 return None
 
-            # TRY 1: DIRECT MATCH
+           
             refresh_token = AuthRefreshToken.objects.filter(
                 token_hash=token,
                 is_revoked=False,
                 user_type='admin'
             ).first()
 
-            # TRY 2: HASH MATCH
+            
             if not refresh_token:
                 hashed_token = hashlib.sha256(token.encode()).hexdigest()
 
-                # 🔥 DEBUG LOG 3
+                #  DEBUG LOG 3
                 logger.warning(f"HASHED TOKEN: {hashed_token}")
 
                 refresh_token = AuthRefreshToken.objects.filter(
