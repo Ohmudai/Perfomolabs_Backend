@@ -16,12 +16,15 @@ from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel
+from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
-from apps.client_user.serializers.fabric.mes_ply_update_serializer import MesPlyUpdateSerializer
+from apps.client_user.serializers.fabric.mes_cutting_ply_mas_serializer import MesCuttingPlyMasSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
+
+
 
 from rest_framework.pagination import PageNumberPagination
 
@@ -322,17 +325,29 @@ class UpdatePliesForMarker(APIView) :
             if ndata.get('id') :                
                 
                 marker_mas_id = ndata['id']
-                instance = MesCuttingMarkerMas.objects.get(id=marker_mas_id)
-                serializer = MesPlyUpdateSerializer(instance, data=ndata)
+                instance = MesCuttingPlyMasModel.objects.get(id=marker_mas_id)
+                serializer = MesCuttingPlyMasSerializer(instance, data=ndata)
 
                 if serializer.is_valid():
                     serializer.save()        
-                    return api_response('true', '', 'success','Marker updated', '' ,'',200)
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
                             
                 else :                
                     return api_response('false','', 'error','', serializer.errors,'',500)  
+            else :              
+                   
+                serializer = MesCuttingPlyMasSerializer(data=ndata)
+
+                if serializer.is_valid():
+
+                    serializer.save()    
+
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
+                else :
+                                        
+                    return api_response('true', '', 'success',serializer.errors, '' ,'',500)
         else :            
-            return api_response('false','', 'error','','Invalid Data','',500)
+            return api_response('false','', 'error','',ndata,'',500)
         
 
 class UpdatePriorityPlan(APIView) :

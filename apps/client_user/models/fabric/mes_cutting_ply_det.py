@@ -8,7 +8,7 @@ class MesCuttingPlyDetModel(models.Model):
     
     ply_mas = models.ForeignKey(MesCuttingPlyMasModel, on_delete=models.CASCADE,db_column='ply_mas_id', related_name='marker_list')
 
-    marker = models.ForeignKey(MesCuttingMarkerDet, on_delete=models.PROTECT,db_column='marker_id')
+    marker_id = models.ForeignKey(MesCuttingMarkerDet, on_delete=models.PROTECT,db_column='marker_id')
 
     id = models.AutoField(primary_key=True)
 
@@ -28,4 +28,4 @@ class MesCuttingPlyDetModel(models.Model):
         ]
 
     def __str__(self):
-        return self.id
+        return str(self.id)

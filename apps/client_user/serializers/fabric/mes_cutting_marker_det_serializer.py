@@ -9,8 +9,7 @@ class MesCuttingMarkerDetSerializer(serializers.ModelSerializer):
     
     size_list = MesCuttingMarkerSizesSerializer(many=True, required=False)    
     id = serializers.IntegerField(required=False)    
-    pre_total_fab_required = serializers.FloatField(required=False)
 
     class Meta:
         model = MesCuttingMarkerDet
-        fields = ['id', 'marker_name', 'total', 'cons', 'ley_length', 'marker_mas_id', 'pre_total_fab_required','size_list'] 
+        fields = ['id', 'marker_name', 'total', 'cons', 'ley_length', 'marker_mas_id','size_list'] 

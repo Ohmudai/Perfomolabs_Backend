@@ -162,11 +162,8 @@ def get_ply_details(style_id,po_ids, color_id) :
                 marker['no_of_plies'] = min_marker[0]['no_of_plies']
                 marker['total_plies'] += marker['no_of_plies']
 
-# mk.marker_size_id as mk_marker_size_id,mk.size_id,mk.marker_qty,pl.marker_size_id as pl_marker_size_id,
-#             pl.marker_qty as pl_marker_qty,pl.cut_plan_qty,
-            
                  
-            sizeQ =  """select mk.marker_size_id,mk.size_id, mk.marker_qty, cut_plan_qty from (select id as marker_size_id, size_id,  qty as marker_qty from mes_cutting_marker_sizes where marker_id = %s)mk left join (select marker_size_id, marker_qty, cut_plan_qty from mes_cutting_ply_sizes where ply_mas_id = %s and ply_det_id = %s)pl on mk.marker_size_id = pl.marker_size_id left join (select size_id, sum(qty) as qty from cbr_po_sizewise where po_id IN %s and color_id = %s group by size_id)sz on mk.size_id = sz.size_id;"""
+            sizeQ =  """select mk.size_id, mk.marker_qty, cut_plan_qty from (select size_id,  qty as marker_qty from mes_cutting_marker_sizes where marker_id = %s)mk left join (select size_id,  cut_plan_qty from mes_cutting_ply_sizes where ply_mas_id = %s and ply_det_id = %s)pl on mk.size_id = pl.size_id left join (select size_id, sum(qty) as qty from cbr_po_sizewise where po_id IN %s and color_id = %s group by size_id)sz on mk.size_id = sz.size_id;"""
            
 
             with connection.cursor() as cursor:
@@ -180,7 +177,7 @@ def get_ply_details(style_id,po_ids, color_id) :
 
                     size['cut_plan_qty'] = int(size['marker_qty']) * int(marker['no_of_plies'])
                     marker['cut_plan_qty'] += size['cut_plan_qty']
-                    marker['size_id' + str(size['size_id'])] =  size['cut_plan_qty']          
+                    marker['size_id' + str(size['size_id'])] =  size['cut_plan_qty']                  
 
             marker['total_fab_required'] = marker['cons'] * marker['total_plies']
             marker['pre_total_fab_required'] = marker['total_fab_required']
