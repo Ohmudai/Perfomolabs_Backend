@@ -42,6 +42,8 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
+from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSave, FabIssueList, FabIssueUpdate,SaveLayEntry
+
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
 
@@ -325,6 +327,28 @@ urlpatterns = [
 
     # cutting management
     # cutting management
+
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    path("api/fab_issue/get-request-details/<int:req_id>/", get_request_details.as_view),
+    path('api/fab_issue/save', FabIssueSave.as_view()),
+    path('api/fab_issue/list', FabIssueList.as_view()),
+    path('api/fab_issue/update', FabIssueUpdate.as_view()),
+    # path("api/fab_issue/getReqNoSB", getReqNoSB),
+
+    ##Fabirc Issue
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    ## Lay Entry
+    ## Lay Entry
+
+    path('api/lay_entry/save/', SaveLayEntry.as_view()),
+
+    ## Lay Entry
+    ## Lay Entry
+    ## Lay Entry
 
 
     # ================= MASTER SECTION APIs =================
