@@ -15,7 +15,7 @@ class CompanyAPI(APIView):
             return None, Response({"error": "No token"}, status=401)
         token = auth_header.split(" ")[1]
         decoded = AccessToken(token)
-        user_id = decoded.get("user_id")
+        user_id = decoded.get("user_id") or decoded.get("admin_user_id")
         admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
         if not admin_user or not admin_user.is_super_admin:
             return None, Response({"error": "Forbidden"}, status=403)
@@ -38,9 +38,10 @@ class CompanyAPI(APIView):
         if error:
             return error
         name = request.data.get("name")
+        tenant_id = request.data.get("tenant_id")
         if not name:
             return Response({"error": "Name is required"}, status=400)
-        company = Company.objects.create(name=name)
+        company = Company.objects.create(name=name, tenant_id=tenant_id )
         return Response({"status": "success", "data": {"id": company.id, "name": company.name}}, status=201)
 
     def put(self, request, company_id):

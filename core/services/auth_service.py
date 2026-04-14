@@ -163,7 +163,7 @@ class AuthService:
             "user": {
                 "id": admin.admin_user_id,
                 "email": admin.email,
-                "role": "admin"
+                "role": "SuperAdmin" if admin.is_super_admin else "Admin"
             }
         }, None
 

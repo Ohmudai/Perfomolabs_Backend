@@ -26,7 +26,7 @@ class ClientUserAPI(APIView):
             return None, Response({"error": "Invalid token"}, status=401)
 
         # ✅ FIX: support multiple possible keys
-        user_id = decoded.get("user_id") or decoded.get("id") or decoded.get("admin_user_id")
+        user_id = decoded.get("user_id") or decoded.get("admin_user_id") or decoded.get("id") or decoded.get("admin_user_id")
 
         if not user_id:
             return None, Response({"error": "Invalid token"}, status=401)
