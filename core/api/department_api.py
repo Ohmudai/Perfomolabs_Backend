@@ -2,8 +2,11 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 from django.utils import timezone
+
 from core.models import Department
 from core.models.admin.admin_users import AdminUser
+from core.serializers.department_serializer import DepartmentSerializer
+
 
 class DepartmentAPI(APIView):
     authentication_classes = []
@@ -13,54 +16,134 @@ class DepartmentAPI(APIView):
         auth_header = request.headers.get("Authorization")
         if not auth_header:
             return None, Response({"error": "No token"}, status=401)
+
         token = auth_header.split(" ")[1]
         decoded = AccessToken(token)
+
         user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+
         admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+
         if not admin_user or not admin_user.is_super_admin:
             return None, Response({"error": "Forbidden"}, status=403)
-        return admin_user, None
 
+        return admin_user, None
+    
     def get(self, request, department_id=None):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
+        company_id = request.GET.get("company_id")
+
+        if not company_id:
+            return Response(
+                {"error": "company_id is required"},
+                status=400
+            )
+
+        from core.models import Company
+
+        company = Company.objects.filter(
+            id=company_id,
+            deleted_at__isnull=True
+        ).first()
+
+        if not company:
+            return Response(
+                {"error": "Company not found"},
+                status=404
+            )
+
+        tenant_id = company.tenant_id
+
+        queryset = Department.objects.filter(
+            tenant_id=tenant_id,
+            company_id=company_id,
+            deleted_at__isnull=True
+        )
+
         if department_id:
-            department = Department.objects.filter(id=department_id, deleted_at__isnull=True).first()
+            department = queryset.filter(id=department_id).first()
+
             if not department:
-                return Response({"error": "Department not found"}, status=404)
-            return Response({"status": "success", "data": {"id": department.id, "name": department.name}})
-        departments = list(Department.objects.filter(deleted_at__isnull=True).values("id", "name"))
-        return Response({"status": "success", "data": departments})
+                return Response(
+                    {"error": "Department not found"},
+                    status=404
+                )
+
+            serializer = DepartmentSerializer(department)
+            return Response({
+                "status": "success",
+                "data": serializer.data
+            })
+
+        serializer = DepartmentSerializer(queryset, many=True)
+
+        return Response({
+            "status": "success",
+            "data": serializer.data
+        })
 
     def post(self, request):
         _, error = self.get_admin_user(request)
         if error:
             return error
-        name = request.data.get("name")
-        if not name:
-            return Response({"error": "Name is required"}, status=400)
-        department = Department.objects.create(name=name)
-        return Response({"status": "success", "data": {"id": department.id, "name": department.name}}, status=201)
+
+        serializer = DepartmentSerializer(data=request.data)
+        if serializer.is_valid():
+            department = Department.objects.create(
+                name=serializer.validated_data["name"],
+                tenant=serializer.validated_data["tenant"],
+                company=serializer.validated_data["company"],
+                code=serializer.validated_data["code"]
+            )
+
+            return Response(
+                {
+                    "status": "success",
+                    "data": DepartmentSerializer(department).data
+                },
+                status=201
+            )
+
+        return Response(serializer.errors, status=400)
 
     def put(self, request, department_id):
         _, error = self.get_admin_user(request)
         if error:
             return error
-        department = Department.objects.filter(id=department_id, deleted_at__isnull=True).first()
+
+        department = Department.objects.filter(
+            id=department_id,
+            deleted_at__isnull=True
+        ).first()
+
         if not department:
             return Response({"error": "Department not found"}, status=404)
+
         department.name = request.data.get("name", department.name)
         department.save()
+
         return Response({"status": "success", "message": "Department updated"})
 
     def delete(self, request, department_id):
         _, error = self.get_admin_user(request)
         if error:
             return error
-        department = Department.objects.filter(id=department_id, deleted_at__isnull=True).first()
+
+        department = Department.objects.filter(
+            id=department_id,
+            deleted_at__isnull=True
+        ).first()
+
         if not department:
             return Response({"error": "Department not found"}, status=404)
+
         department.deleted_at = timezone.now()
         department.save()
-        return Response({"status": "success", "message": "Department deleted"})
+
+        return Response({
+            "status": "success",
+            "message": "Department deleted (soft delete)"
+        })

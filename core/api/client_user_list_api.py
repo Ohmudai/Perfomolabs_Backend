@@ -116,6 +116,91 @@ class ClientUserAPI(APIView):
         except Exception as e:
             print("ERROR:", str(e))
             return Response({"status": "error", "message": str(e)}, status=500)
+    
+    def get_normal_users(self, request):
+        try:
+            _, error_response = self.get_admin_user(request)
+            if error_response:
+                return error_response
+
+            company_subquery = Company.objects.filter(
+                tenant_id=OuterRef('tenant_id')
+            ).values('name')[:1]
+    
+            email_filter = request.GET.get('email', '').strip()
+            name_filter = request.GET.get('name', '').strip()
+            users_queryset = User.objects.filter(deleted_at__isnull=True, role_id__name__iexact="USER").annotate(company_name=Subquery(company_subquery) )
+            if email_filter:
+                users_queryset = users_queryset.filter(email__icontains=email_filter)
+
+            if name_filter:
+                users_queryset = users_queryset.filter(
+                    Q(first_name__icontains=name_filter) |
+                    Q(last_name__icontains=name_filter)
+                )
+
+            users_queryset = users_queryset.order_by('first_name', 'last_name')
+            users = list(
+                users_queryset.values(
+                    "user_id",
+                    "username",
+                    "tenant_id",
+                    "company_name",
+                    "email",
+                    "first_name",
+                    "last_name",
+                    "phone_number",
+                    "designation"
+                )
+            )
+
+            return Response({"status": "success", "data": users})
+
+        except Exception as e:
+            print("ERROR:", str(e))
+            return Response({"status": "error", "message": str(e)}, status=500)
+    def get_normal_users(self, request):
+        try:
+            _, error_response = self.get_admin_user(request)
+            if error_response:
+                return error_response
+
+            company_subquery = Company.objects.filter(
+                tenant_id=OuterRef('tenant_id')
+            ).values('name')[:1]
+    
+            email_filter = request.GET.get('email', '').strip()
+            name_filter = request.GET.get('name', '').strip()
+            users_queryset = User.objects.filter(deleted_at__isnull=True, role_id__name__iexact="USER").annotate(company_name=Subquery(company_subquery) )
+            if email_filter:
+                users_queryset = users_queryset.filter(email__icontains=email_filter)
+
+            if name_filter:
+                users_queryset = users_queryset.filter(
+                    Q(first_name__icontains=name_filter) |
+                    Q(last_name__icontains=name_filter)
+                )
+
+            users_queryset = users_queryset.order_by('first_name', 'last_name')
+            users = list(
+                users_queryset.values(
+                    "user_id",
+                    "username",
+                    "tenant_id",
+                    "company_name",
+                    "email",
+                    "first_name",
+                    "last_name",
+                    "phone_number",
+                    "designation"
+                )
+            )
+
+            return Response({"status": "success", "data": users})
+
+        except Exception as e:
+            print("ERROR:", str(e))
+            return Response({"status": "error", "message": str(e)}, status=500)
 
     def patch(self, request, user_id):
         try:

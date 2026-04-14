@@ -38,12 +38,15 @@ class CompanyAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
+        
+        queryset = Company.objects.filter(deleted_at__isnull=True)
+        tenant_id = request.GET.get("tenant_id")
+
+        if tenant_id:
+            queryset = queryset.filter(tenant_id=tenant_id)
 
         if company_id:
-            company = Company.objects.filter(
-                id=company_id,
-                deleted_at__isnull=True
-            ).first()
+            company = queryset.filter(id=company_id).first()
 
             if not company:
                 return Response({"error": "Company not found"}, status=404)
@@ -60,19 +63,40 @@ class CompanyAPI(APIView):
         admin_user, error = self.get_admin_user(request)
         if error:
             return error
-
-        name = request.data.get("name")
-        tenant_id = request.data.get("tenant_id")
+        
+        data = request.data
+        name = data.get("name")
+        tenant_id = data.get("tenant_id")
 
         if not name:
             return Response({"error": "Name is required"}, status=400)
 
         if not tenant_id:
             return Response({"error": "tenant_id is required"}, status=400)
-
+       
+        existing = Company.objects.filter(
+                name=name, 
+                tenant_id=tenant_id, 
+                deleted_at__isnull=True
+            ).first()
+        if existing:
+            return Response(
+                {"error": "Company with this name already exists for this tenant"}, 
+                status=400
+            )
+        
         company = Company.objects.create(
             name=name,
-            tenant_id=tenant_id
+            tenant_id=tenant_id,
+            company_type=data.get("company_type"),
+            code=data.get("code"),
+            tax_id=data.get("tax_id"),
+            registration_number=data.get("registration_number"),
+            address=data.get("address"),
+            phone=data.get("phone"),
+            email=data.get("email"),
+            website=data.get("website"),
+            is_primary=data.get("is_primary", False),
         )
 
         serializer = CompanySerializer(company)
@@ -91,17 +115,34 @@ class CompanyAPI(APIView):
             id=company_id,
             deleted_at__isnull=True
         ).first()
-
+        
         if not company:
             return Response({"error": "Company not found"}, status=404)
-
-        company.name = request.data.get("name", company.name)
-        company.company_type = request.data.get("company_type", company.company_type)
-        company.code = request.data.get("code", company.code)
-        company.address = request.data.get("address", company.address)
-        company.phone = request.data.get("phone", company.phone)
-        company.email = request.data.get("email", company.email)
-
+        
+        new_name = data.get("name")
+        if new_name and new_name != company.name:
+            existing = Company.objects.filter(
+                name=new_name,
+                tenant_id=company.tenant_id,
+                deleted_at__isnull=True
+            ).exclude(id=company_id).first()
+            
+            if existing:
+                return Response(
+                    {"error": "Company with this name already exists for this tenant"},
+                    status=400
+                )
+        data = request.data
+        company.name = data.get("name", company.name)
+        company.company_type = data.get("company_type", company.company_type)
+        company.code = data.get("code", company.code)
+        company.address = data.get("address", company.address)
+        company.phone = data.get("phone", company.phone)
+        company.email = data.get("email", company.email)
+        company.website = data.get("website", company.website)
+        company.registration_number = data.get("registration_number", company.registration_number)
+        company.tax_id = data.get("tax_id", company.tax_id)
+        company.is_primary = data.get("is_primary", company.is_primary) 
         company.save()
 
         serializer = CompanySerializer(company)
