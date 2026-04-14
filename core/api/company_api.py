@@ -110,7 +110,7 @@ class CompanyAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
-
+        data = request.data
         company = Company.objects.filter(
             id=company_id,
             deleted_at__isnull=True
@@ -132,7 +132,7 @@ class CompanyAPI(APIView):
                     {"error": "Company with this name already exists for this tenant"},
                     status=400
                 )
-        data = request.data
+       
         company.name = data.get("name", company.name)
         company.company_type = data.get("company_type", company.company_type)
         company.code = data.get("code", company.code)
