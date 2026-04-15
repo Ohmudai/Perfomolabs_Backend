@@ -38,7 +38,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingPlyMasModel
-        fields = ['id', 'avg_cons', 'total_plies', 'fab_req_qty', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fabric_id', 'fab_color_id', 'gmt_color_id', 'plan_id','style_id', 'marker_list']
+        fields = ['id', 'avg_cons', 'total_plies', 'fab_req_qty', 'cut_plan_qty','per_pcs_ply','created_by', 'created_at', 'updated_by', 'updated_at', 'fabric_id', 'fab_color_id', 'gmt_color_id', 'plan_id','style_id', 'marker_list']
 
 
 

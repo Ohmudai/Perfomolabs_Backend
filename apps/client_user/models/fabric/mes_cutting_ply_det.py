@@ -14,7 +14,12 @@ class MesCuttingPlyDetModel(models.Model):
 
     ley_length = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)       
     total_plies = models.IntegerField(blank=False) 
-    total_fab_required = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
+    total_fab_required = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)  
+    cut_plan_qty = models.IntegerField(blank=False)   
+    pli_perc = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)  
+    ley_length_shrink = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)  
+    ley_width_shrink = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)  
+    eff = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)  
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)    
     updated_by = models.IntegerField(null=True, blank=True)

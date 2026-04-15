@@ -13,4 +13,4 @@ class MesCuttingPlyDetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingPlyDetModel
-        fields = ['id', 'ley_length', 'total_plies', 'total_fab_required', 'created_by', 'created_at', 'updated_by', 'updated_at', 'marker_id', 'ply_mas_id', 'size_list','pre_total_fab_required'] 
+        fields = ['id', 'ley_length', 'total_plies', 'cut_plan_qty','total_fab_required', 'created_by', 'created_at', 'updated_by', 'updated_at', 'marker_id', 'ply_mas_id', 'size_list','pre_total_fab_required', 'eff', 'ley_length_shrink', 'ley_width_shrink', 'pli_perc'] 

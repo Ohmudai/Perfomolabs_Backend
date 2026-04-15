@@ -48,7 +48,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -322,6 +322,19 @@ urlpatterns = [
 
     path("api/cutting/get_fab_request/<int:req_id>/", getFabRequest.as_view()),
     path("api/cutting/update_fab_req/", UpdateFabricRequest.as_view()),
+
+    path("api/cutting/lot_plan/", getlotPlanData.as_view()),
+    path("api/cutting/save_lot_plan/",SaveLotPlan.as_view()), 
+    
+    # select box
+    # select box
+
+    path("api/cutting/style_sb/", getStlyeSB.as_view()),
+    path("api/cutting/plan_sb/<int:style_id>/", getPlanSB.as_view()),
+    path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
+
+    # select box
+    # select box
 
     # cutting management
     # cutting management
