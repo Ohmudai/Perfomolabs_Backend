@@ -83,6 +83,8 @@ from core.api.tenant_api import TenantAPI
 from core.api.company_api import CompanyAPI
 from core.api.department_api import DepartmentAPI
 from core.api.role_api import RoleAPI
+from core.api.bulk_upload_api import BulkUploadAPI
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -128,6 +130,11 @@ urlpatterns = [
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
     path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
     path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
+
+    #bulk upload
+    path("api/admin/client-user/bulk-upload/", BulkUploadAPI.as_view()),
+    path("api/admin/client-user/bulk-upload/download/<uuid:upload_id>/", BulkUploadAPI.as_view()),
+
     # fabric masters
     # fabric masters
     
