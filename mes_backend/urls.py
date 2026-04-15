@@ -50,7 +50,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -75,11 +75,16 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
-from core.api.client_user_list_api import ClientUserListAPI
+from core.api.client_user_list_api import ClientUserAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
+
+from core.api.tenant_api import TenantAPI
+from core.api.company_api import CompanyAPI
+from core.api.department_api import DepartmentAPI
+from core.api.role_api import RoleAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -120,7 +125,7 @@ urlpatterns = [
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
-    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
+    path("api/admin/client-user-list/", ClientUserAPI.as_view()),
     path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
     path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
@@ -325,6 +330,19 @@ urlpatterns = [
     path("api/cutting/get_fab_request/<int:req_id>/", getFabRequest.as_view()),
     path("api/cutting/update_fab_req/", UpdateFabricRequest.as_view()),
 
+    path("api/cutting/lot_plan/", getlotPlanData.as_view()),
+    path("api/cutting/save_lot_plan/",SaveLotPlan.as_view()), 
+    
+    # select box
+    # select box
+
+    path("api/cutting/style_sb/", getStlyeSB.as_view()),
+    path("api/cutting/plan_sb/<int:style_id>/", getPlanSB.as_view()),
+    path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
+
+    # select box
+    # select box
+
     # cutting management
     # cutting management
 
@@ -390,7 +408,19 @@ urlpatterns = [
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
 
     # Admin Panel URL 
-    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
-    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
-    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+    path("api/admin/client-user/<int:user_id>/", ClientUserAPI.as_view(), name="client-user-detail"),
+    path("api/admin/client-user/", ClientUserAPI.as_view(), name="add-client-user"),
+
+    path("api/admin/tenants/", TenantAPI.as_view()),
+    path("api/admin/tenants/<int:tenant_id>/", TenantAPI.as_view()),
+
+    path("api/admin/companies/", CompanyAPI.as_view()),
+    path("api/admin/companies/<int:company_id>/", CompanyAPI.as_view()),
+
+    path("api/admin/departments/", DepartmentAPI.as_view()),
+    path("api/admin/departments/<int:department_id>/", DepartmentAPI.as_view()),
+
+    path("api/admin/roles/", RoleAPI.as_view()),
+    path("api/admin/roles/<int:role_id>/", RoleAPI.as_view()),
+
 ]

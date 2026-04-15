@@ -10,15 +10,18 @@ from django.db.models import Q
 import json
 from django.db.models import F, Value, CharField
 from django.db.models.functions import Concat, Cast
+
+from apps.client_user.services.raw_query_service import RawQueryService
 from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel
+from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
-from apps.client_user.serializers.fabric.mes_ply_update_serializer import MesPlyUpdateSerializer
+from apps.client_user.serializers.fabric.mes_cutting_ply_mas_serializer import MesCuttingPlyMasSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
@@ -199,19 +202,20 @@ class getOrderDetailsAndFirstMarker(APIView):
 
         po_ids_list = result['po_ids'].split(',')
 
+
         ClrQ = CbrPoClrwise.objects.filter(po_id__in = po_ids_list).values('color_id','color__name').distinct()
 
         return_data['color_list'] = ClrQ
 
         for color in return_data['color_list'] : 
             
+            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])            
             marker_data = get_marker_data(po_ids_list,style_id,color['color_id'],1) 
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
             color['id'] = marker_data['id']
 
-            color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
 
         PlanQ = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
 
@@ -291,7 +295,7 @@ class getOrderDetailsAndFirstPly(APIView):
 
         for color in return_data['color_list'] : 
             
-            marker_data = get_ply_details(style_id,po_ids_list,po_ids,color['color_id']) 
+            marker_data = get_ply_details(style_id,po_ids_list,color['color_id']) 
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
@@ -321,17 +325,29 @@ class UpdatePliesForMarker(APIView) :
             if ndata.get('id') :                
                 
                 marker_mas_id = ndata['id']
-                instance = MesCuttingMarkerMas.objects.get(id=marker_mas_id)
-                serializer = MesPlyUpdateSerializer(instance, data=ndata)
+                instance = MesCuttingPlyMasModel.objects.get(id=marker_mas_id)
+                serializer = MesCuttingPlyMasSerializer(instance, data=ndata)
 
                 if serializer.is_valid():
                     serializer.save()        
-                    return api_response('true', '', 'success','Marker updated', '' ,'',200)
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
                             
                 else :                
                     return api_response('false','', 'error','', serializer.errors,'',500)  
+            else :              
+                   
+                serializer = MesCuttingPlyMasSerializer(data=ndata)
+
+                if serializer.is_valid():
+
+                    serializer.save()    
+
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
+                else :
+                                        
+                    return api_response('true', '', 'success',serializer.errors, '' ,'',500)
         else :            
-            return api_response('false','', 'error','','Invalid Data','',500)
+            return api_response('false','', 'error','',ndata,'',500)
         
 
 class UpdatePriorityPlan(APIView) :
@@ -428,4 +444,136 @@ class UpdateFabricRequest(APIView):
         else:            
             return api_response('false','', 'warning','',serializer.errors,'',500)
 
+class getStlyeSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, style_no as name from mes_style_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)
     
+class getPlanSB(APIView) :
+     
+    def post(self,request, style_id) :
+
+        Query = "select id as value , plan_no as name, po_ids from mes_priority_plan_mas where style_id =  %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [style_id])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+class GmtColorSB(APIView) :
+     
+    def post(self,request, plan_id) :
+
+        Query = "select gmt_color_id as value, (select name from color_mas where id = mes_cutting_fabric_req_mas.gmt_color_id) as name,  fabric_id, fabric_color_id, (select name from mes_fabric_type where id = fabric_id) as fabric_name ,  (select name from color_mas where id = mes_cutting_fabric_req_mas.fabric_color_id) as fabric_color from mes_cutting_fabric_req_mas where plan_id = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [plan_id])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+    
+class getlotPlanData(APIView) :
+     
+    def post(self,request) :
+
+        postdata = request.data
+        
+        po_ids_list =  list(map(int, postdata['po_ids'].split(',')))
+
+        return_data = {}
+
+        qty_total = 0
+
+        plyDet =  MesCuttingPlyMasModel.objects.get(plan_id=postdata['plan_id'],style_id=postdata['style_id'],gmt_color_id=postdata['gmt_color_id'])
+
+        return_data['total_plies'] = plyDet.total_plies
+        return_data['fab_req_qty'] = plyDet.fab_req_qty
+        return_data['avg_cons'] = plyDet.avg_cons
+        return_data['per_pcs_ply'] = plyDet.per_pcs_ply
+    
+        query  = "select sum(qty) as qty, sum(qty) as cut_ord_qty from cbr_po_sizewise where po_id IN %s and color_id = %s group by size_id;"
+ 
+        qty_details = list(RawQueryService.fetch_all(query, [tuple(po_ids_list), postdata['gmt_color_id']]))
+
+        for qt in qty_details :
+
+            qty_total += qt['cut_ord_qty']
+
+        total = {}
+        total['size_name'] = "Total"
+        qty_details.append({'qty' : qty_total , 'cut_ord_qty' : qty_total})
+
+        for qtd in qty_details :
+            qtd['perc'] = round(qtd['cut_ord_qty'] / qty_total * 100,2)
+
+        return_data['qty_details'] = qty_details
+
+
+        header_sizes = list(CbrPoSizewise.objects.filter(po_id__in = po_ids_list, color_id = postdata['gmt_color_id']).values('size_id','size__name').distinct())
+
+        total = {}
+        total['size_name'] = "Total"
+        header_sizes.append({'size_id' : 0 , 'size__name' : 'TOTAL'})
+
+        return_data['header_sizes'] = header_sizes
+
+        MarkerQ  = "select * from (select id as marker_id, marker_name, total as marker_qty from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s))mk left join (select pli_perc, marker_id from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"
+ 
+        return_data['marker_list'] = list(RawQueryService.fetch_all(MarkerQ, [postdata['style_id'], postdata['gmt_color_id'], plyDet.id]))
+
+        for marker in return_data['marker_list'] :
+
+            SizeQ = "select size_id, qty as marker_qty from mes_cutting_marker_sizes where marker_id = %s;"
+
+            size_list = list(RawQueryService.fetch_all(SizeQ, [marker['marker_id']]))
+
+            total = {}
+            total['size_name'] = "Total"
+            size_list.append({'marker_qty' : 0})
+            
+            marker['size_list'] = size_list
+
+        return api_response('false','', 'success','',return_data,'',200)
+
+
+class SaveLotPlan(APIView) :
+    
+    def post(self, request) :     
+
+        data = request.data
+
+        if isinstance(data, dict) or hasattr(data, 'get'):
+            json_string = data.get('value') 
+
+            if isinstance(json_string, list):
+                json_string = json_string[0]
+
+            ndata = json.loads(json_string)
+
+            if ndata.get('id') :                
+                
+                marker_mas_id = ndata['id']
+                instance = MesCuttingPlyMasModel.objects.get(id=marker_mas_id)
+                serializer = MesCuttingPlyMasSerializer(instance, data=ndata)
+
+                if serializer.is_valid():
+                    serializer.save()        
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
+                            
+                else :                
+                    return api_response('false','', 'error','', serializer.errors,'',500)  
+            else :              
+                   
+                serializer = MesCuttingPlyMasSerializer(data=ndata)
+
+                if serializer.is_valid():
+
+                    serializer.save()    
+
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
+                else :
+                                        
+                    return api_response('true', '', 'success',serializer.errors, '' ,'',500)
+        else :            
+            return api_response('false','', 'error','',ndata,'',500)
