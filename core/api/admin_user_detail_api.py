@@ -20,7 +20,7 @@ class AdminUserDetailAPI(APIView):
 
             token = auth_header.split(" ")[1]
             decoded = AccessToken(token)
-            user_id = decoded.get("user_id")
+            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
 
             if not user_id:
                 return None
@@ -123,7 +123,7 @@ class AdminUserBulkDeleteAPI(APIView):
             token = auth_header.split(" ")[1]
             decoded = AccessToken(token)
 
-            user_id = decoded.get("user_id")
+            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
             if not user_id:
                 return None
 
