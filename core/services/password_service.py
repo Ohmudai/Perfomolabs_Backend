@@ -39,7 +39,7 @@ class PasswordService:
 
     # FORGOT PASSWORD
     @staticmethod
-    def request_reset(user_type: str, email: str):
+    def request_reset(user_type: str, email: str, is_new_user=False):
         PasswordService.cleanup_expired_tokens() 
         user = None
 
@@ -69,18 +69,41 @@ class PasswordService:
           
 
         )
-        # print(os.getenv('RESET_PASS_URL'))
-        reset_pass_link = f"{os.getenv('RESET_PASS_URL')}/set-password?token={reset_token}&email={user.email}&userType={user_type}"
+     
+        reset_pass_link = f"{os.getenv('RESET_PASS_URL').rstrip('/')}/set-password?token={reset_token}&email={user.email}&userType={user_type}"
+
         try:
+            if is_new_user:
+                subject = "Set Your Password"
+                message = f"""
+        Hi {user.first_name or 'User'},
+
+        Your account has been created.
+
+        Please set your password using the link below:
+        {reset_pass_link}
+
+        This link will expire in 15 minutes.
+
+        If you did not expect this email, please ignore it.
+
+        Thanks,
+        Your Team
+        """
+            else:
+                subject = "Password Reset Request"
+                message = f"Hi {user.email},\n\nClick the link below to reset your password:\n{reset_pass_link}\n\nIf you didn't request this, please ignore this email."
+
             send_mail(
-        subject="Password Reset Request",
-        message=f"Hi {user.email},\n\nClick the link below to reset your password:\n{reset_pass_link}\n\nIf you didn't request this, please ignore this email.",
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False,
-    )
+                subject=subject,
+                message=message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
+
         except Exception as e:
-                print("Error sending password reset email:", e)  
+            print("Error sending password reset email:", e)  
         
 
 
@@ -146,6 +169,8 @@ class PasswordService:
         # Invalidate reset token
         reset_record.is_used = True
         reset_record.save()
+        print("TOKEN RECEIVED:", token)
+        print("USER TYPE:", user_type)
         
         PasswordService.cleanup_used_tokens()
 

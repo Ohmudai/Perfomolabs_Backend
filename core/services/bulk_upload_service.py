@@ -7,7 +7,7 @@ import pandas as pd
 from django.db import transaction, IntegrityError
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
-
+from core.services.password_service import PasswordService
 from core.models import BulkUploadLog, User, Company, Department, Role
 
 
@@ -24,13 +24,21 @@ class BulkUploadService:
 
         df = cls._read_file(file)
 
-        
+        # Normalize headers FIRST (important)
         df.columns = [col.strip().lower() for col in df.columns]
+
+        # Extract emails safely
+        emails = [str(row.get("email", "")).strip().lower() for _, row in df.iterrows()]
+
+        # Fetch existing emails (single query)
+        existing_emails = set(
+            User.objects.filter(email__in=emails)
+            .values_list("email", flat=True)
+        )
 
         upload_log.total_records = len(df)
         upload_log.save()
 
-        
         role = Role.objects.filter(name="USER").values("id").first()
 
         if not role:
@@ -40,12 +48,17 @@ class BulkUploadService:
 
         users_to_create = []
         failed_rows = []
+        new_user_emails = []
 
         for _, row in df.iterrows():
             try:
                 data = cls._clean_row(row)
 
                 cls._validate_row_data(data)
+
+                # Check duplicate
+                if data["email"] in existing_emails:
+                    raise Exception("User with this email already exists")
 
                 company = Company.objects.filter(
                     name=data["company_name"]
@@ -79,7 +92,9 @@ class BulkUploadService:
                     is_active=True
                 )
 
+                # ✅ ONLY inside try
                 users_to_create.append(user)
+                new_user_emails.append(data["email"])
                 upload_log.success_count += 1
 
             except Exception as e:
@@ -95,17 +110,29 @@ class BulkUploadService:
             upload_log.processed_records += 1
             upload_log.save()
 
-     
+        # Bulk insert
         if users_to_create:
             with transaction.atomic():
                 User.objects.bulk_create(users_to_create, batch_size=100)
 
-       
+            # Send password setup email
+            try:
+                created_users = User.objects.filter(email__in=new_user_emails)
+
+                for user in created_users:
+                    try:
+                        PasswordService.request_reset("user", user.email, is_new_user=True)
+                    except Exception as e:
+                        print(f"EMAIL FAILED for {user.email}: {str(e)}")
+
+            except Exception as e:
+                print("Error while sending emails:", str(e))
+
+        # Error file
         if failed_rows:
             error_file_path = cls._generate_error_file(failed_rows)
             upload_log.error_file_path = error_file_path
 
-        
         upload_log.status = "COMPLETED"
         upload_log.save()
 
