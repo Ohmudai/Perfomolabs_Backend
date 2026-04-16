@@ -36,32 +36,28 @@ class DepartmentAPI(APIView):
 
         company_id = request.GET.get("company_id")
 
-        if not company_id:
-            return Response(
-                {"error": "company_id is required"},
-                status=400
-            )
-
-        from core.models import Company
-
-        company = Company.objects.filter(
-            id=company_id,
-            deleted_at__isnull=True
-        ).first()
-
-        if not company:
-            return Response(
-                {"error": "Company not found"},
-                status=404
-            )
-
-        tenant_id = company.tenant_id
-
         queryset = Department.objects.filter(
-            tenant_id=tenant_id,
-            company_id=company_id,
             deleted_at__isnull=True
         )
+
+        if company_id:
+            from core.models import Company
+
+            company = Company.objects.filter(
+                id=company_id,
+                deleted_at__isnull=True
+            ).first()
+
+            if not company:
+                return Response(
+                    {"error": "Company not found"},
+                    status=404
+                )
+
+            queryset = queryset.filter(
+                tenant_id=company.tenant_id,
+                company_id=company_id
+            )
 
         if department_id:
             department = queryset.filter(id=department_id).first()
