@@ -43,7 +43,7 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
 
 from apps.client_user.api.fabric.qc_insepction import save_inspection
 
@@ -185,6 +185,8 @@ urlpatterns = [
     path("api/fab_grn/<int:fab_grn_id>/", getGrnDetails.as_view()),
     path("api/fab_grn/update/", updateGrnDetails.as_view()),
     path("api/get_grn_rolls/<int:grn_id>/", getGrnRolls.as_view()),
+    path("api/fab_grn/get_grn/<int:grn_id>/", getGrn.as_view()),
+    path("api/fab_grn/create_grn/", CreateGrn.as_view()),
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
