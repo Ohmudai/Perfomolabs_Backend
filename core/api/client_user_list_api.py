@@ -7,6 +7,8 @@ from core.models import User, Company
 from django.utils import timezone
 from django.contrib.auth.hashers import make_password
 from django.db.models import Q
+from django.db.models import OuterRef, Subquery
+from core.models import Role
 
 
 class ClientUserAPI(APIView):
@@ -24,8 +26,7 @@ class ClientUserAPI(APIView):
             decoded = AccessToken(token)
         except Exception:
             return None, Response({"error": "Invalid token"}, status=401)
-
-        # ✅ FIX: support multiple possible keys
+      
         user_id = decoded.get("user_id") or decoded.get("admin_user_id") or decoded.get("id") or decoded.get("admin_user_id")
 
         if not user_id:
@@ -64,7 +65,8 @@ class ClientUserAPI(APIView):
                         "tenant_id": user.tenant_id,
                         "company_id": user.company_id,
                         "department_id": user.department_id,
-                        "role_id": user.role_id
+                        "role_id": user.role_id,
+                        "role": "User"
                     }
                 })
 
@@ -107,7 +109,9 @@ class ClientUserAPI(APIView):
                         "first_name",
                         "last_name",
                         "phone_number",
-                        "designation"
+                        "designation",
+                        "role_id",
+                        "role__name"
                     )
                 )
 
@@ -129,7 +133,7 @@ class ClientUserAPI(APIView):
     
             email_filter = request.GET.get('email', '').strip()
             name_filter = request.GET.get('name', '').strip()
-            users_queryset = User.objects.filter(deleted_at__isnull=True, role_id__name__iexact="USER").annotate(company_name=Subquery(company_subquery) )
+            users_queryset = User.objects.filter(deleted_at__isnull=True, role__name__iexact="USER").annotate(company_name=Subquery(company_subquery) )
             if email_filter:
                 users_queryset = users_queryset.filter(email__icontains=email_filter)
 
@@ -150,7 +154,8 @@ class ClientUserAPI(APIView):
                     "first_name",
                     "last_name",
                     "phone_number",
-                    "designation"
+                    "designation",
+                    "role_id"
                 )
             )
 
@@ -171,7 +176,7 @@ class ClientUserAPI(APIView):
     
             email_filter = request.GET.get('email', '').strip()
             name_filter = request.GET.get('name', '').strip()
-            users_queryset = User.objects.filter(deleted_at__isnull=True, role_id__name__iexact="USER").annotate(company_name=Subquery(company_subquery) )
+            users_queryset = User.objects.filter(deleted_at__isnull=True, role__name__iexact="USER").annotate(company_name=Subquery(company_subquery) )
             if email_filter:
                 users_queryset = users_queryset.filter(email__icontains=email_filter)
 
