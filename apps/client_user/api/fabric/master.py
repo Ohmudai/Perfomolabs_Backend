@@ -13,6 +13,7 @@ from apps.client_user.models.fabric.defect_mas import MesDefectMas
 from apps.client_user.serializers.fabric.defect_mas_serializer import DefectMasSerializer
 from django.shortcuts import get_object_or_404
 import json
+from apps.client_user.services.raw_query_service import RawQueryService
 
 
 class GetFabricGodownList(APIView):
@@ -285,7 +286,7 @@ class DefectMasAPI(APIView):
 
         name = data.get('name')
 
-        # ✅ Duplicate Check
+     
         if MesDefectMas.objects.filter(name__iexact=name).exists():
             return api_response(
                 'true',
@@ -543,3 +544,13 @@ class RackMasDetailAPI(APIView):
             serializer.errors,
             ''
         )
+
+class getDefectCategorySB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from mes_defect_category_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)        

@@ -34,7 +34,7 @@ from core.api.user_password_api import (
 )
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI
@@ -47,7 +47,7 @@ from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSa
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
 
-from apps.client_user.api.fabric.qc_insepction import save_inspection
+from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI
 
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
@@ -272,6 +272,7 @@ urlpatterns = [
     #fabric_inspection
 
     path("api/qc_insepction/add/", save_inspection),
+    path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
     #Defect Category Master
@@ -292,7 +293,7 @@ urlpatterns = [
     path("api/defect", DefectMasAPI.as_view()),
     path("api/defect/list", GetDefectList.as_view()),
     path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
-
+   path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
 
 
     #Defect Master
