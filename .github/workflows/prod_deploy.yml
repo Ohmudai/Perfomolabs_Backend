@@ -415,7 +415,7 @@ jobs:
               -e DB_PORT="3306" \
               -e EMAIL_USER="${{ secrets.EMAIL_USER }}" \
               -e APP_PASSWORD="${{ secrets.EMAIL_APP_PASSWORD }}" \
-              -e ALLOWED_HOSTS="mesapi.performolabs.in,139.59.71.145,localhost,127.0.0.1" \
+              -e ALLOWED_HOSTS="mesapi.performolabs.com,139.59.71.145,localhost,127.0.0.1" \
               -e REDIS_HOST="${{ secrets.REDIS_HOST }}" \
               -e REDIS_PORT="${{ secrets.REDIS_PORT }}" \
               -e REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}" \
@@ -431,7 +431,7 @@ jobs:
         if: ${{ github.event.inputs.health_check_strict == 'true' }}
         run: |
           echo "=== Django Docker Health Check (Digital Ocean) ==="
-          echo "Testing: https://mesapi.performolabs.in/health"
+          echo "Testing: https://mesapi.performolabs.com/health"
 
           STABILIZE_SECONDS=15
           echo "Waiting $STABILIZE_SECONDS seconds for container to stabilize..."
@@ -441,10 +441,10 @@ jobs:
           ATTEMPT_DELAY=3
 
           ENDPOINTS=(
-            "https://mesapi.performolabs.in/health"
-            "https://mesapi.performolabs.in/api/health"
-            "https://mesapi.performolabs.in/healthcheck"
-            "https://mesapi.performolabs.in/"
+            "https://mesapi.performolabs.com/health"
+            "https://mesapi.performolabs.com/api/health"
+            "https://mesapi.performolabs.com/healthcheck"
+            "https://mesapi.performolabs.com/"
           )
 
           for endpoint in "${ENDPOINTS[@]}"; do
@@ -493,7 +493,7 @@ jobs:
         continue-on-error: true
         run: |
           echo "=== Optional Docker Health Check (Digital Ocean) ==="
-          echo "Testing: https://mesapi.performolabs.in/health"
+          echo "Testing: https://mesapi.performolabs.com/health"
 
           sleep 5
 
@@ -501,7 +501,7 @@ jobs:
           for i in $(seq 1 $MAX_ATTEMPTS); do
             echo "Attempt $i/$MAX_ATTEMPTS..."
             
-            if curl -I -s --max-time 10 "https://mesapi.performolabs.in/health" > /dev/null 2>&1; then
+            if curl -I -s --max-time 10 "https://mesapi.performolabs.com/health" > /dev/null 2>&1; then
               echo "Docker health check: Endpoint is responding"
               exit 0
             else
@@ -591,8 +591,8 @@ jobs:
           echo "- Volumes: Logs, Static, Media, Cache, MySQL Data"
           echo ""
           echo "VERIFICATION:"
-          echo "- URL: https://mesapi.performolabs.in"
-          echo "- Health Check: https://mesapi.performolabs.in/health"
+          echo "- URL: https://mesapi.performolabs.com"
+          echo "- Health Check: https://mesapi.performolabs.com/health"
           echo "- Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-prod-backend:${{ needs.build-docker-image.outputs.image_tag }}"
           echo "- Changelog: CHANGELOG.md in ${{ github.event.inputs.main_branch }} branch"
           echo ""
