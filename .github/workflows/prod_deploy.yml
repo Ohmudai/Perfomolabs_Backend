@@ -122,7 +122,7 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKER_ORG_NAME }}/mes-prod-backend:${{ steps.version.outputs.image_tag }}
-            ${{ secrets.DOCKER_ORG_NAME }}/mes-prod-backend:mes-dev-latest
+            ${{ secrets.DOCKER_ORG_NAME }}/mes-prod-backend:mes-prod-latest
           labels: |
             version=${{ steps.version.outputs.image_tag }}
             build-date=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
@@ -402,7 +402,7 @@ jobs:
               --name mes-prod-backend \
               --network $NETWORK_NAME \
               --restart unless-stopped \
-              -p 8080:8000 \
+              -p 8085:8000 \
               -v /var/docker/mes-prod-backend/logs:/app/logs \
               -v /var/docker/mes-prod-backend/static:/app/static \
               -v /var/docker/mes-prod-backend/media:/app/media \
@@ -586,7 +586,7 @@ jobs:
           echo "SERVER INFO:"
           echo "- Container Name: mes-prod-backend"
           echo "- Database Container: mes-mysql-dbs"
-          echo "- Ports: 8080:8000"
+          echo "- Ports: 8085:8000"
           echo "- Network: mes-dev-net"
           echo "- Volumes: Logs, Static, Media, Cache, MySQL Data"
           echo ""
@@ -597,6 +597,6 @@ jobs:
           echo "- Changelog: CHANGELOG.md in ${{ github.event.inputs.main_branch }} branch"
           echo ""
           echo "ROLLBACK:"
-          echo "To rollback, use: docker run -d -p 8080:8000 ${{ secrets.DOCKER_ORG_NAME }}/mes-prod-backend:<previous-tag>"
+          echo "To rollback, use: docker run -d -p 8085:8000 ${{ secrets.DOCKER_ORG_NAME }}/mes-prod-backend:<previous-tag>"
           echo ""
           echo "Python Docker deployment on Digital Ocean completed successfully!"
