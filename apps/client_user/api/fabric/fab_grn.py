@@ -7,6 +7,7 @@ from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.serializers.fabric.mes_fab_grn_mas_serializer import MesFabricGrnMasSerializer
 from apps.client_user.serializers.fabric.mes_fab_grn_det_serializer import MesFabricGrnDetSerializer
+from apps.client_user.serializers.fabric.mes_fab_grn_list_serializer import MesFabricGrnListSerializer
 
 
 from rest_framework.decorators import authentication_classes, permission_classes
@@ -14,7 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from core.models.auth.session_authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 import json
-from django.db.models import Q
+from django.db.models import Q, Count
 
 
 class getFabGrnListApi(APIView):
@@ -23,10 +24,14 @@ class getFabGrnListApi(APIView):
 
         queryset = MesFabricGrnMas.objects.all().order_by('id')
         
-        search =  request.POST.get('search')
+        postdata =  request.data
 
-        if search:
-            queryset = queryset.filter(Q(grn_no__icontains=search))
+        if postdata.get('search'):
+            print(postdata.get('search'))
+            queryset = queryset.filter(Q(grn_no__icontains=postdata.get('search')))
+
+        
+        queryset = queryset.annotate(roll_count=Count('roll_list'))
 
 
         paginator = PageNumberPagination()
@@ -35,7 +40,7 @@ class getFabGrnListApi(APIView):
 
         result_page = paginator.paginate_queryset(queryset, request)
 
-        serializer = MesFabricGrnMasSerializer(result_page, many=True)
+        serializer = MesFabricGrnListSerializer(result_page, many=True)
 
         return api_response('false',queryset.count(), '','', serializer.data,'',200)
 
@@ -118,5 +123,39 @@ class getGrnRolls(APIView) :
         RawData = MesFabricGrnDet.objects.only('id').filter(grn_id=grn_id)
         
         serializer = MesFabricGrnDetSerializer(RawData, many=True)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
+    
+
+    
+class CreateGrn(APIView) :
+    
+    def post(self, request) :     
+
+        postdata = request.data
+
+        if postdata.get('id'):
+            
+            instance = MesFabricGrnMas.objects.get(id=postdata.get('id'))
+            serializer = MesFabricGrnMasSerializer(instance, data=postdata)
+
+        else :      
+            serializer = MesFabricGrnMasSerializer(data=postdata)
+
+        if serializer.is_valid():
+            serializer.save()        
+            return api_response('false','', 'success','','GRN Saved','',200)
+        
+        else :                
+            return api_response('false','', 'error','', serializer.errors,'',500)  
+        
+
+class getGrn(APIView) :
+
+    def get(self, request, grn_id) :
+        
+        obj = MesFabricGrnMas.objects.prefetch_related('roll_list').get(id=grn_id)
+        
+        serializer = MesFabricGrnMasSerializer(obj)
         
         return api_response('false','', 'success','', serializer.data,'',200)
