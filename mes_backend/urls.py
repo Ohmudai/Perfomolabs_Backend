@@ -47,7 +47,7 @@ from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSa
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
 
-from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI
+from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init
 
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
@@ -271,6 +271,7 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
+    path('api/inspection/init/<int:qr_id>/', get_inspection_init),
     path("api/qc_insepction/add/", save_inspection),
     path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 

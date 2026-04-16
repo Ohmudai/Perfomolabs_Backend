@@ -184,11 +184,16 @@ class FabricInsepctionDetailAPI(APIView):
                 cursor.execute(query, [grn_id])
                 roll_columns = [col[0] for col in cursor.description]
                 roll_rows = cursor.fetchall()
+
                 roll_data = []
+                accepted_count = 0
+                rejected_count = 0
 
                 import json
+
                 for row in roll_rows:
                     row_dict = dict(zip(roll_columns, row))
+
                     if row_dict.get("defect_details"):
                         try:
                             row_dict["defect_details"] = json.loads(row_dict["defect_details"])
@@ -197,9 +202,8 @@ class FabricInsepctionDetailAPI(APIView):
                     else:
                         row_dict["defect_details"] = []
 
-                      # Get points
                     points = float(row_dict.get("points_per_100") or 0)
-   
+
                     if points <= 15:
                         grade = 'A'
                     elif 15 < points <= 25:
@@ -207,14 +211,15 @@ class FabricInsepctionDetailAPI(APIView):
                     elif 25 < points <= 40:
                         grade = 'C'
                     else:
-                        grade = 'C'  
-              
+                        grade = 'C'
+
                     if points <= 28:
                         status = 'Accepted'
+                        accepted_count += 1
                     else:
                         status = 'Rejected'
+                        rejected_count += 1
 
-            
                     row_dict["grade"] = grade
                     row_dict["final_status"] = status
 
@@ -231,10 +236,16 @@ class FabricInsepctionDetailAPI(APIView):
                         COALESCE(SUM(def.count), 0) AS total_defects,
                         COALESCE(SUM(entry.length), 0) AS total_length,
                         CASE 
-                            WHEN SUM(entry.length) > 0 
-                            THEN ROUND((SUM(def.count) / SUM(entry.length)) * (36 / avg(entry.act_width)) * 100, 2)
+                            WHEN SUM(entry.length) > 0 AND AVG(entry.act_width) > 0
+                            THEN ROUND(
+                                (SUM(def.count) / SUM(entry.length)) * (36 / AVG(entry.act_width)) * 100, 
+                                2
+                            )
                             ELSE 0
-                        END AS points_per_100
+                        END AS points_per_100,
+                        AVG(entry.act_width) AS act_width,
+                        mas.no_of_rolls AS rec_roll,
+                        COUNT(DISTINCT entry.id) AS ins_roll
                     FROM mes_fab_grn_mas mas
                     LEFT JOIN mes_fab_grn_det det 
                         ON det.fab_grn_id = mas.id
@@ -251,10 +262,10 @@ class FabricInsepctionDetailAPI(APIView):
                 summary_row = cursor.fetchone()
                 summary_data = dict(zip(summary_columns, summary_row)) if summary_row else {}
 
-                points = summary_data.get("points_per_100", 0)
+                points = float(summary_data.get("points_per_100") or 0)
 
                 if points <= 15:
-                    grade = "B"
+                    grade = "A"
                 elif points <= 25:
                     grade = "B"
                 elif points <= 40:
@@ -266,6 +277,8 @@ class FabricInsepctionDetailAPI(APIView):
 
                 summary_data["grade"] = grade
                 summary_data["final_status"] = status
+                summary_data["accepted_rolls"] = accepted_count
+                summary_data["rejected_rolls"] = rejected_count
 
             return JsonResponse({
                 "status": True,
