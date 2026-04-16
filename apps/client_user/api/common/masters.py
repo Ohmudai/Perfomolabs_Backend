@@ -32,6 +32,9 @@ from apps.client_user.serializers.common.uom_serializer import UomSerializer
 from apps.client_user.models.Common import HsnMas
 from apps.client_user.serializers.common.hsn_serializer import HsnSerializer
 
+from core.services.api_response  import api_response
+from apps.client_user.services.raw_query_service import RawQueryService
+
 
 def parse_request_data(request):
     """
@@ -1637,3 +1640,43 @@ class UomDetailAPI(APIView):
             'toast': 'true',
             'type': 'success'
         }, status=200)
+
+
+    
+
+
+# COMMON MASTERS SELECTBOX DATA
+# COMMON MASTERS SELECTBOX DATA
+
+class getPartySB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from party_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+    
+class geColorSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from color_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+    
+class getFabtypeSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from mes_fabric_type where active = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+
+# COMMON MASTERS SELECTBOX DATA
+# COMMON MASTERS SELECTBOX DATA
