@@ -11,7 +11,10 @@ from django.db import connection
 import json
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
-
+from apps.client_user.services.raw_query_service import RawQueryService
+from rest_framework import status
+from core.services.auth_service import AuthService
+from django.shortcuts import get_object_or_404
 
 @api_view(['GET'])
 def get_inspection_init(request, qr_id):
@@ -292,3 +295,13 @@ class FabricInsepctionDetailAPI(APIView):
                 "status": False,
                 "message": str(e)
             })
+
+class getRackSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select mes_rack_line_details.id as value,rack_name as name from mes_rack_line_details left join mes_rack_mas on mes_rack_mas.id =  mes_rack_line_details.rack_id where mes_rack_mas.status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200) 
