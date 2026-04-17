@@ -39,7 +39,7 @@ class TenantAPI(APIView):
                 "data": {
                     "id": tenant.id,
                     "name": tenant.name,
-                    "company_id": company.id if company else None 
+                    "company_name": company.name if company else None
                 }
             })
 
@@ -61,11 +61,13 @@ class TenantAPI(APIView):
         if error:
             return error
 
+        if tenant_id:
+            return Response({"error": "Invalid URL"}, status=400)
+
         name = request.data.get("name")
         if not name:
             return Response({"error": "Name is required"}, status=400)
 
-        # subdomain logic (important fix)
         base_subdomain = name.lower().replace(" ", "_")
         subdomain = base_subdomain
         count = 1
@@ -79,14 +81,12 @@ class TenantAPI(APIView):
             subdomain=subdomain
         )
 
-        company = Company.objects.filter(tenant_id=tenant.id).first()
-
         return Response({
             "status": "success",
             "data": {
                 "id": tenant.id,
                 "name": tenant.name,
-                "company_id": company.id if company else None
+                "company_name": None
             }
         }, status=201)
 
