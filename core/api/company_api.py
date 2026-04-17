@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 from django.utils import timezone
-
+from core.models import Company, Tenant
 from core.models import Company
 from core.models.admin.admin_users import AdminUser
 from core.serializers.company_serializer import CompanySerializer
@@ -73,6 +73,10 @@ class CompanyAPI(APIView):
 
         if not tenant_id:
             return Response({"error": "tenant_id is required"}, status=400)
+        
+        tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
+        if not tenant:
+            return Response({"error": "Invalid tenant_id"}, status=400)
        
         existing = Company.objects.filter(
                 name=name, 
