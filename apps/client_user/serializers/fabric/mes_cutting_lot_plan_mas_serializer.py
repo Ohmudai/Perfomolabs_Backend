@@ -1,41 +1,57 @@
 from rest_framework import serializers
 from apps.client_user.models.fabric.mes_cutting_lot_plan_mas import MesCuttingLotPlanMas
+from apps.client_user.models.fabric.mes_cutting_lot_plan_sizes import MesCuttingLotPlanSizes
+from apps.client_user.models.fabric.mes_cutting_lot_plan_markers import MesCuttingLotPlanMarkers
+from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import MesCuttingLotPlanMarkerLayers
+from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_sizes import MesCuttingLotPlanMarkerSizes
 
-from apps.client_user.serializers.fabric.mes_cutting_ply_det_serializer import MesCuttingPlyDetSerializer
+from apps.client_user.serializers.fabric.mes_cutting_lot_plan_sizes_serializer import MesCuttingLotPlanSizeSerializer
+from apps.client_user.serializers.fabric.mes_cutting_lot_plan_markers_serializer import MesCuttingLotPlanMarkerSerializer
 from apps.client_user.services.marker_service import add_fab_req
 
 
 
 class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
      
+    qty_details = MesCuttingLotPlanSizeSerializer(many=True, required=False)   
+    marker_list = MesCuttingLotPlanMarkerSerializer(many=True, required=False)   
 
     class Meta:
         model = MesCuttingLotPlanMas
-        fields = ['id', 'plan_date', 'lot_no', 'fab_plan_qty', 'can_cut_qty', 'created_time', 'updated_time', 'created_by', 'updated_by', 'fabric_color_id', 'fabric_id', 'gmt_color_id', 'plan_id', 'style_id', 'max_plies', 'plies_cnt_perc', 'req_total_plies', 'qty_details', 'marker_list']
+        fields = ['id', 'plan_date', 'lot_no', 'fab_plan_qty', 'can_cut_qty', 'fabric_color_id', 'fabric_id', 'gmt_color_id', 'plan_id', 'style_id', 'max_plies', 'plies_cnt_perc', 'req_total_plies', 'qty_details','marker_list']
+        # , 'qty_details', 'marker_list'
 
 
 
-    # def create(self, validated_data) :
+    def create(self, validated_data) :
 
-    #     marker_list = validated_data.pop('marker_list', [])
+        qty_details = validated_data.pop('qty_details',[])
+        marker_list = validated_data.pop('marker_list',[])
 
-    #     ply_mas = MesCuttingPlyMasModel.objects.create(**validated_data)
+        lot_plan_mas = MesCuttingLotPlanMas.objects.create(**validated_data)
 
-    #     for marker in marker_list :
+        for qty in qty_details :
 
-    #         size_list = marker.pop('size_list',[])
+            MesCuttingLotPlanSizes.objects.create(lot_plan_mas=lot_plan_mas, **qty)
 
-    #         ply_det = MesCuttingPlyDetModel.objects.create(ply_mas=ply_mas, **marker)
-
-    #         req_qty = float(marker.get('total_fab_required', 0))
-
-    #         add_fab_req(ply_mas.style_id,1,ply_mas.gmt_color_id,1,1,req_qty)
+        for marker in marker_list :
             
-    #         for size in size_list:
+            lay_details = marker.pop('lay_details',[])
+            size_list = marker.pop('size_list',[])
+
+            lot_marker = MesCuttingLotPlanMarkers.objects.create(lot_plan_mas_id=lot_plan_mas, **marker)
+
+            for lay in lay_details :            
+
+                MesCuttingLotPlanMarkerLayers.objects.create(lot_plan_mas_id=lot_plan_mas,lot_plan_marker_id=lot_marker, **lay)
                 
-    #             MesCuttingPlySizesModel.objects.create(ply_mas=ply_mas,ply_det=ply_det,**size)
-         
-    #     return ply_mas
+            for size in size_list :            
+
+                MesCuttingLotPlanMarkerSizes.objects.create(lot_plan_mas_id=lot_plan_mas,lot_plan_marker_id=lot_marker, **size)
+
+
+      
+        return lot_plan_mas
 
 
 

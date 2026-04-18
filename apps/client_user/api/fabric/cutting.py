@@ -22,6 +22,7 @@ from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasM
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_ply_mas_serializer import MesCuttingPlyMasSerializer
+from apps.client_user.serializers.fabric.mes_cutting_lot_plan_mas_serializer import MesCuttinglotPlanMasSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
@@ -493,7 +494,7 @@ class getlotPlanData(APIView) :
         return_data['avg_cons'] = plyDet.avg_cons
         return_data['per_pcs_ply'] = plyDet.per_pcs_ply
     
-        query  = "select sum(qty) as qty, sum(qty) as cut_ord_qty from cbr_po_sizewise where po_id IN %s and color_id = %s group by size_id;"
+        query  = "select size_id, sum(qty) as qty, sum(qty) as cut_ord_qty from cbr_po_sizewise where po_id IN %s and color_id = %s group by size_id;"
  
         qty_details = list(RawQueryService.fetch_all(query, [tuple(po_ids_list), postdata['gmt_color_id']]))
 
@@ -503,7 +504,7 @@ class getlotPlanData(APIView) :
 
         total = {}
         total['size_name'] = "Total"
-        qty_details.append({'qty' : qty_total , 'cut_ord_qty' : qty_total})
+        qty_details.append({ 'size_id' : None , 'qty' : qty_total , 'cut_ord_qty' : qty_total})
 
         for qtd in qty_details :
             qtd['perc'] = round(qtd['cut_ord_qty'] / qty_total * 100,2)
@@ -515,7 +516,7 @@ class getlotPlanData(APIView) :
 
         total = {}
         total['size_name'] = "Total"
-        header_sizes.append({'size_id' : 0 , 'size__name' : 'TOTAL'})
+        header_sizes.append({'size_id' : 'null' , 'size__name' : 'TOTAL'})
 
         return_data['header_sizes'] = header_sizes
 
@@ -566,13 +567,13 @@ class SaveLotPlan(APIView) :
                     return api_response('false','', 'error','', serializer.errors,'',500)  
             else :              
                    
-                serializer = MesCuttingPlyMasSerializer(data=ndata)
+                serializer = MesCuttinglotPlanMasSerializer(data=ndata)
 
                 if serializer.is_valid():
 
                     serializer.save()    
 
-                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
+                    return api_response('true', '', 'success','Lot plan created', '' ,'',200)
                 else :
                                         
                     return api_response('true', '', 'success',serializer.errors, '' ,'',500)

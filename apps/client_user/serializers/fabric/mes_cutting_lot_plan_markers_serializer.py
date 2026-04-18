@@ -12,4 +12,4 @@ class MesCuttingLotPlanMarkerSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingLotPlanMarkers
-        fields = ['id', 'marker_plies', 'balance_plies', 'exces_plies', 'lay_count', 'created_time', 'updated_time', 'created_by', 'updated_by', 'lot_plan_mas_id', 'marker_id','size_list','lay_details'] 
+        fields = ['id', 'marker_plies', 'balance_plies', 'exces_plies', 'lay_count',  'marker_id', 'size_list','lay_details' ]
