@@ -451,6 +451,9 @@ class getStlyeSB(APIView) :
         Query = "select id as value, style_no as name from mes_style_mas where status = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [1])
+
+        for q  in size_data : 
+            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -462,6 +465,9 @@ class getPlanSB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [style_id])
         
+        for q  in size_data : 
+            q['value'] = str(q['value'])
+        
         return api_response('false','', 'success','',size_data,'',200)
 class GmtColorSB(APIView) :
      
@@ -470,6 +476,9 @@ class GmtColorSB(APIView) :
         Query = "select gmt_color_id as value, (select name from color_mas where id = mes_cutting_fabric_req_mas.gmt_color_id) as name,  fabric_id, fabric_color_id, (select name from mes_fabric_type where id = fabric_id) as fabric_name ,  (select name from color_mas where id = mes_cutting_fabric_req_mas.fabric_color_id) as fabric_color from mes_cutting_fabric_req_mas where plan_id = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [plan_id])
+        
+        for q  in size_data : 
+            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
     

@@ -1656,6 +1656,9 @@ class getPartySB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
         
+        for q  in size_data : 
+            q['value'] = str(q['value'])
+        
         return api_response('false','', 'success','',size_data,'',200)
     
 class geColorSB(APIView) :
@@ -1665,6 +1668,9 @@ class geColorSB(APIView) :
         Query = "select id as value, name from color_mas where status = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [1])
+
+        for q  in size_data : 
+            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -1675,6 +1681,9 @@ class getFabtypeSB(APIView) :
         Query = "select id as value, name from mes_fabric_type where active = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [1])
+
+        for q  in size_data : 
+            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
 
