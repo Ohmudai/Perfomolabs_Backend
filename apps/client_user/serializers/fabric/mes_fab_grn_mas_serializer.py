@@ -9,7 +9,7 @@ class MesFabricGrnMasSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesFabricGrnMas
-        fields = ['id', 'lot_no', 'no_of_rolls', 'total_qty', 'created_by', 'created_at', 'updated_by', 'updated_at', 'grn_no', 'p_dc_no', 'grn_date', 'than_no', 'fab_color', 'fab_mill', 'fab_name', 'fab_type', 'fab_width', 'grn_party', 'po_date', 'po_no', 'style_no', 'uom','roll_list']
+        fields = ['id', 'lot_no', 'no_of_rolls', 'total_qty', 'created_by', 'created_at', 'updated_by', 'updated_at', 'grn_no', 'p_dc_no', 'grn_date', 'than_no', 'fab_color', 'fab_mill', 'fab_name', 'fab_type', 'fab_width', 'grn_party', 'po_date', 'po_no', 'style_no', 'uom', 'fab_color_id', 'fab_id', 'fab_type_id', 'mill_id', 'party_id', 'style_id', 'uom_id','roll_list']
 
     def create(self, validated_data):
 

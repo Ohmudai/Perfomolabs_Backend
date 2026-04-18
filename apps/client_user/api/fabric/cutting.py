@@ -456,6 +456,7 @@ class getStlyeSB(APIView) :
             q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
+
     
 class getPlanSB(APIView) :
      
