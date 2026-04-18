@@ -1656,9 +1656,6 @@ class getPartySB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
         
-        for q  in size_data : 
-            q['value'] = str(q['value'])
-        
         return api_response('false','', 'success','',size_data,'',200)
 class getUomSB(APIView) :
      
@@ -1668,8 +1665,6 @@ class getUomSB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
         
-        for q  in size_data : 
-            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -1681,8 +1676,6 @@ class geColorSB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
 
-        for q  in size_data : 
-            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -1694,9 +1687,6 @@ class getFabtypeSB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
 
-        for q  in size_data : 
-            q['value'] = str(q['value'])
-        
         return api_response('false','', 'success','',size_data,'',200)
     
 class getFabSB(APIView) :
@@ -1707,8 +1697,6 @@ class getFabSB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
 
-        for q  in size_data : 
-            q['value'] = str(q['value'])
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -1721,9 +1709,6 @@ class getMillSB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
 
-        for q  in size_data : 
-            q['value'] = str(q['value'])
-        
         return api_response('false','', 'success','',size_data,'',200)
 
 # COMMON MASTERS SELECTBOX DATA
