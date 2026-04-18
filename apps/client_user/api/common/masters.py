@@ -1657,6 +1657,16 @@ class getPartySB(APIView) :
         size_data = RawQueryService.fetch_all(Query, [1])
         
         return api_response('false','', 'success','',size_data,'',200)
+class getUomSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from uom_mas where is_active = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        
+        return api_response('false','', 'success','',size_data,'',200)
     
 class geColorSB(APIView) :
      
@@ -1665,6 +1675,7 @@ class geColorSB(APIView) :
         Query = "select id as value, name from color_mas where status = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [1])
+
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -1675,7 +1686,29 @@ class getFabtypeSB(APIView) :
         Query = "select id as value, name from mes_fabric_type where active = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [1])
+
+        return api_response('false','', 'success','',size_data,'',200)
+    
+class getFabSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from mes_fabric_mas where active = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+
         
+        return api_response('false','', 'success','',size_data,'',200)
+    
+
+class getMillSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from mes_mill_mas where active = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+
         return api_response('false','', 'success','',size_data,'',200)
 
 # COMMON MASTERS SELECTBOX DATA

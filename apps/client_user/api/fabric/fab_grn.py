@@ -24,8 +24,8 @@ from django.db.models import Q, Count
 class getFabGrnListApi(APIView):
 
     def post(self, request):
-
-        queryset = MesFabricGrnMas.objects.all().order_by('id')
+        
+        queryset = MesFabricGrnMas.objects.select_related('style_id', 'party_id', 'fab_type_id','fab_id', 'fab_color_id', 'uom_id', 'mill_id').order_by('id')
         
         postdata =  request.data
 
