@@ -26,4 +26,4 @@ class MesCuttingMarkerSizes(models.Model):
         ]
 
     def __str__(self):
-        return self.id
+        return str(self.id)

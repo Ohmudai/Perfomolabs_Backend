@@ -26,3 +26,11 @@ from apps.client_user.models.fabric.mes_rack_allocation import MesRackAllocation
 
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel 
+from apps.client_user.models.fabric.cbr_fab_req_details import CbrPoFabricReqDetails 
+from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel 
+
+from apps.client_user.models.fabric.mes_cutting_lot_plan_mas import MesCuttingLotPlanMas 
+from apps.client_user.models.fabric.mes_cutting_lot_plan_sizes import MesCuttingLotPlanSizes
+from apps.client_user.models.fabric.mes_cutting_lot_plan_markers import MesCuttingLotPlanMarkers
+from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_sizes import MesCuttingLotPlanMarkerSizes
+from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import MesCuttingLotPlanMarkerLayers

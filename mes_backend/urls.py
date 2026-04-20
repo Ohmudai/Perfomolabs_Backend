@@ -43,12 +43,12 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
 
 from apps.client_user.api.fabric.qc_insepction import save_inspection
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -192,6 +192,8 @@ urlpatterns = [
     path("api/fab_grn/<int:fab_grn_id>/", getGrnDetails.as_view()),
     path("api/fab_grn/update/", updateGrnDetails.as_view()),
     path("api/get_grn_rolls/<int:grn_id>/", getGrnRolls.as_view()),
+    path("api/fab_grn/get_grn/<int:grn_id>/", getGrn.as_view()),
+    path("api/fab_grn/create_grn/", CreateGrn.as_view()),
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
@@ -334,6 +336,19 @@ urlpatterns = [
 
     path("api/cutting/get_fab_request/<int:req_id>/", getFabRequest.as_view()),
     path("api/cutting/update_fab_req/", UpdateFabricRequest.as_view()),
+
+    path("api/cutting/lot_plan/", getlotPlanData.as_view()),
+    path("api/cutting/save_lot_plan/",SaveLotPlan.as_view()), 
+    
+    # select box
+    # select box
+
+    path("api/cutting/style_sb/", getStlyeSB.as_view()),
+    path("api/cutting/plan_sb/<int:style_id>/", getPlanSB.as_view()),
+    path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
+
+    # select box
+    # select box
 
     # cutting management
     # cutting management
