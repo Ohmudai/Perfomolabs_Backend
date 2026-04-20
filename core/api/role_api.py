@@ -4,6 +4,8 @@ from rest_framework_simplejwt.tokens import AccessToken
 from django.utils import timezone
 from core.models import Role
 from core.models.admin.admin_users import AdminUser
+from core.models.user.users import User
+from core.models import Permission
 
 class RoleAPI(APIView):
     authentication_classes = []
@@ -26,41 +28,88 @@ class RoleAPI(APIView):
         if error:
             return error
         if role_id:
-            role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
+            role = Role.objects.filter(id=role_id).first()
             if not role:
                 return Response({"error": "Role not found"}, status=404)
-            return Response({"status": "success", "data": {"id": role.id, "name": role.name}})
-        roles = list(Role.objects.filter(deleted_at__isnull=True).values("id", "name"))
+            return Response({
+                "status": "success",
+                "data": {
+                    "id": role.id,
+                    "name": role.name,
+                    "tenant_id": role.tenant_id,
+                    "permissions": role.permissions
+                }
+            })
+        roles = list(
+            Role.objects.filter(deleted_at__isnull=True)
+            .values("id", "name", "tenant_id", "permissions")
+        )
         return Response({"status": "success", "data": roles})
 
     def post(self, request):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         name = request.data.get("name")
         if not name:
             return Response({"error": "Name is required"}, status=400)
-        role = Role.objects.create(name=name)
-        return Response({"status": "success", "data": {"id": role.id, "name": role.name}}, status=201)
+
+        role = Role.objects.create(
+            name=name,
+            slug=name.lower().replace(" ", "-"),
+            tenant_id=1,   # use existing tenant from DB
+            permissions={}
+        )
+
+        return Response({
+            "status": "success",
+            "data": {
+                "id": role.id,
+                "name": role.name,
+                "tenant_id": role.tenant_id,
+                "permissions": role.permissions
+            }
+        }, status=201)
 
     def put(self, request, role_id):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
         if not role:
             return Response({"error": "Role not found"}, status=404)
+
         role.name = request.data.get("name", role.name)
+        permissions = request.data.get("permissions", role.permissions)
+
+        if permissions:
+            valid_permissions = Permission.objects.filter(
+                slug__in=permissions
+            ).values_list("slug", flat=True)
+
+            if set(permissions) != set(valid_permissions):
+                return Response({"error": "Invalid permissions"}, status=400)
+
+        role.permissions = permissions
         role.save()
+
         return Response({"status": "success", "message": "Role updated"})
 
     def delete(self, request, role_id):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
         if not role:
             return Response({"error": "Role not found"}, status=404)
+
+        if User.objects.filter(role_id=role_id, deleted_at__isnull=True).exists():
+            return Response({"error": "Cannot delete role with active users"}, status=400)
+
         role.deleted_at = timezone.now()
         role.save()
+
         return Response({"status": "success", "message": "Role deleted"})
