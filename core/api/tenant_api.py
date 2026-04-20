@@ -2,9 +2,10 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 from django.utils import timezone
-from core.models import Tenant
 from core.models import Tenant, Company
 from core.models.admin.admin_users import AdminUser
+import re
+
 
 class TenantAPI(APIView):
     authentication_classes = []
@@ -14,13 +15,16 @@ class TenantAPI(APIView):
         auth_header = request.headers.get("Authorization")
         if not auth_header:
             return None, Response({"error": "No token"}, status=401)
-        token = auth_header.split(" ")[1]
-        decoded = AccessToken(token)
-        user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-        admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
-        if not admin_user or not admin_user.is_super_admin:
-            return None, Response({"error": "Forbidden"}, status=403)
-        return admin_user, None
+        try:
+            token = auth_header.split(" ")[1]
+            decoded = AccessToken(token)
+            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+            admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+            if not admin_user or not admin_user.is_super_admin:
+                return None, Response({"error": "Forbidden"}, status=403)
+            return admin_user, None
+        except Exception:
+            return None, Response({"error": "Invalid token"}, status=401)
 
     def get(self, request, tenant_id=None):
         _, error = self.get_admin_user(request)
@@ -28,30 +32,29 @@ class TenantAPI(APIView):
             return error
 
         if tenant_id:
-            tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
+            tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).select_related("company").first()
             if not tenant:
                 return Response({"error": "Tenant not found"}, status=404)
-
-            company = Company.objects.filter(tenant_id=tenant.id).first() 
 
             return Response({
                 "status": "success",
                 "data": {
                     "id": tenant.id,
                     "name": tenant.name,
-                    "company_name": company.name if company else None
+                    "company_id": tenant.company.id if tenant.company else None,
+                    "company_name": tenant.company.name if tenant.company else None
                 }
             })
 
-        tenants_qs = Tenant.objects.filter(deleted_at__isnull=True)
+        tenants_qs = Tenant.objects.filter(deleted_at__isnull=True).select_related("company")
 
         data = []
         for tenant in tenants_qs:
-            company = Company.objects.filter(tenant_id=tenant.id).first()
             data.append({
                 "id": tenant.id,
                 "name": tenant.name,
-                "company_id": company.id if company else None
+                "company_id": tenant.company.id if tenant.company else None,
+                "company_name": tenant.company.name if tenant.company else None
             })
 
         return Response({"status": "success", "data": data})
@@ -65,10 +68,19 @@ class TenantAPI(APIView):
             return Response({"error": "Invalid URL"}, status=400)
 
         name = request.data.get("name")
+        company_id = request.data.get("company_id")
+
         if not name:
             return Response({"error": "Name is required"}, status=400)
 
-        base_subdomain = name.lower().replace(" ", "_")
+        if not company_id:
+            return Response({"error": "company_id is required"}, status=400)
+
+        company = Company.objects.filter(id=company_id, deleted_at__isnull=True).first()
+        if not company:
+            return Response({"error": "Invalid company_id"}, status=400)
+
+        base_subdomain = re.sub(r'[^a-z0-9]+', '_', name.lower())
         subdomain = base_subdomain
         count = 1
 
@@ -78,7 +90,8 @@ class TenantAPI(APIView):
 
         tenant = Tenant.objects.create(
             name=name,
-            subdomain=subdomain
+            subdomain=subdomain,
+            company=company
         )
 
         return Response({
@@ -86,7 +99,8 @@ class TenantAPI(APIView):
             "data": {
                 "id": tenant.id,
                 "name": tenant.name,
-                "company_name": None
+                "company_id": company.id,
+                "company_name": company.name
             }
         }, status=201)
 
@@ -94,11 +108,22 @@ class TenantAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
         if not tenant:
             return Response({"error": "Tenant not found"}, status=404)
+
         tenant.name = request.data.get("name", tenant.name)
+
+        company_id = request.data.get("company_id")
+        if company_id:
+            company = Company.objects.filter(id=company_id).first()
+            if not company:
+                return Response({"error": "Invalid company_id"}, status=400)
+            tenant.company = company
+
         tenant.save()
+
         return Response({"status": "success", "message": "Tenant updated"})
 
     def delete(self, request, tenant_id):
@@ -109,12 +134,6 @@ class TenantAPI(APIView):
         tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
         if not tenant:
             return Response({"error": "Tenant not found"}, status=404)
-
-        if Company.objects.filter(tenant_id=tenant_id, deleted_at__isnull=True).exists():
-            return Response(
-                {"error": "Cannot delete tenant with active companies"},
-                status=400
-            )
 
         tenant.deleted_at = timezone.now()
         tenant.save()

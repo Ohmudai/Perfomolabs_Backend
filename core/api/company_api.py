@@ -38,12 +38,8 @@ class CompanyAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
-        
-        queryset = Company.objects.filter(deleted_at__isnull=True)
-        tenant_id = request.GET.get("tenant_id")
 
-        if tenant_id:
-            queryset = queryset.filter(tenant_id=tenant_id)
+        queryset = Company.objects.filter(deleted_at__isnull=True)
 
         if company_id:
             company = queryset.filter(id=company_id).first()
@@ -54,11 +50,9 @@ class CompanyAPI(APIView):
             serializer = CompanySerializer(company)
             return Response({"status": "success", "data": serializer.data})
 
-        companies = Company.objects.filter(deleted_at__isnull=True)
-        serializer = CompanySerializer(companies, many=True)
-
+        serializer = CompanySerializer(queryset, many=True)
         return Response({"status": "success", "data": serializer.data})
-
+    
     def post(self, request):
         admin_user, error = self.get_admin_user(request)
         if error:
@@ -66,32 +60,23 @@ class CompanyAPI(APIView):
         
         data = request.data
         name = data.get("name")
-        tenant_id = data.get("tenant_id")
 
         if not name:
             return Response({"error": "Name is required"}, status=400)
-
-        if not tenant_id:
-            return Response({"error": "tenant_id is required"}, status=400)
-        
-        tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
-        if not tenant:
-            return Response({"error": "Invalid tenant_id"}, status=400)
-       
+    
         existing = Company.objects.filter(
-                name=name, 
-                tenant_id=tenant_id, 
-                deleted_at__isnull=True
-            ).first()
+            name=name,
+            deleted_at__isnull=True
+        ).first()
+
         if existing:
             return Response(
-                {"error": "Company with this name already exists for this tenant"}, 
+                {"error": "Company with this name already exists"},
                 status=400
             )
         
         company = Company.objects.create(
             name=name,
-            tenant_id=tenant_id,
             company_type=data.get("company_type"),
             code=data.get("code"),
             tax_id=data.get("tax_id"),
@@ -114,29 +99,31 @@ class CompanyAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         data = request.data
+
         company = Company.objects.filter(
             id=company_id,
             deleted_at__isnull=True
         ).first()
-        
+
         if not company:
             return Response({"error": "Company not found"}, status=404)
-        
+
         new_name = data.get("name")
+
         if new_name and new_name != company.name:
             existing = Company.objects.filter(
                 name=new_name,
-                tenant_id=company.tenant_id,
                 deleted_at__isnull=True
             ).exclude(id=company_id).first()
-            
+
             if existing:
                 return Response(
-                    {"error": "Company with this name already exists for this tenant"},
+                    {"error": "Company with this name already exists"},
                     status=400
                 )
-       
+
         company.name = data.get("name", company.name)
         company.company_type = data.get("company_type", company.company_type)
         company.code = data.get("code", company.code)
@@ -146,7 +133,8 @@ class CompanyAPI(APIView):
         company.website = data.get("website", company.website)
         company.registration_number = data.get("registration_number", company.registration_number)
         company.tax_id = data.get("tax_id", company.tax_id)
-        company.is_primary = data.get("is_primary", company.is_primary) 
+        company.is_primary = data.get("is_primary", company.is_primary)
+
         company.save()
 
         serializer = CompanySerializer(company)
