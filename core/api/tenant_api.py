@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 from django.utils import timezone
 from core.models import Tenant
+from core.models import Tenant, Company
 from core.models.admin.admin_users import AdminUser
 
 class TenantAPI(APIView):
@@ -25,23 +26,69 @@ class TenantAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         if tenant_id:
             tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
             if not tenant:
                 return Response({"error": "Tenant not found"}, status=404)
-            return Response({"status": "success", "data": {"id": tenant.id, "name": tenant.name}})
-        tenants = list(Tenant.objects.filter(deleted_at__isnull=True).values("id", "name"))
-        return Response({"status": "success", "data": tenants})
 
-    def post(self, request):
+            company = Company.objects.filter(tenant_id=tenant.id).first() 
+
+            return Response({
+                "status": "success",
+                "data": {
+                    "id": tenant.id,
+                    "name": tenant.name,
+                    "company_name": company.name if company else None
+                }
+            })
+
+        tenants_qs = Tenant.objects.filter(deleted_at__isnull=True)
+
+        data = []
+        for tenant in tenants_qs:
+            company = Company.objects.filter(tenant_id=tenant.id).first()
+            data.append({
+                "id": tenant.id,
+                "name": tenant.name,
+                "company_id": company.id if company else None
+            })
+
+        return Response({"status": "success", "data": data})
+
+    def post(self, request, tenant_id=None):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
+        if tenant_id:
+            return Response({"error": "Invalid URL"}, status=400)
+
         name = request.data.get("name")
         if not name:
             return Response({"error": "Name is required"}, status=400)
-        tenant = Tenant.objects.create(name=name)
-        return Response({"status": "success", "data": {"id": tenant.id, "name": tenant.name}}, status=201)
+
+        base_subdomain = name.lower().replace(" ", "_")
+        subdomain = base_subdomain
+        count = 1
+
+        while Tenant.objects.filter(subdomain=subdomain).exists():
+            subdomain = f"{base_subdomain}_{count}"
+            count += 1
+
+        tenant = Tenant.objects.create(
+            name=name,
+            subdomain=subdomain
+        )
+
+        return Response({
+            "status": "success",
+            "data": {
+                "id": tenant.id,
+                "name": tenant.name,
+                "company_name": None
+            }
+        }, status=201)
 
     def put(self, request, tenant_id):
         _, error = self.get_admin_user(request)
@@ -58,9 +105,18 @@ class TenantAPI(APIView):
         _, error = self.get_admin_user(request)
         if error:
             return error
+
         tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
         if not tenant:
             return Response({"error": "Tenant not found"}, status=404)
+
+        if Company.objects.filter(tenant_id=tenant_id, deleted_at__isnull=True).exists():
+            return Response(
+                {"error": "Cannot delete tenant with active companies"},
+                status=400
+            )
+
         tenant.deleted_at = timezone.now()
         tenant.save()
+
         return Response({"status": "success", "message": "Tenant deleted"})
