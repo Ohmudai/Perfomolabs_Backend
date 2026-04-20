@@ -28,7 +28,7 @@ class RoleAPI(APIView):
         if error:
             return error
         if role_id:
-            role = Role.objects.filter(id=role_id).first()
+            role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
             if not role:
                 return Response({"error": "Role not found"}, status=404)
             return Response({
