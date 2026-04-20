@@ -95,8 +95,10 @@ def save_inspection(request):
                 required_width=data.get('requiredWidth'),
                 act_width=data.get('actWidth'),
                 shade=data.get('shade'),
-                gsm=data.get('gsm'),
-                length=data.get('length'),
+                gsm=data.get('gsm'),               
+                rejected_qty=data.get('rejected_qty'),
+                actual_qty = float(data.get('actual_qty') or 0),
+                length = float(data.get('actual_qty') or 0) * 1.09361,
                 short_qty=data.get('shortQty'),
                 created_by='admin',
                 updated_by='admin'

@@ -10,6 +10,8 @@ class RollInspectionEntry(models.Model):
 
     length = models.FloatField(null=True, blank=True)
     short_qty = models.FloatField(null=True, blank=True)
+    actual_qty = models.FloatField(null=True, blank=True)
+    rejected_qty = models.FloatField(null=True, blank=True)
 
     points = models.FloatField(null=True, blank=True)
     grade = models.CharField(max_length=10, null=True, blank=True)
