@@ -9,7 +9,6 @@ class MesCuttingLotPlanMarkerLayers(models.Model):
     lot_plan_marker_id = models.ForeignKey(MesCuttingLotPlanMarkers, on_delete=models.PROTECT,db_column='lot_plan_marker_id')
 
 
-
     id = models.AutoField(primary_key=True)
     lay_no = models.CharField(max_length=50)
     planned_plies = models.IntegerField(blank=False,default=0)

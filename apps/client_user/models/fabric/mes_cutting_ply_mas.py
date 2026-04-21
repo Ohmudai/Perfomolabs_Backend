@@ -3,6 +3,7 @@ from django.db import models
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
+from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 
 class MesCuttingPlyMasModel(models.Model):
 
@@ -10,10 +11,11 @@ class MesCuttingPlyMasModel(models.Model):
     gmt_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='gmt_color_id', related_name='gmt_color')
     fabric = models.ForeignKey(MesFabricTypeMas, on_delete=models.PROTECT,db_column='fabric_id')
     fabric_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='fab_color_id',related_name='fab_color')
+    
+    style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id')
 
    
     id = models.AutoField(primary_key=True)
-    style_id = models.IntegerField(null=True, blank=True)
     avg_cons = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)   
     per_pcs_ply = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)   
     total_plies = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)   

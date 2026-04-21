@@ -28,23 +28,29 @@ def get_marker_data(po_ids,style_id,color_id,fabric_id):
         return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id=color_id).values('size_id','size__name').distinct()
 
         for marker in return_data['marker_list']:
+            marker['cons'] = float(marker['cons'])
+            marker['ley_length'] = float(marker['ley_length'])
 
             for size in marker['size_list'] :
                 size_id = size['size_id']  
                 marker['size_id' + str(size_id)] = size['qty']             
         
-        pre_marker_size = len(return_data['marker_list'])             
+        pre_marker_size = len(return_data['marker_list'])   
+
+        mc = pre_marker_size + 1;          
         
         for i in range(10 - pre_marker_size):
             
             obj = {
-                "marker_name": 'M ' + str(i),  
+                "marker_name": 'M ' + str(mc),  
                 "ley_length": 0,
                 "cons" : 0,
                 "total" : 0,
                 "total_plies" : 0,
                 "total_fab_required" : 0
             }
+
+            mc += 1
             
             for size in return_data['header_sizes'] :
                 size_id = size['size_id']  
@@ -135,7 +141,7 @@ def get_ply_details(style_id,po_ids, gmt_color_id) :
    
     return_data['id'] = plyMasData['id'] if plyMasData else ''
 
-    MarkerQ =  """select mk.*, ifnull(pl.ply_det_id,'') as ply_det_id, ifnull(total_plies,0) as total_plies, ifnull(total_fab_required,0) as total_fab_required from (select id as marker_id, marker_name, total, cons, ley_length from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s and fabric_id = %s))mk left join (select id as ply_det_id, ley_length, total_plies, total_fab_required, marker_id from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"""
+    MarkerQ =  """select mk.*, ifnull(pl.ply_det_id,'') as ply_det_id, ifnull(total_plies,0) as total_plies, ifnull(eff,0) as eff, ifnull(ley_length_shrink,0) as ley_length_shrink, ifnull(ley_width_shrink,0) as ley_width_shrink, ifnull(total_fab_required,0) as total_fab_required from (select id as marker_id, marker_name, total, cons, ley_length from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s and fabric_id = %s))mk left join (select id as ply_det_id, ley_length, total_plies, total_fab_required, marker_id, eff, ley_length_shrink, ley_width_shrink from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"""
 
 
     with connection.cursor() as cursor:
@@ -206,4 +212,4 @@ def add_fab_req(style_id,plan_id,gmt_color_id,fabric_id,fabric_color_id, req_qty
         obj.save(update_fields=['req_qty'])
 
     else:
-        MesCuttingFabricReqMasModel.objects.create( style_id=style_id,plan_id=plan_id,gmt_color_id=gmt_color_id,fabric_id=fabric_id,fabric_color_id=fabric_color_id,req_qty=req_qty)
+        MesCuttingFabricReqMasModel.objects.create( style_id_id=style_id,plan_id_id=plan_id,gmt_color_id_id=gmt_color_id,fabric_id_id=fabric_id,fabric_color_id_id=fabric_color_id,req_qty=req_qty)
