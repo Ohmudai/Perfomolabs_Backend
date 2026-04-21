@@ -23,54 +23,72 @@ import traceback
 
 @api_view(['GET'])
 def get_inspection_init(request, qr_id):
-   
+
+    # Check already inspected
+    if RollInspectionEntry.objects.filter(qr_id=qr_id).exists():
+        return api_response('true', 1, 'error', 'Already inspected', {}, '')
+
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT 
-                d.id as roll_id,              
+                d.id as roll_id,
                 d.roll_no,
                 d.roll_wt,
-                m.id as grn_id,
+
+                m.id as grn_id,               
                 m.lot_no,
-                m.fab_color,
-                m.fab_name,
-                m.fab_type,
+
+                fm.name as fab_name,
+                ft.name as fab_type,
+                cm.name as fab_color,
+
                 m.fab_width,
                 m.grn_party,
-                d.fab_grn_id as fab_grn_id
+
+                d.fab_grn_id as fab_grn_id,
+                m.id as fab_grn_id
+
             FROM mes_fab_grn_det d
+
             JOIN mes_fab_grn_mas m 
                 ON d.fab_grn_id = m.id
+
+            LEFT JOIN mes_fabric_mas fm 
+                ON m.fab_id = fm.id
+
+            LEFT JOIN mes_fabric_type ft 
+                ON m.fab_type_id = ft.id
+
+            LEFT JOIN color_mas cm 
+                ON m.fab_color_id = cm.id
+
             WHERE d.id = %s
         """, [qr_id])
 
         row = cursor.fetchone()
 
-   
     if not row:
         return api_response('false', 1, 'Invalid QR', '', {}, '')
 
-  
     roll_data = {
         "roll_id": row[0],
         "roll_no": row[1],
         "roll_wt": row[2],
         "grn_id": row[3],
         "lot_no": row[4],
-        "fab_color": row[5],
-        "fab_name": row[6],
-        "fab_type": row[7],
+        "fab_name": row[5],
+        "fab_type": row[6],
+        "fab_color": row[7],
         "fab_width": row[8],
         "grn_party": row[9],
         "fab_grn_id": row[10],
     }
 
-  
     defects = list(
         MesDefectMas.objects.filter(type='fabric', status=True)
         .values('id', 'name', 'type')
     )
-   
+
     data = {
         "roll": roll_data,
         "defects": defects
@@ -78,6 +96,11 @@ def get_inspection_init(request, qr_id):
 
     return api_response('true', 0, 'success', '', data, '')
 
+
+import json
+import traceback
+from django.db import transaction, connection
+from rest_framework.decorators import api_view
 
 @api_view(['POST'])
 def save_inspection(request):
@@ -95,10 +118,10 @@ def save_inspection(request):
                 required_width=data.get('requiredWidth'),
                 act_width=data.get('actWidth'),
                 shade=data.get('shade'),
-                gsm=data.get('gsm'),               
+                gsm=data.get('gsm'),
                 rejected_qty=data.get('rejected_qty'),
-                actual_qty = float(data.get('actual_qty') or 0),
-                length = round(float(data.get('actual_qty') or 0) * 1.09361, 2),
+                actual_qty=float(data.get('actual_qty') or 0),
+                length=round(float(data.get('actual_qty') or 0) * 1.09361, 2),
                 short_qty=data.get('shortQty'),
                 created_by='admin',
                 updated_by='admin'
@@ -150,7 +173,6 @@ def save_inspection(request):
                     FROM mes_fab_grn_det 
                     WHERE id = %s
                 """, [fab_grn_det_id])
-
                 result = cursor.fetchone()
 
             if not result:
@@ -175,7 +197,6 @@ def save_inspection(request):
                     WHERE mas.id = %s
                     AND entry.id IS NOT NULL
                 """, [fab_grn_id])
-
                 row = cursor.fetchone()
 
             total_defects = float(row[0] or 0)
@@ -216,7 +237,7 @@ def save_inspection(request):
             ).count()
 
             RollInspectionEntryMas.objects.update_or_create(
-                fab_grn_id=fab_grn_id,
+                fab_grn_id_id=fab_grn_id,
                 defaults={
                     "total_defects": total_defects,
                     "total_length": total_length,

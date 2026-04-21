@@ -1,5 +1,7 @@
 from django.db import models
 
+from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
+
 class RollInspectionEntry(models.Model):
     qr_id = models.IntegerField(null=True, blank=True)
 
@@ -32,7 +34,8 @@ class RollInspectionEntry(models.Model):
         return f"RollInspection #{self.id}"
 
 class RollInspectionEntryMas(models.Model):
-    fab_grn_id = models.IntegerField(null=True, blank=True)
+    
+    fab_grn_id = models.ForeignKey( MesFabricGrnMas, on_delete=models.CASCADE,db_column='fab_grn_id', related_name='grn_list')
 
     total_defects = models.FloatField(default=0)
     total_length = models.FloatField(default=0)

@@ -51,6 +51,10 @@ class MesRackLineDetails(models.Model):
 
     capacity = models.IntegerField()
 
+    allotted = models.IntegerField()
+
+    balance = models.IntegerField()
+
     created_by = models.CharField(max_length=150)
 
     updated_by = models.CharField(max_length=150)

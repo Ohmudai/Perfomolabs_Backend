@@ -37,6 +37,7 @@ class MesFabricGrnMas(models.Model):
     grn_date = models.DateField(null=True, blank=True) 
     no_of_thans = models.IntegerField(null=True, blank=True) 
     no_of_rolls = models.IntegerField(null=True, blank=True) 
+    rack_allocation = models.IntegerField(null=True, blank=True) 
     total_qty = models.FloatField(default=0.000)    
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)    
