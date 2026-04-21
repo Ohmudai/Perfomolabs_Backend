@@ -28,23 +28,29 @@ def get_marker_data(po_ids,style_id,color_id,fabric_id):
         return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id=color_id).values('size_id','size__name').distinct()
 
         for marker in return_data['marker_list']:
+            marker['cons'] = float(marker['cons'])
+            marker['ley_length'] = float(marker['ley_length'])
 
             for size in marker['size_list'] :
                 size_id = size['size_id']  
                 marker['size_id' + str(size_id)] = size['qty']             
         
-        pre_marker_size = len(return_data['marker_list'])             
+        pre_marker_size = len(return_data['marker_list'])   
+
+        mc = pre_marker_size + 1;          
         
         for i in range(10 - pre_marker_size):
             
             obj = {
-                "marker_name": 'M ' + str(i),  
+                "marker_name": 'M ' + str(mc),  
                 "ley_length": 0,
                 "cons" : 0,
                 "total" : 0,
                 "total_plies" : 0,
                 "total_fab_required" : 0
             }
+
+            mc += 1
             
             for size in return_data['header_sizes'] :
                 size_id = size['size_id']  
