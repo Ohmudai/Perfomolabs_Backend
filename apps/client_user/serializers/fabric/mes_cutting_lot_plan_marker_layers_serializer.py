@@ -5,7 +5,7 @@ from apps.client_user.models.fabric.mes_cutting_marker_det import MesCuttingMark
 from apps.client_user.serializers.fabric.mes_cutting_ply_sizes_serializer import MesCuttingPlySizeSerializer
 
 
-class MesCuttingLotPlanMarkerSizeSerializer(serializers.ModelSerializer):    
+class MesCuttingLotPlanMarkerLayerSerializer(serializers.ModelSerializer):    
 
     class Meta:
         model = MesCuttingLotPlanMarkerLayers

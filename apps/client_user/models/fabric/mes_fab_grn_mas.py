@@ -16,6 +16,7 @@ class MesFabricGrnMas(models.Model):
     fab_color_id = models.ForeignKey( ColorMas, on_delete=models.PROTECT,db_column='fab_color_id')
     mill_id = models.ForeignKey( MesMillMasModel, on_delete=models.PROTECT,db_column='mill_id')
     uom_id = models.ForeignKey( UomMas, on_delete=models.PROTECT,db_column='uom_id')
+    w_uom_id = models.ForeignKey( UomMas, on_delete=models.PROTECT,db_column='w_uom_id', related_name='f_uom')
 
     
     id = models.AutoField(primary_key=True)
@@ -34,6 +35,7 @@ class MesFabricGrnMas(models.Model):
     than_no = models.CharField(max_length=100, null=True) 
     grn_no = models.IntegerField(null=True, blank=True) 
     grn_date = models.DateField(null=True, blank=True) 
+    no_of_thans = models.IntegerField(null=True, blank=True) 
     no_of_rolls = models.IntegerField(null=True, blank=True) 
     total_qty = models.FloatField(default=0.000)    
     created_by = models.IntegerField(null=True, blank=True)

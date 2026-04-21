@@ -33,15 +33,20 @@ class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
         for qty in qty_details :
 
             MesCuttingLotPlanSizes.objects.create(lot_plan_mas=lot_plan_mas, **qty)
+            
+        print(marker_list)  
 
         for marker in marker_list :
+              
             
             lay_details = marker.pop('lay_details',[])
             size_list = marker.pop('size_list',[])
 
             lot_marker = MesCuttingLotPlanMarkers.objects.create(lot_plan_mas_id=lot_plan_mas, **marker)
+            
 
-            for lay in lay_details :            
+            for lay in lay_details :     
+   
 
                 MesCuttingLotPlanMarkerLayers.objects.create(lot_plan_mas_id=lot_plan_mas,lot_plan_marker_id=lot_marker, **lay)
                 
