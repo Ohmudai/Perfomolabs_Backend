@@ -21,8 +21,8 @@ from django.db.models import Q, Count
 class getFabGrnListApi(APIView):
 
     def post(self, request):
-
-        queryset = MesFabricGrnMas.objects.all().order_by('id')
+        
+        queryset = MesFabricGrnMas.objects.select_related('style_id', 'party_id', 'fab_type_id','fab_id', 'fab_color_id', 'uom_id', 'mill_id').order_by('id')
         
         postdata =  request.data
 
@@ -71,7 +71,7 @@ class getGrnDetails(APIView) :
 
                 for i in range(return_data['no_of_rolls'] - roll_count):
                     return_data['roll_list'].append({
-                        "roll_no": 'Roll no : ' + str( roll_count + i + 1),
+                        "roll_no": str( roll_count + i + 1),
                     })
 
             
@@ -120,7 +120,14 @@ class getGrnRolls(APIView) :
 
     def get(self, request, grn_id) :
         
-        RawData = MesFabricGrnDet.objects.only('id').filter(grn_id=grn_id)
+        RawData = MesFabricGrnDet.objects.select_related(      'grn',
+        'grn__style_id',
+        'grn__party_id',
+        'grn__fab_type_id',
+        'grn__fab_id',
+        'grn__fab_color_id',
+        'grn__uom_id',
+        'grn__mill_id').filter(grn_id=grn_id)
         
         serializer = MesFabricGrnDetSerializer(RawData, many=True)
         
