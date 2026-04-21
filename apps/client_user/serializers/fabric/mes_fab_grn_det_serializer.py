@@ -7,4 +7,4 @@ class MesFabricGrnDetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesFabricGrnDet
-        fields = ['id', 'roll_no', 'roll_wt'] 
+        fields = ['id', 'roll_no', 'roll_wt','than_no'] 
