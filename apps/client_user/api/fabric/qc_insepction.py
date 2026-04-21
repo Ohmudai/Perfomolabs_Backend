@@ -98,7 +98,7 @@ def save_inspection(request):
                 gsm=data.get('gsm'),               
                 rejected_qty=data.get('rejected_qty'),
                 actual_qty = float(data.get('actual_qty') or 0),
-                length = float(data.get('actual_qty') or 0) * 1.09361,
+                length = round(float(data.get('actual_qty') or 0) * 1.09361, 2),
                 short_qty=data.get('shortQty'),
                 created_by='admin',
                 updated_by='admin'
@@ -271,6 +271,7 @@ class FabricInsepctionDetailAPI(APIView):
                         entry.act_width,
                         entry.gsm,
                         entry.length,
+                        entry.actual_qty,
                         entry.short_qty,
                         entry.status,
                         COALESCE(SUM(def.count), 0) AS total_defect_points,
@@ -397,12 +398,21 @@ class FabricInsepctionDetailAPI(APIView):
 
 
 
-class getRackSB(APIView) :
-     
-    def post(self,request) :
+class getRackSB(APIView):
 
-        Query = "select mes_rack_line_details.id as value,rack_name as name from mes_rack_line_details left join mes_rack_mas on mes_rack_mas.id =  mes_rack_line_details.rack_id where mes_rack_mas.status = %s;"
+    def post(self, request):
+
+        Query = """
+            SELECT 
+                rld.id AS value,
+                rld.rack_name AS name,
+                rld.capacity AS capacity_qty
+            FROM mes_rack_line_details rld
+            LEFT JOIN mes_rack_mas rm 
+                ON rm.id = rld.rack_id
+            WHERE rm.status = %s
+        """
 
         size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200) 
+
+        return api_response('false', '', 'success', '', size_data, '', 200)
