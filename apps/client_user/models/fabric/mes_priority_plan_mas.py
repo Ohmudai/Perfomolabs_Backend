@@ -1,10 +1,12 @@
 from django.db import models
 
+from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 
 class MesPriorityPlanMasModel(models.Model):
     
+    style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id')
+    
     id = models.AutoField(primary_key=True)
-    style_id = models.IntegerField(null=True, blank=True) 
     plan_no = models.CharField(max_length=190,blank=True) 
     po_ids = models.CharField(max_length=190,blank=True) 
     total_po_qty = models.IntegerField(null=True, blank=True) 

@@ -246,7 +246,7 @@ class getPriorotyNoList(APIView):
 
     def post(self, request):
 
-        queryset = MesPriorityPlanMasModel.objects.all().order_by('id')
+        queryset = MesPriorityPlanMasModel.objects.select_related('style_id').all().order_by('id')
         
         search =  request.POST.get('search')
 
@@ -389,7 +389,7 @@ class getFabRequestList(APIView):
 
     def post(self, request):
 
-        queryset = MesCuttingFabricReqMasModel.objects.all().order_by('id')
+        queryset = MesCuttingFabricReqMasModel.objects.select_related('style_id','plan_id', 'gmt_color_id', 'fabric_id', 'fabric_color_id').all().order_by('id')
         
         search =  request.POST.get('search')
 
@@ -400,6 +400,7 @@ class getFabRequestList(APIView):
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
 
+        print(queryset.first().style_id)
 
         result_page = paginator.paginate_queryset(queryset, request)
 
