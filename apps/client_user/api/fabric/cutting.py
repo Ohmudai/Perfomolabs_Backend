@@ -238,8 +238,6 @@ class getPoNosForStyle(APIView):
 
         queryset = CbrPoDetails.objects.filter(style_id=style_id).annotate(value=F('id'),name=Concat(F('po_no'),Value(' - '),Cast('po_ex_fac_dt', CharField()))).values('value', 'name', 'total_ord_qty')
 
-        for q  in queryset : 
-            q['value'] = str(q['value'])
 
         return api_response('false', '', 'success','', queryset ,'',200)
     
@@ -451,8 +449,10 @@ class getStlyeSB(APIView) :
         Query = "select id as value, style_no as name from mes_style_mas where status = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [1])
+
         
         return api_response('false','', 'success','',size_data,'',200)
+
     
 class getPlanSB(APIView) :
      
@@ -461,6 +461,7 @@ class getPlanSB(APIView) :
         Query = "select id as value , plan_no as name, po_ids from mes_priority_plan_mas where style_id =  %s;"
 
         size_data = RawQueryService.fetch_all(Query, [style_id])
+        
         
         return api_response('false','', 'success','',size_data,'',200)
 class GmtColorSB(APIView) :

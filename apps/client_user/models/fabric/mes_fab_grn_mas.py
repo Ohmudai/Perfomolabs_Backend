@@ -1,7 +1,22 @@
 from django.db import models
-
+from apps.client_user.models.Common.party import PartyMas
+from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
+from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
+from apps.client_user.models.Common.color import ColorMas
+from apps.client_user.models.Common.uom import UomMas
+from apps.client_user.models.fabric.mill import MesMillMasModel
 
 class MesFabricGrnMas(models.Model):
+
+    party_id = models.ForeignKey(PartyMas, on_delete=models.PROTECT,db_column='party_id')
+    style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id')
+    fab_id = models.ForeignKey( MesFabricMasModel, on_delete=models.PROTECT,db_column='fab_id')
+    fab_type_id = models.ForeignKey( MesFabricTypeMas, on_delete=models.PROTECT,db_column='fab_type_id')
+    fab_color_id = models.ForeignKey( ColorMas, on_delete=models.PROTECT,db_column='fab_color_id')
+    mill_id = models.ForeignKey( MesMillMasModel, on_delete=models.PROTECT,db_column='mill_id')
+    uom_id = models.ForeignKey( UomMas, on_delete=models.PROTECT,db_column='uom_id')
+
     
     id = models.AutoField(primary_key=True)
     po_no = models.CharField(max_length=100,blank=True) 
