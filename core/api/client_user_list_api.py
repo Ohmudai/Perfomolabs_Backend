@@ -9,6 +9,7 @@ from django.contrib.auth.hashers import make_password
 from django.db.models import Q
 from django.db.models import OuterRef, Subquery
 from core.models import Role
+from core.models import Permission
 
 
 class ClientUserAPI(APIView):
@@ -327,3 +328,107 @@ class ClientUserAPI(APIView):
         except Exception as e:
             print("ERROR:", str(e))
             return Response({"status": "error", "message": str(e)}, status=500)
+        
+        
+class UserPermissionAssignAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request, user_id):
+        # not used
+        return Response({"error": "Method not allowed"}, status=405)
+
+    def post(self, request, user_id):
+        _, error = ClientUserAPI().get_admin_user(request)
+        if error:
+            return error
+
+        user = User.objects.filter(user_id=user_id, deleted_at__isnull=True).first()
+        if not user:
+            return Response({"error": "User not found"}, status=404)
+
+        incoming_permissions = request.data.get("permissions", [])
+
+        if not isinstance(incoming_permissions, list):
+            return Response({"error": "permissions must be list"}, status=400)
+
+        valid_permissions = list(
+            Permission.objects.filter(
+                slug__in=incoming_permissions,
+                deleted_at__isnull=True
+            ).values_list("slug", flat=True)
+        )
+
+        if set(incoming_permissions) != set(valid_permissions):
+            return Response({"error": "Invalid permissions"}, status=400)
+
+        existing = user.permissions if isinstance(user.permissions, list) else []
+
+        user.permissions = list(set(existing + valid_permissions))
+        user.save()
+
+        return Response({
+            "status": "success",
+            "message": "Permissions assigned to user"
+        })
+    
+class UserPermissionRemoveAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request, user_id):
+        _, error = ClientUserAPI().get_admin_user(request)
+        if error:
+            return error
+
+        user = User.objects.filter(user_id=user_id, deleted_at__isnull=True).first()
+        if not user:
+            return Response({"error": "User not found"}, status=404)
+
+        remove_permissions = request.data.get("permissions", [])
+
+        if not isinstance(remove_permissions, list):
+            return Response({"error": "permissions must be list"}, status=400)
+
+        existing = user.permissions if isinstance(user.permissions, list) else []
+
+        user.permissions = [p for p in existing if p not in remove_permissions]
+        user.save()
+
+        return Response({
+            "status": "success",
+            "message": "Permissions removed from user"
+        })
+
+class UserPermissionListAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request, user_id):
+        _, error = ClientUserAPI().get_admin_user(request)
+        if error:
+            return error
+
+        user = User.objects.filter(user_id=user_id, deleted_at__isnull=True).first()
+        if not user:
+            return Response({"error": "User not found"}, status=404)
+
+        role_permissions = []
+        if user.role and isinstance(user.role.permissions, list):
+            role_permissions = user.role.permissions
+
+        user_permissions = user.permissions if isinstance(user.permissions, list) else []
+
+        combined = list(set(role_permissions + user_permissions))
+
+        permission_data = list(
+            Permission.objects.filter(
+                slug__in=combined,
+                deleted_at__isnull=True
+            ).values("id", "name", "slug", "module")
+        )
+
+        return Response({
+            "status": "success",
+            "data": permission_data
+        })

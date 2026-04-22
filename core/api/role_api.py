@@ -113,3 +113,144 @@ class RoleAPI(APIView):
         role.save()
 
         return Response({"status": "success", "message": "Role deleted"})
+    
+class RolePermissionAssignAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get_admin_user(self, request):
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return None, Response({"error": "No token"}, status=401)
+
+        token = auth_header.split(" ")[1]
+        decoded = AccessToken(token)
+
+        user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+        admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+
+        if not admin_user or not admin_user.is_super_admin:
+            return None, Response({"error": "Forbidden"}, status=403)
+
+        return admin_user, None
+
+    def post(self, request, role_id):
+        _, error = self.get_admin_user(request)
+        if error:
+            return error
+
+        role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
+        if not role:
+            return Response({"error": "Role not found"}, status=404)
+
+        incoming_permissions = request.data.get("permissions", [])
+
+        if not isinstance(incoming_permissions, list):
+            return Response({"error": "permissions must be list"}, status=400)
+
+        valid_permissions = list(
+            Permission.objects.filter(
+                slug__in=incoming_permissions,
+                deleted_at__isnull=True
+            ).values_list("slug", flat=True)
+        )
+
+        if set(incoming_permissions) != set(valid_permissions):
+            return Response({"error": "Invalid permissions"}, status=400)
+
+        existing = role.permissions if isinstance(role.permissions, list) else []
+
+        role.permissions = list(set(existing + valid_permissions))
+        role.save()
+
+        return Response({
+            "status": "success",
+            "message": "Permissions assigned to role"
+        })
+    
+class RolePermissionRemoveAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get_admin_user(self, request):
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return None, Response({"error": "No token"}, status=401)
+
+        token = auth_header.split(" ")[1]
+        decoded = AccessToken(token)
+
+        user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+        admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+
+        if not admin_user or not admin_user.is_super_admin:
+            return None, Response({"error": "Forbidden"}, status=403)
+
+        return admin_user, None
+
+    def post(self, request, role_id):
+        _, error = self.get_admin_user(request)
+        if error:
+            return error
+
+        role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
+        if not role:
+            return Response({"error": "Role not found"}, status=404)
+
+        remove_permissions = request.data.get("permissions", [])
+
+        if not isinstance(remove_permissions, list):
+            return Response({"error": "permissions must be list"}, status=400)
+
+        existing = role.permissions if isinstance(role.permissions, list) else []
+
+        role.permissions = [p for p in existing if p not in remove_permissions]
+        role.save()
+
+        return Response({
+            "status": "success",
+            "message": "Permissions removed from role"
+        })
+    
+class RolePermissionListAPI(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get_admin_user(self, request):
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return None, Response({"error": "No token"}, status=401)
+
+        token = auth_header.split(" ")[1]
+        decoded = AccessToken(token)
+
+        user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+        admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+
+        if not admin_user or not admin_user.is_super_admin:
+            return None, Response({"error": "Forbidden"}, status=403)
+
+        return admin_user, None
+
+    def get(self, request, role_id):
+        _, error = self.get_admin_user(request)
+        if error:
+            return error
+
+        role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
+        if not role:
+            return Response({"error": "Role not found"}, status=404)
+
+        permissions = role.permissions if isinstance(role.permissions, list) else []
+
+        permission_data = list(
+            Permission.objects.filter(
+                slug__in=permissions,
+                deleted_at__isnull=True
+            ).values("id", "name", "slug", "module")
+        )
+
+        return Response({
+            "status": "success",
+            "data": permission_data
+        })
