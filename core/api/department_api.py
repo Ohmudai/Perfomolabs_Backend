@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 from django.utils import timezone
-
+from core.models import User
 from core.models import Department
 from core.models.admin.admin_users import AdminUser
 from core.serializers.department_serializer import DepartmentSerializer
@@ -92,7 +92,11 @@ class DepartmentAPI(APIView):
                 name=serializer.validated_data["name"],
                 tenant=serializer.validated_data["tenant"],
                 company=serializer.validated_data["company"],
-                code=serializer.validated_data["code"]
+                code=serializer.validated_data["code"],
+                description=serializer.validated_data.get("description"),
+                cost_center_code=serializer.validated_data.get("cost_center_code"),
+                is_active=serializer.validated_data.get("is_active", True),
+                manager=serializer.validated_data.get("manager")
             )
 
             return Response(
@@ -119,6 +123,10 @@ class DepartmentAPI(APIView):
             return Response({"error": "Department not found"}, status=404)
 
         department.name = request.data.get("name", department.name)
+        department.code = request.data.get("code", department.code)
+        department.description = request.data.get("description", department.description)
+        department.cost_center_code = request.data.get("cost_center_code", department.cost_center_code)
+        department.is_active = request.data.get("is_active", department.is_active)
         department.save()
 
         return Response({"status": "success", "message": "Department updated"})
@@ -135,6 +143,13 @@ class DepartmentAPI(APIView):
 
         if not department:
             return Response({"error": "Department not found"}, status=404)
+        
+        if User.objects.filter(department=department, is_active=True).exists():
+            return Response(
+                {"error": "Cannot delete department with active users"},
+                status=400
+            )
+
 
         department.deleted_at = timezone.now()
         department.save()
