@@ -91,8 +91,7 @@ class BulkUploadService:
 
                     is_active=True
                 )
-
-                # ✅ ONLY inside try
+           
                 users_to_create.append(user)
                 new_user_emails.append(data["email"])
                 upload_log.success_count += 1

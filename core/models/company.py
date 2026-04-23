@@ -2,7 +2,7 @@ from django.db import models
 from core.models.tenant import Tenant
 
 class Company(models.Model):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="companies")
     name = models.CharField(max_length=191)
     company_type = models.CharField(max_length=100)
     code = models.CharField(max_length=50)
