@@ -48,7 +48,11 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
         ply_mas = MesCuttingPlyMasModel.objects.create(**validated_data)
 
+        print(ply_mas)
+
         for marker in marker_list :
+            
+            marker.pop('pre_total_fab_required', None)
 
             size_list = marker.pop('size_list',[])
 
@@ -56,7 +60,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
             req_qty = float(marker.get('total_fab_required', 0))
 
-            add_fab_req(ply_mas.style_id,1,ply_mas.gmt_color_id,1,1,req_qty)
+            add_fab_req(ply_mas.style_id_id,ply_mas.plan_id,ply_mas.gmt_color_id,ply_mas.fabric_id,ply_mas.fabric_color_id,req_qty)
             
             for size in size_list:
                 
@@ -69,6 +73,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
 
+
         marker_list = validated_data.pop('marker_list', [])   
         
         for attr, value in validated_data.items():
@@ -80,13 +85,16 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
             ply_det_id = marker.get('id')
 
             size_list = marker.pop('size_list', [])
+
+            req_qty = float(marker.get('total_fab_required', 0)) - float(marker.get('pre_total_fab_required') or 0)
+
+            marker.pop('pre_total_fab_required', None)
+
             
             if ply_det_id:
 
                 ply_data = MesCuttingPlyDetModel.objects.filter(id=ply_det_id,ply_mas=instance).first()
-                
-                print(ply_data)
-                
+                                
                 if ply_data:
 
                     for key, value in marker.items():
@@ -95,11 +103,10 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
                         ply_data.save()
                 
-                req_qty = float(marker.get('total_fab_required', 0)) - float(marker.get('pre_total_fab_required') or 0)
-
+                
                 add_fab_req(instance.style_id,1,instance.gmt_color_id,1,1,req_qty)
             
-            for size in size_list:
+                for size in size_list:
 
                     size_id = size.get('size_id')
                     size.pop('id', None)

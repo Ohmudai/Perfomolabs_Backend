@@ -2,6 +2,8 @@
 # fabric module models
 
 from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
+from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.mill import MesMillMasModel
 from apps.client_user.models.fabric.grey_fabric_type import MesGreyFabricTypeMas
 from apps.client_user.models.fabric.fab_po_list import FabPoList
 from apps.client_user.models.fabric.fabric_godown_mas import MesFabricGodownMas
