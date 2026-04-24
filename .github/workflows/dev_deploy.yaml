@@ -302,7 +302,7 @@ jobs:
             }
 
             NETWORK_NAME="mes-dev-net"
-            MYSQL_CONTAINER="mes-dev-mysql-db"
+            MYSQL_CONTAINER="mes-mysql-dbs"
 
             # Create network if not exists
             docker network create $NETWORK_NAME 2>/dev/null || true
@@ -425,7 +425,7 @@ jobs:
               $IMAGE_NAME
 
             echo "Deployment completed successfully"
-            docker ps | grep -E "mes-dev-backend|mes-dev-mysql-db"
+            docker ps | grep -E "mes-dev-backend|mes-mysql-dbs"
 
       - name: Health Check
         if: ${{ github.event.inputs.health_check_strict == 'true' }}
@@ -481,7 +481,7 @@ jobs:
               -o UserKnownHostsFile=/dev/null \
               -i "$SSH_KEY_FILE" \
               ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} \
-              "docker logs mes-dev-backend --tail 50 && docker logs mes-dev-mysql-db --tail 20" || echo "Could not fetch logs"
+              "docker logs mes-dev-backend --tail 50 && docker logs mes-mysql-dbs --tail 20" || echo "Could not fetch logs"
               
           rm -f "$SSH_KEY_FILE"
 
@@ -585,7 +585,7 @@ jobs:
           echo ""
           echo "SERVER INFO:"
           echo "- Container Name: mes-dev-backend"
-          echo "- Database Container: mes-dev-mysql-db"
+          echo "- Database Container: mes-mysql-dbs"
           echo "- Ports: 8080:8000"
           echo "- Network: mes-dev-net"
           echo "- Volumes: Logs, Static, Media, Cache, MySQL Data"

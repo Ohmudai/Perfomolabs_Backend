@@ -34,7 +34,11 @@ from core.api.user_password_api import (
 )
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
+from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
+
+from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
+
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB
@@ -42,10 +46,14 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
+from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSave, FabIssueList, FabIssueUpdate,SaveLayEntry
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
 
-from apps.client_user.api.fabric.qc_insepction import save_inspection
+# from apps.client_user.api.fabric.fab_grn import getFabricGrn
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation
+
+from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
@@ -289,7 +297,9 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
+    path('api/inspection/init/<int:qr_id>/', get_inspection_init),
     path("api/qc_insepction/add/", save_inspection),
+    path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
     #Defect Category Master
@@ -310,7 +320,8 @@ urlpatterns = [
     path("api/defect", DefectMasAPI.as_view()),
     path("api/defect/list", GetDefectList.as_view()),
     path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
-
+   path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
+   path("api/masters/RackSB/", getRackSB.as_view()),
 
 
     #Defect Master
@@ -370,6 +381,28 @@ urlpatterns = [
     # cutting management
     # cutting management
 
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    path("api/fab_issue/get-request-details/<int:req_id>/", get_request_details.as_view),
+    path('api/fab_issue/save', FabIssueSave.as_view()),
+    path('api/fab_issue/list', FabIssueList.as_view()),
+    path('api/fab_issue/update', FabIssueUpdate.as_view()),
+    # path("api/fab_issue/getReqNoSB", getReqNoSB),
+
+    ##Fabirc Issue
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    ## Lay Entry
+    ## Lay Entry
+
+    path('api/lay_entry/save/', SaveLayEntry.as_view()),
+
+    ## Lay Entry
+    ## Lay Entry
+    ## Lay Entry
+
 
     # ================= MASTER SECTION APIs =================
 
@@ -425,6 +458,19 @@ urlpatterns = [
     path("api/admin/roles/", RoleAPI.as_view()),
     path("api/admin/roles/<int:role_id>/", RoleAPI.as_view()),
 
+    # urls.py
+    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
+    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
+    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
+
+    #fabric_inspection
+
+
+    ##rack Allocation
+    ##rack Allocation
+
+
+    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
     #permission
     path("api/admin/permissions/", PermissionAPI.as_view()),
     path("api/admin/permissions/<int:permission_id>/", PermissionAPI.as_view()),

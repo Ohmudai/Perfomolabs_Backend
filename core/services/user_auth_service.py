@@ -2,7 +2,7 @@ import hashlib
 from datetime import timedelta
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth.hashers import check_password
+import bcrypt
 
 from core.models.user.users import User
 from core.models.auth.refresh_token import AuthRefreshToken
@@ -55,8 +55,15 @@ class UserAuthService:
                 user.locked_until = None
                 user.failed_login_attempts = 0
                 user.save()
+        if not user.password_hash:
+            return None, "Invalid credentials"
 
-        if not check_password(password, user.password_hash):
+        # if not check_password(password, user.password_hash):
+        # print("Entered:", password)
+        # print(user.password_hash)
+        stored_hash = user.password_hash.encode("utf-8") if isinstance(user.password_hash, str) else user.password_hash
+        # print(stored_hash)
+        if not bcrypt.checkpw(password.encode("utf-8"), stored_hash):
             user.failed_login_attempts += 1
 
             if user.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
