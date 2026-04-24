@@ -2,15 +2,46 @@ from rest_framework import serializers
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.models.fabric.mes_cutting_marker_det import MesCuttingMarkerDet
 from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMarkerSizes
+
+from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
+from apps.client_user.models.Common.color import ColorMas
+from apps.client_user.models.fabric.fabric import MesFabricMasModel
+
+
 from apps.client_user.serializers.fabric.mes_cutting_marker_det_serializer import MesCuttingMarkerDetSerializer
 
 class MesCuttingMarkerMasSerializer(serializers.ModelSerializer):
 
-    marker_list = MesCuttingMarkerDetSerializer(many=True)    
+    marker_list = MesCuttingMarkerDetSerializer(many=True)   
+
+    style_id = serializers.PrimaryKeyRelatedField(
+        queryset=MesStyleMasModel.objects.all(),
+        source='style'
+    ) 
+
+    gmt_color_id = serializers.PrimaryKeyRelatedField(
+    queryset=ColorMas.objects.all(),
+    source='gmt_color'
+    )
+
+    fabric_id = serializers.PrimaryKeyRelatedField(
+    queryset=MesFabricMasModel.objects.all(),
+    source='fabric'
+    )   
+
+    fab_color_id = serializers.PrimaryKeyRelatedField(
+        queryset=ColorMas.objects.all(),
+        source='fabric_color'
+    )
+
+    part_id = serializers.PrimaryKeyRelatedField(
+        queryset=ColorMas.objects.all(),
+        source='part'
+    )
 
     class Meta:
         model = MesCuttingMarkerMas
-        fields = ['id', 'style_id', 'color_id', 'fabric_id', 'created_by', 'created_at', 'updated_by', 'updated_at','marker_list']
+        fields = ['id', 'style_id', 'gmt_color_id','fabric_id','fab_color_id', 'part_id', 'created_by', 'created_at', 'updated_by', 'updated_at','marker_list']
 
     def create(self, validated_data):
 

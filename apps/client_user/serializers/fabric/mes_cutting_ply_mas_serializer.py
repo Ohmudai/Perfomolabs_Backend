@@ -5,7 +5,7 @@ from apps.client_user.models.fabric.mes_cutting_ply_sizes import MesCuttingPlySi
 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.Common.color import ColorMas
-from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
+from apps.client_user.models.fabric.fabric import MesFabricMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_ply_det_serializer import MesCuttingPlyDetSerializer
 from apps.client_user.services.marker_service import add_fab_req
@@ -27,7 +27,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
     )
 
     fabric_id = serializers.PrimaryKeyRelatedField(
-        queryset=MesFabricTypeMas.objects.all(),
+        queryset=MesFabricMasModel.objects.all(),
         source='fabric'
     )
 

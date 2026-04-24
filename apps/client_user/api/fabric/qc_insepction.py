@@ -7,7 +7,6 @@ from apps.client_user.models.fabric.roll_inspection_entry import RollInspectionE
 from apps.client_user.models.fabric.roll_inspection_defect import RollInspectionDefect
 from django.db import transaction
 from django.http import JsonResponse
-from django.db import connection
 import json
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny

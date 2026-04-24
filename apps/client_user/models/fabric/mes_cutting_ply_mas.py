@@ -2,14 +2,14 @@ from django.db import models
 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.Common.color import ColorMas
-from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
+from apps.client_user.models.fabric.fabric import MesFabricMasModel
 from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 
 class MesCuttingPlyMasModel(models.Model):
 
     plan = models.ForeignKey(MesPriorityPlanMasModel, on_delete=models.PROTECT,db_column='plan_id')
     gmt_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='gmt_color_id', related_name='gmt_color')
-    fabric = models.ForeignKey(MesFabricTypeMas, on_delete=models.PROTECT,db_column='fabric_id')
+    fabric = models.ForeignKey(MesFabricMasModel, on_delete=models.PROTECT,db_column='fabric_id')
     fabric_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='fab_color_id',related_name='fab_color')
     
     style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id')

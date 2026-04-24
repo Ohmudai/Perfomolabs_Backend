@@ -15,9 +15,9 @@ from apps.client_user.services.raw_query_service import RawQueryService
 
 from django.db import connection
 
-def get_marker_data(po_ids,style_id,color_id,fabric_id):
+def get_marker_data(po_ids,style_id,gmt_color_id,fabric_id):
 
-    rawData = MesCuttingMarkerMas.objects.filter( style_id = style_id, color_id = color_id,fabric_id = fabric_id)        
+    rawData = MesCuttingMarkerMas.objects.filter( style_id = style_id, gmt_color_id = gmt_color_id,fabric_id = fabric_id)        
     
     if rawData :
 
@@ -25,7 +25,7 @@ def get_marker_data(po_ids,style_id,color_id,fabric_id):
 
         return_data = serializer.data[0]
 
-        return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id=color_id).values('size_id','size__name').distinct()
+        return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id = gmt_color_id).values('size_id','size__name').distinct()
 
         for marker in return_data['marker_list']:
             marker['cons'] = float(marker['cons'])
@@ -64,7 +64,7 @@ def get_marker_data(po_ids,style_id,color_id,fabric_id):
 
         return_data['id'] = ''
         
-        return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id=color_id).values('size_id','size__name').distinct()   
+        return_data['header_sizes'] = CbrPoSizewise.objects.filter(po_id__in = po_ids, color_id= gmt_color_id).values('size_id','size__name').distinct()   
 
         return_data['marker_list'] = []
 
@@ -122,8 +122,6 @@ def get_qty_details(po_ids,color_id):
 
 
 def get_ply_details(style_id,po_ids, gmt_color_id) :     
-
-    fabric_id = 1
     
     po_ids2 = list(map(int, po_ids))
 
@@ -141,7 +139,7 @@ def get_ply_details(style_id,po_ids, gmt_color_id) :
    
     return_data['id'] = plyMasData['id'] if plyMasData else ''
 
-    MarkerQ =  """select mk.*, ifnull(pl.ply_det_id,'') as ply_det_id, ifnull(total_plies,0) as total_plies, ifnull(eff,0) as eff, ifnull(ley_length_shrink,0) as ley_length_shrink, ifnull(ley_width_shrink,0) as ley_width_shrink, ifnull(total_fab_required,0) as total_fab_required from (select id as marker_id, marker_name, total, cons, ley_length from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s and fabric_id = %s))mk left join (select id as ply_det_id, ley_length, total_plies, total_fab_required, marker_id, eff, ley_length_shrink, ley_width_shrink from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"""
+    MarkerQ =  """select mk.*, ifnull(pl.ply_det_id,'') as ply_det_id, ifnull(total_plies,0) as total_plies, ifnull(eff,0) as eff, ifnull(ley_length_shrink,0) as ley_length_shrink, ifnull(ley_width_shrink,0) as ley_width_shrink, ifnull(total_fab_required,0) as total_fab_required from (select id as marker_id, marker_name, total, cons, ley_length from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and gmt_color_id = %s and fabric_id = %s))mk left join (select id as ply_det_id, ley_length, total_plies, total_fab_required, marker_id, eff, ley_length_shrink, ley_width_shrink from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"""
 
 
     with connection.cursor() as cursor:
