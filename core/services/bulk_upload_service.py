@@ -62,7 +62,7 @@ class BulkUploadService:
 
                 company = Company.objects.filter(
                     name=data["company_name"]
-                ).values("id", "tenant_id").first()
+                ).values("id").first()
 
                 if not company:
                     raise Exception("Company not found")
@@ -86,13 +86,12 @@ class BulkUploadService:
 
                     company_id=company["id"],
                     department_id=department["id"],
-                    tenant_id=company["tenant_id"],
+                    tenant_id=department["tenant_id"],
                     role_id=role_id,
 
                     is_active=True
                 )
-
-                # ✅ ONLY inside try
+           
                 users_to_create.append(user)
                 new_user_emails.append(data["email"])
                 upload_log.success_count += 1
