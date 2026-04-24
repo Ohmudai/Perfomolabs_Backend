@@ -59,8 +59,10 @@ class UserAuthService:
             return None, "Invalid credentials"
 
         # if not check_password(password, user.password_hash):
+        # print("Entered:", password)
+        # print(user.password_hash)
         stored_hash = user.password_hash.encode("utf-8") if isinstance(user.password_hash, str) else user.password_hash
-
+        # print(stored_hash)
         if not bcrypt.checkpw(password.encode("utf-8"), stored_hash):
             user.failed_login_attempts += 1
 
