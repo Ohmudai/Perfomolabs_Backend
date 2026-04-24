@@ -5,7 +5,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from core.models.admin.admin_users import AdminUser
 from core.models import User, Company
 from django.utils import timezone
-from django.contrib.auth.hashers import make_password
+import bcrypt
 from django.db.models import Q
 from django.db.models import OuterRef, Subquery
 from core.models import Role
@@ -252,7 +252,10 @@ class ClientUserAPI(APIView):
                     
                     if field == "password":
                         if value and value.strip():
-                            user.password_hash = make_password(value)
+                            user.password_hash = bcrypt.hashpw(
+                                value.encode("utf-8"),
+                                bcrypt.gensalt()
+                            ).decode("utf-8")
                     else:
                         setattr(user, field, value)
             user.save()
@@ -282,8 +285,10 @@ class ClientUserAPI(APIView):
             user = User.objects.create(
                 username=data.get("username"),
                 email=data.get("email"),
-                password_hash=make_password(data.get("password")),
-
+                password_hash=bcrypt.hashpw(
+                    data.get("password").encode("utf-8"),
+                    bcrypt.gensalt()
+                ).decode("utf-8"),
                 first_name=data.get("first_name"),
                 last_name=data.get("last_name"),
                 phone_number=data.get("phone_number"),

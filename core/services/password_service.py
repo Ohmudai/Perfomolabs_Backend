@@ -73,6 +73,7 @@ class PasswordService:
         reset_pass_link = f"{os.getenv('RESET_PASS_URL').rstrip('/')}/set-password?token={reset_token}&email={user.email}&userType={user_type}"
 
         try:
+            
             if is_new_user:
                 subject = "Set Your Password"
                 message = f"""
