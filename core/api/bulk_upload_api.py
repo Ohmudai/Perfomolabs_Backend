@@ -74,6 +74,17 @@ class BulkUploadAPI(APIView):
                 admin_user=user
             )
 
+            log.refresh_from_db()
+
+            if log.failure_count > 0:
+                return Response(
+                    {
+                        "message": "Bulk upload completed with errors. Use upload_id to download error file.",
+                        "upload_id": str(log.upload_id)
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             return Response(
                 {
                     "message": "File uploaded successfully.",

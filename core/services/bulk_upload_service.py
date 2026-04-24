@@ -32,23 +32,25 @@ class BulkUploadService:
 
         # Fetch existing emails (single query)
         existing_emails = set(
-            User.objects.filter(email__in=emails)
+            User.objects.filter(email__in=emails, deleted_at__isnull=True)
             .values_list("email", flat=True)
         )
 
         upload_log.total_records = len(df)
         upload_log.save()
 
-        role = Role.objects.filter(name="USER").values("id").first()
+        # role = Role.objects.filter(name="USER").values("id").first()
 
-        if not role:
-            raise Exception("Default USER role not configured")
+        # if not role:
+        #     raise Exception("Default USER role not configured")
 
-        role_id = role["id"]
+        # role_id = role["id"]
+        role_id = None
 
         users_to_create = []
         failed_rows = []
         new_user_emails = []
+        restored_user_emails = []
 
         for _, row in df.iterrows():
             try:
@@ -56,13 +58,62 @@ class BulkUploadService:
 
                 cls._validate_row_data(data)
 
-                # Check duplicate
+               
+                soft_deleted_user = User.objects.filter(
+                    email=data["email"],
+                    deleted_at__isnull=False
+                ).first()
+
+                if soft_deleted_user:
+                    # Restore
+                    soft_deleted_user.deleted_at = None
+                    soft_deleted_user.is_active = True
+
+                    # Update fields
+                    soft_deleted_user.username = data["username"]
+                    soft_deleted_user.first_name = data["first_name"]
+                    soft_deleted_user.last_name = data["last_name"]
+                    soft_deleted_user.phone_number = data["phone_number"]
+                    soft_deleted_user.designation = data["designation"]
+                    soft_deleted_user.employee_id = data["employee_id"]
+
+                    company = Company.objects.filter(
+                        name=data["company_name"]
+                    ).values("id").first()
+
+                    if not company:
+                        raise Exception("Company not found")
+
+                    department = Department.objects.filter(
+                        name=data["department_name"],
+                        company_id=company["id"]
+                    ).values("id").first()
+
+                    if not department:
+                        raise Exception("Department not found")
+
+                    soft_deleted_user.company_id = company["id"]
+                    soft_deleted_user.department_id = department["id"]
+                    soft_deleted_user.tenant_id = None
+                    # soft_deleted_user.role_id = role_id
+                    soft_deleted_user.role_id = None
+
+                    soft_deleted_user.save()
+
+                    restored_user_emails.append(data["email"])
+                    upload_log.success_count += 1
+                    upload_log.processed_records += 1
+
+                    continue  
+
+                # STEP 2: Check active duplicate
                 if data["email"] in existing_emails:
                     raise Exception("User with this email already exists")
 
+                # STEP 3: Normal user creation
                 company = Company.objects.filter(
                     name=data["company_name"]
-                ).values("id", "tenant_id").first()
+                ).values("id").first()
 
                 if not company:
                     raise Exception("Company not found")
@@ -83,7 +134,6 @@ class BulkUploadService:
                     phone_number=data["phone_number"],
                     designation=data["designation"],
                     employee_id=data["employee_id"],
-
                     company_id=company["id"],
                     department_id=department["id"],
                     tenant_id=company["tenant_id"],
@@ -92,7 +142,6 @@ class BulkUploadService:
                     is_active=True
                 )
 
-                # ✅ ONLY inside try
                 users_to_create.append(user)
                 new_user_emails.append(data["email"])
                 upload_log.success_count += 1
@@ -117,24 +166,28 @@ class BulkUploadService:
 
             # Send password setup email
             try:
-                created_users = User.objects.filter(email__in=new_user_emails)
+                all_emails = new_user_emails + restored_user_emails
 
-                for user in created_users:
-                    try:
-                        PasswordService.request_reset("user", user.email, is_new_user=True)
-                    except Exception as e:
-                        print(f"EMAIL FAILED for {user.email}: {str(e)}")
+                if all_emails:
+                    users = User.objects.filter(email__in=all_emails)
+
+                    for user in users:
+                        try:
+                            PasswordService.request_reset("user", user.email, is_new_user=True)
+                        except Exception as e:
+                            print(f"EMAIL FAILED for {user.email}: {str(e)}")
 
             except Exception as e:
                 print("Error while sending emails:", str(e))
 
-        # Error file
-        if failed_rows:
-            error_file_path = cls._generate_error_file(failed_rows)
-            upload_log.error_file_path = error_file_path
+            # ERROR FILE
 
-        upload_log.status = "COMPLETED"
-        upload_log.save()
+            if failed_rows:
+                error_file_path = cls._generate_error_file(failed_rows)
+                upload_log.error_file_path = error_file_path
+
+            upload_log.status = "COMPLETED"
+            upload_log.save()
 
     # ---------------- HELPERS ---------------- #
 
@@ -185,7 +238,7 @@ class BulkUploadService:
             company=company,
             department=department,
             tenant=company.tenant,
-            role_id=role_id,
+            role_id=None,
             is_active=True
         )
 
@@ -216,8 +269,8 @@ class BulkUploadService:
         if not re.match(email_pattern, email):
             raise ValueError(f"Invalid email format: {email}")
        
-        if User.objects.filter(email=email).exists():
-            raise ValueError(f"Email already exists: {email}")
+        # if User.objects.filter(email=email, deleted_at__isnull=True).exists():
+        #     raise ValueError(f"Email already exists: {email}")
      
         data["email"] = email
 

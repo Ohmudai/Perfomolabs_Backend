@@ -91,7 +91,7 @@ from core.api.role_api import (
     RolePermissionRemoveAPI,
     RolePermissionListAPI
 )
-
+from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
 
 
 
@@ -437,4 +437,8 @@ urlpatterns = [
     path("api/admin/user/<int:user_id>/remove-permissions/", UserPermissionRemoveAPI.as_view()),
     path("api/admin/user/<int:user_id>/permissions/", UserPermissionListAPI.as_view()),
     path("api/admin/user/<int:user_id>/effective-permissions/", EffectivePermissionAPI.as_view()),
+
+    # Bulk Tenant Upload
+    path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
+    path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
 ]
