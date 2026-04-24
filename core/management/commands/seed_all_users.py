@@ -115,9 +115,7 @@ class Command(BaseCommand):
             }
         )
         self.stdout.write(self.style.SUCCESS(f"Normal User '{user_email}' seeded."))
-        # --------------------------
         # Normal Admin in User table (separate)
-        # --------------------------
         admin_user_role = Role.objects.filter(tenant=tenant, slug="ADMIN").first()
         if not admin_user_role:
             self.stdout.write(self.style.ERROR("ADMIN role not found for tenant."))

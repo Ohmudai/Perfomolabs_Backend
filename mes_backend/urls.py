@@ -81,7 +81,8 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
-from core.api.client_user_list_api import ClientUserAPI
+from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
+from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
@@ -91,6 +92,18 @@ from core.api.tenant_api import TenantAPI
 from core.api.company_api import CompanyAPI
 from core.api.department_api import DepartmentAPI
 from core.api.role_api import RoleAPI
+from core.api.bulk_upload_api import BulkUploadAPI
+from core.api.permission_api import PermissionAPI
+from core.api.role_api import (
+    RolePermissionAssignAPI,
+    RolePermissionRemoveAPI,
+    RolePermissionListAPI
+)
+from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+
+
+
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -136,6 +149,11 @@ urlpatterns = [
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
     path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
     path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
+
+    #bulk upload
+    path("api/admin/client-user/bulk-upload/", BulkUploadAPI.as_view()),
+    path("api/admin/client-user/bulk-upload/download/<uuid:upload_id>/", BulkUploadAPI.as_view()),
+
     # fabric masters
     # fabric masters
     
@@ -453,4 +471,20 @@ urlpatterns = [
 
 
     path('api/rack_allocation/add/', saveRackAllocation.as_view()),
+    #permission
+    path("api/admin/permissions/", PermissionAPI.as_view()),
+    path("api/admin/permissions/<int:permission_id>/", PermissionAPI.as_view()),
+
+    path("api/admin/role/<int:role_id>/assign-permissions/", RolePermissionAssignAPI.as_view()),
+    path("api/admin/role/<int:role_id>/remove-permissions/", RolePermissionRemoveAPI.as_view()),
+    path("api/admin/role/<int:role_id>/permissions/", RolePermissionListAPI.as_view()),
+
+    path("api/admin/user/<int:user_id>/assign-permissions/", UserPermissionAssignAPI.as_view()),
+    path("api/admin/user/<int:user_id>/remove-permissions/", UserPermissionRemoveAPI.as_view()),
+    path("api/admin/user/<int:user_id>/permissions/", UserPermissionListAPI.as_view()),
+    path("api/admin/user/<int:user_id>/effective-permissions/", EffectivePermissionAPI.as_view()),
+
+    # Bulk Tenant Upload
+    path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
+    path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
 ]

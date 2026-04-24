@@ -9,13 +9,14 @@ from apps.client_user.models.fabric.mill import MesMillMasModel
 
 class MesFabricGrnMas(models.Model):
 
-    party_id = models.ForeignKey(PartyMas, on_delete=models.PROTECT,db_column='party_id')
-    style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id')
-    fab_id = models.ForeignKey( MesFabricMasModel, on_delete=models.PROTECT,db_column='fab_id')
-    fab_type_id = models.ForeignKey( MesFabricTypeMas, on_delete=models.PROTECT,db_column='fab_type_id')
-    fab_color_id = models.ForeignKey( ColorMas, on_delete=models.PROTECT,db_column='fab_color_id')
-    mill_id = models.ForeignKey( MesMillMasModel, on_delete=models.PROTECT,db_column='mill_id')
-    uom_id = models.ForeignKey( UomMas, on_delete=models.PROTECT,db_column='uom_id')
+    party_id = models.ForeignKey(PartyMas, on_delete=models.PROTECT,db_column='party_id', null=True, blank=True)
+    style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id', null=True, blank=True)
+    fab_id = models.ForeignKey( MesFabricMasModel, on_delete=models.PROTECT,db_column='fab_id', null=True, blank=True)
+    fab_type_id = models.ForeignKey( MesFabricTypeMas, on_delete=models.PROTECT,db_column='fab_type_id', null=True, blank=True)
+    fab_color_id = models.ForeignKey( ColorMas, on_delete=models.PROTECT,db_column='fab_color_id', null=True, blank=True)
+    mill_id = models.ForeignKey( MesMillMasModel, on_delete=models.PROTECT,db_column='mill_id', null=True, blank=True)
+    uom_id = models.ForeignKey( UomMas, on_delete=models.PROTECT,db_column='uom_id', null=True, blank=True)
+    w_uom_id = models.ForeignKey( UomMas, on_delete=models.PROTECT,db_column='w_uom_id', related_name='f_uom', null=True, blank=True)
 
     
     id = models.AutoField(primary_key=True)
@@ -34,6 +35,7 @@ class MesFabricGrnMas(models.Model):
     than_no = models.CharField(max_length=100, null=True) 
     grn_no = models.IntegerField(null=True, blank=True) 
     grn_date = models.DateField(null=True, blank=True) 
+    no_of_thans = models.IntegerField(null=True, blank=True) 
     no_of_rolls = models.IntegerField(null=True, blank=True) 
     total_qty = models.FloatField(default=0.000)    
     created_by = models.IntegerField(null=True, blank=True)
