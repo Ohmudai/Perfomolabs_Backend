@@ -5,7 +5,7 @@ from core.services.api_response  import api_response
 from core.services.auth_service import AuthService
 from apps.client_user.models.fabric.fabric_godown_mas import MesFabricGodownMas
 from apps.client_user.models.fabric.mes_rack_mas import MesRackMas, MesRackLineDetails
-from apps.client_user.serializers.fabric.rack_mas_serializer import RackLineDetailsSerializer,RackMasSerializer
+from apps.client_user.serializers.fabric.rack_mas_serializer import RackLineDetailsSerializer,RackMasSerializer,RackLineWithNameSerializer
 from apps.client_user.serializers.fabric.fabric_godown_mas_serializer import FabricGodownMasSerializer
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.serializers.fabric.defect_category_mas_serializer import DefectCategoryMasSerializer
@@ -221,7 +221,7 @@ class DefectCategoryMasDetailAPI(APIView):
 
         name = request.data.get('name')
 
-        # ✅ Duplicate Check (Exclude current record)
+      
         if MesDefectCategoryMas.objects.filter(name__iexact=name).exclude(id=id).exists():
             return api_response(
                 'true',
@@ -339,7 +339,7 @@ class DefectMasDetailAPI(APIView):
 
         name = request.data.get('name')
 
-        # ✅ Duplicate Check (Exclude current record)
+      
         if MesDefectMas.objects.filter(name__iexact=name).exclude(id=id).exists():
             return api_response(
                 'true',
@@ -492,7 +492,7 @@ class RackMasDetailAPI(APIView):
 
         name = data.get('name')
 
-        # ✅ Duplicate Check (Exclude current record)
+       
         if MesRackMas.objects.filter(name__iexact=name).exclude(id=id).exists():
 
             return api_response(
@@ -512,10 +512,10 @@ class RackMasDetailAPI(APIView):
 
             serializer.save()
 
-            # ✅ Delete old rack lines
+           
             MesRackLineDetails.objects.filter(rack_id=id).delete()
 
-            # ✅ Save new rack lines
+           
             line_details = data.get('line_details', [])
 
             for line in line_details:
@@ -553,4 +553,93 @@ class getDefectCategorySB(APIView) :
 
         size_data = RawQueryService.fetch_all(Query, [1])
         
-        return api_response('false','', 'success','',size_data,'',200)        
+        return api_response('false','', 'success','',size_data,'',200)     
+
+
+class GetRackLineDetails(APIView):
+
+    def get(self, request,rack_id):
+
+        data = MesRackLineDetails.objects.select_related('rack_id')
+
+        if rack_id:
+            data = data.filter(rack_id=rack_id)
+
+        data = data.order_by('-id')
+
+        serializer = RackLineWithNameSerializer(data, many=True)
+
+        return api_response(
+            'true',
+            0,
+            'success',
+            '',
+            serializer.data,
+            '',
+            200
+        )  
+
+class GetRackLineAllottedDetails(APIView):
+
+    def get(self, request):
+
+        line_data = MesRackLineDetails.objects.all().order_by('-id')
+
+        rack_map = {
+            r['id']: r['name']
+            for r in MesRackMas.objects.values('id', 'name')
+        }
+
+        result = []
+
+        for obj in line_data:
+
+            rid = obj.rack_id_id
+
+            capacity = obj.capacity or 0
+            allotted = obj.allotted or 0
+
+            result.append({
+                "id": obj.id,
+                "rack_id": rid,
+                "rack_name": rack_map.get(rid),
+                "line_name": obj.rack_name,
+                "capacity": capacity,
+                "allotted": allotted,
+                "balance": (capacity * 1.1) - allotted
+            })
+
+        return api_response(
+            'true',
+            0,
+            'success',
+            '',
+            result,
+            '',
+            200
+        )
+    
+class GetRackLineDetail(APIView):
+
+    def get(self, request, pk):
+
+        try:
+            obj = MesRackLineDetails.objects.get(id=pk)
+
+            data = {
+                "id":       obj.id,
+                "rack_id":  obj.rack_id_id,        # raw integer FK
+                "rack_name": obj.rack_name,         # CharField
+                "capacity": obj.capacity,
+                "allotted": obj.allotted,
+                "balance":  obj.balance,
+                "rack_name_master": obj.rack_id.name  # from related MesRackMas
+            }
+
+            return api_response('true', 0, 'success', '', data, '', 200)
+
+        except MesRackLineDetails.DoesNotExist:
+            return api_response('false', '', 'error', '', 'Rack line not found', '', 404)
+
+        except Exception as e:
+            return api_response('false', '', 'error', '', str(e), '', 500)

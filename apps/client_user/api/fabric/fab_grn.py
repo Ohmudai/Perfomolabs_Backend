@@ -309,3 +309,38 @@ class getGrn(APIView) :
         serializer = MesFabricGrnMasSerializer(obj)
         
         return api_response('false','', 'success','', serializer.data,'',200)
+
+class GetRollDetailByQR(APIView):
+
+    def get(self, request, pk):
+
+        try:
+            obj = MesFabricGrnDet.objects.select_related(
+                'grn',
+                'grn__fab_id',
+                'grn__fab_color_id'
+            ).get(id=pk)
+
+            # Check if already allocated
+            already_allocated = MesRackAllocation.objects.filter(roll_id=obj.id).exists()
+
+            if already_allocated:
+                return api_response('false', '', 'error', '', 'Roll already allocated to a rack', '', 400)
+
+            data = {
+                "id":        obj.id,
+                "roll_no":   obj.roll_no,
+                "roll_wt":   float(obj.roll_wt),
+                "grn_id":    obj.grn_id,
+                "than_no":   obj.than_no,
+                "fab_name":  obj.grn.fab_id.name       if obj.grn and obj.grn.fab_id       else '',
+                "fab_color": obj.grn.fab_color_id.name if obj.grn and obj.grn.fab_color_id else '',
+            }
+
+            return api_response('true', 0, 'success', '', data, '', 200)
+
+        except MesFabricGrnDet.DoesNotExist:
+            return api_response('false', '', 'error', '', 'Roll not found', '', 404)
+
+        except Exception as e:
+            return api_response('false', '', 'error', '', str(e), '', 500)

@@ -290,6 +290,7 @@ class FabricInsepctionDetailAPI(APIView):
                         entry.id AS inspection_id,
                         entry.act_width,
                         entry.gsm,
+                        entry.shade,
                         entry.length,
                         entry.actual_qty,
                         entry.short_qty,

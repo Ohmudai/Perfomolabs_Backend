@@ -43,7 +43,7 @@ from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,GetRackLineDetail,GetRackLineDetails,GetRackLineAllottedDetails
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
 from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSave, FabIssueList, FabIssueUpdate,SaveLayEntry
@@ -51,7 +51,7 @@ from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSa
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
 
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation,GetRollDetailByQR
 
 from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
@@ -333,6 +333,10 @@ urlpatterns = [
     path("api/rack", RackMasAPI.as_view()),
     path("api/rack/list", GetRackList.as_view()),
     path("api/rack/<int:id>/", RackMasDetailAPI.as_view()),
+    path("api/get_rack_columns/<int:rack_id>/", GetRackLineDetails.as_view()),
+    path("api/get_rack_details/", GetRackLineAllottedDetails.as_view()),
+    path('api/get_rack_line_detail/<int:pk>/', GetRackLineDetail.as_view()),
+    path('api/get_roll_detail_by_qr/<int:pk>/', GetRollDetailByQR.as_view()),
 
 
 
