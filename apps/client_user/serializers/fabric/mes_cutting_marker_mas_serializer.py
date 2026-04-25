@@ -5,7 +5,7 @@ from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMa
 
 from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 from apps.client_user.models.Common.color import ColorMas
-from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_det_serializer import MesCuttingMarkerDetSerializer

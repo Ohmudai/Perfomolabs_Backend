@@ -2,7 +2,7 @@
 # fabric module models
 
 from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
-from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 from apps.client_user.models.fabric.part import MesPartMasModel
 from apps.client_user.models.fabric.process_mas import MesProcessMasModel
 from apps.client_user.models.fabric.mill import MesMillMasModel
@@ -38,3 +38,6 @@ from apps.client_user.models.fabric.mes_cutting_lot_plan_sizes import MesCutting
 from apps.client_user.models.fabric.mes_cutting_lot_plan_markers import MesCuttingLotPlanMarkers
 from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_sizes import MesCuttingLotPlanMarkerSizes
 from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import MesCuttingLotPlanMarkerLayers
+from apps.client_user.models.fabric.mes_cutting_fabric_issue_mas import MesCuttingFabricIssueMasModel
+from apps.client_user.models.fabric.mes_cutting_fabric_issue_det import MesCuttingFabricIssueDetModel
+from apps.client_user.models.fabric.mes_cutting_fabric_roll_stk import MesCuttingFabricRollStkModel

@@ -437,7 +437,7 @@ class RackMasAPI(APIView):
             for line in line_details:
 
                 MesRackLineDetails.objects.create(
-                    rack_id=rack.id,
+                    rack_id=rack,
                     rack_name=line.get('rack_name'),
                     capacity=line.get('capacity'),
                     created_by=data['created_by'],

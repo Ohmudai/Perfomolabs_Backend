@@ -46,7 +46,7 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,GetRackLineDetail,GetRackLineDetails,GetRackLineAllottedDetails
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
-from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSave, FabIssueList, FabIssueUpdate,SaveLayEntry
+from apps.client_user.api.fabric.fab_issue import get_request_details,SaveFabricIssueAPI,FabricIssueListAPI,FabricIssueEditGetAPI,FabricIssueUpdateAPI
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
 
@@ -56,7 +56,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -380,6 +380,7 @@ urlpatterns = [
     path("api/cutting/fab_sb/", getFabSB.as_view()),
     path("api/cutting/color_sb/", geColorSB.as_view()),
     path("api/cutting/plan_sb/<int:style_id>/", getPlanSB.as_view()),
+    path("api/cutting/fab_req_sb/<int:style_id>/", getFabricReqSB.as_view()),
     path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
 
     # select box
@@ -391,11 +392,11 @@ urlpatterns = [
     ##Fabirc Issue
     ##Fabirc Issue
 
-    path("api/fab_issue/get-request-details/<int:req_id>/", get_request_details.as_view),
-    path('api/fab_issue/save', FabIssueSave.as_view()),
-    path('api/fab_issue/list', FabIssueList.as_view()),
-    path('api/fab_issue/update', FabIssueUpdate.as_view()),
-    # path("api/fab_issue/getReqNoSB", getReqNoSB),
+    path("api/fab_issue/get-request-details/<int:req_id>/", get_request_details.as_view()),
+    path('api/fab_issue/save/', SaveFabricIssueAPI.as_view()),
+    path('api/fab_issue/list/',              FabricIssueListAPI.as_view()),
+    path('api/fab_issue/edit/<int:issue_id>/',   FabricIssueEditGetAPI.as_view()),
+    path('api/fab_issue/update/<int:issue_id>/', FabricIssueUpdateAPI.as_view()),
 
     ##Fabirc Issue
     ##Fabirc Issue
@@ -404,7 +405,7 @@ urlpatterns = [
     ## Lay Entry
     ## Lay Entry
 
-    path('api/lay_entry/save/', SaveLayEntry.as_view()),
+    # path('api/lay_entry/save/', SaveLayEntry.as_view()),
 
     ## Lay Entry
     ## Lay Entry

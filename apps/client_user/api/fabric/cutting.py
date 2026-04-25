@@ -563,6 +563,16 @@ class getPlanSB(APIView) :
         
         
         return api_response('false','', 'success','',size_data,'',200)
+class getFabricReqSB(APIView) :
+     
+    def post(self,request, style_id) :
+
+        Query = "select id as value , id as name from mes_cutting_fabric_req_mas where style_id =  %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [style_id])
+        
+        
+        return api_response('false','', 'success','',size_data,'',200)
 class GmtColorSB(APIView) :
      
     def post(self,request, plan_id) :
