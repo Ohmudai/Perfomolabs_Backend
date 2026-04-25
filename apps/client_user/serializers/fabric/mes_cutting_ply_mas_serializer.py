@@ -5,7 +5,8 @@ from apps.client_user.models.fabric.mes_cutting_ply_sizes import MesCuttingPlySi
 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.Common.color import ColorMas
-from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
+from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.part import MesPartMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_ply_det_serializer import MesCuttingPlyDetSerializer
 from apps.client_user.services.marker_service import add_fab_req
@@ -27,7 +28,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
     )
 
     fabric_id = serializers.PrimaryKeyRelatedField(
-        queryset=MesFabricTypeMas.objects.all(),
+        queryset=MesFabricMasModel.objects.all(),
         source='fabric'
     )
 
@@ -36,9 +37,14 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
         source='fabric_color'
     )
 
+    part_id = serializers.PrimaryKeyRelatedField(
+        queryset=MesPartMasModel.objects.all(),
+        source='part'
+    )
+
     class Meta:
         model = MesCuttingPlyMasModel
-        fields = ['id', 'avg_cons', 'total_plies', 'fab_req_qty', 'cut_plan_qty','per_pcs_ply','created_by', 'created_at', 'updated_by', 'updated_at', 'fabric_id', 'fab_color_id', 'gmt_color_id', 'plan_id','style_id', 'marker_list']
+        fields = ['id', 'avg_cons', 'total_plies', 'fab_req_qty', 'cut_plan_qty','per_pcs_ply','created_by', 'created_at', 'updated_by', 'updated_at', 'fabric_id', 'fab_color_id', 'gmt_color_id', 'plan_id','style_id','part_id', 'marker_list']
 
 
 
@@ -60,7 +66,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
 
             req_qty = float(marker.get('total_fab_required', 0))
 
-            add_fab_req(ply_mas.style_id_id,ply_mas.plan_id,ply_mas.gmt_color_id,ply_mas.fabric_id,ply_mas.fabric_color_id,req_qty)
+            add_fab_req(ply_mas.style_id_id,ply_mas.plan_id,ply_mas.gmt_color_id,ply_mas.fabric_id,ply_mas.part_id,ply_mas.fabric_color_id,req_qty)
             
             for size in size_list:
                 
@@ -104,7 +110,7 @@ class MesCuttingPlyMasSerializer(serializers.ModelSerializer):
                         ply_data.save()
                 
                 
-                add_fab_req(instance.style_id,1,instance.gmt_color_id,1,1,req_qty)
+                add_fab_req(instance.style_id_id,instance.plan_id,instance.gmt_color_id,instance.fabric_id,instance.part_id,instance.fabric_color_id,req_qty)
             
                 for size in size_list:
 
