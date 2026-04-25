@@ -4,6 +4,7 @@ from core.services.api_response  import api_response
 from rest_framework.views import APIView
 
 from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
+from apps.client_user.models.fabric.roll_inspection_entry import RollInspectionEntryMas
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.serializers.fabric.mes_fab_grn_mas_serializer import MesFabricGrnMasSerializer
 from apps.client_user.serializers.fabric.mes_fab_grn_det_serializer import MesFabricGrnDetSerializer
@@ -19,33 +20,57 @@ from core.models.auth.session_authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 import json
 from django.db.models import Q, Count
+from django.db.models import Count, Q, OuterRef, Subquery, Value, CharField
+from django.db.models.functions import Coalesce
 
 
 class getFabGrnListApi(APIView):
-
     def post(self, request):
-        
-        queryset = MesFabricGrnMas.objects.select_related('style_id', 'party_id', 'fab_type_id','fab_id', 'fab_color_id', 'uom_id', 'mill_id').order_by('id')
-        
-        postdata =  request.data
 
+        queryset = MesFabricGrnMas.objects.select_related(
+            'style_id', 'party_id', 'fab_type_id',
+            'fab_id', 'fab_color_id', 'uom_id', 'mill_id'
+        ).order_by('id')
+
+        postdata = request.data
+
+        # Search
         if postdata.get('search'):
-            print(postdata.get('search'))
-            queryset = queryset.filter(Q(grn_no__icontains=postdata.get('search')))
+            queryset = queryset.filter(
+                Q(grn_no__icontains=postdata.get('search'))
+            )
 
-        
-        queryset = queryset.annotate(roll_count=Count('roll_list'))
+        # Subquery to get final_status
+        qc_status_subquery = RollInspectionEntryMas.objects.filter(
+            fab_grn_id=OuterRef('id')
+        ).values('final_status')[:1]
 
+        # Annotate qc_status
+        queryset = queryset.annotate(
+            roll_count=Count('roll_list'),
+            qc_status=Coalesce(
+                Subquery(qc_status_subquery, output_field=CharField()),
+                Value('not done')
+            )
+        )
 
+        # Pagination
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
-
 
         result_page = paginator.paginate_queryset(queryset, request)
 
         serializer = MesFabricGrnListSerializer(result_page, many=True)
 
-        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+        return api_response(
+            'false',
+            queryset.count(),
+            '',
+            '',
+            serializer.data,
+            '',
+            200
+        )
 
 
 
@@ -136,6 +161,12 @@ class getGrnRolls(APIView) :
         
         return api_response('false','', 'success','', serializer.data,'',200)
 
+
+
+import json
+from django.db import transaction, connection
+from rest_framework.views import APIView
+
 class saveRackAllocation(APIView):
 
     def post(self, request):
@@ -151,6 +182,9 @@ class saveRackAllocation(APIView):
 
             ndata = json.loads(json_string)
 
+            # Get GRN ID
+            grn_id = ndata.get('RollInwardFormData', {}).get('id')
+
             try:
                 with transaction.atomic():
 
@@ -158,42 +192,38 @@ class saveRackAllocation(APIView):
 
                         rack_id = group.get('rack_id')
                         roll_ids = group.get('roll_ids', [])
+                        allotted = group.get('allotted', 0)  # weight from frontend
 
-                        # 🔹 Get rack capacity
                         with connection.cursor() as cursor:
 
+                            # Get current allotted and capacity
                             cursor.execute("""
-                                SELECT capacity as max_capacity 
-                                FROM mes_rack_line_details 
+                                SELECT allotted, capacity
+                                FROM mes_rack_line_details
                                 WHERE id = %s
                             """, [rack_id])
 
-                            rack = cursor.fetchone()
+                            row = cursor.fetchone()
 
-                            if not rack:
+                            if not row:
                                 return api_response('false','','error','','Invalid Rack','',500)
 
-                            max_capacity = rack[0]
+                            current_allotted = row[0] or 0
+                            capacity = row[1]
 
-                            # 🔹 Current allocation count
-                            cursor.execute("""
-                                SELECT COUNT(*) 
-                                FROM mes_rack_allocation 
-                                WHERE rack_id = %s
-                            """, [rack_id])
+                            # Optional validation (110% rule if needed)
+                            max_allowed = capacity * 1.1
 
-                            current_count = cursor.fetchone()[0]
-
-                            if current_count + len(roll_ids) > max_capacity:
+                            if current_allotted + allotted > max_allowed:
                                 return api_response(
                                     'false','','error','',
-                                    f'Rack {rack_id} capacity exceeded','',500
+                                    f'Rack {rack_id} capacity exceeded',
+                                    '',500
                                 )
 
-                        # 🔹 Save allocations
+                        # Save allocations (avoid duplicates)
                         for roll_id in roll_ids:
 
-                            # prevent duplicate
                             if MesRackAllocation.objects.filter(roll_id=roll_id).exists():
                                 continue
 
@@ -202,25 +232,51 @@ class saveRackAllocation(APIView):
                                 roll_id=roll_id
                             )
 
+                        # Update allotted and balance correctly
+                        with connection.cursor() as cursor:
+
+                            new_allotted = current_allotted + allotted
+                            balance = capacity - new_allotted
+
+                            cursor.execute("""
+                                UPDATE mes_rack_line_details
+                                SET 
+                                    allotted = %s,
+                                    balance = %s
+                                WHERE id = %s
+                            """, [new_allotted, balance, rack_id])
+
+                    # Update GRN table
+                    if grn_id:
+                        MesFabricGrnMas.objects.filter(id=grn_id).update(
+                            rack_allocation=1
+                        )
+
                 return api_response(
-                    'false','', 'success','',
-                    'Allocation Saved Successfully','',200
+                    'false','',
+                    'success','',
+                    'Allocation Saved Successfully',
+                    {'grn_id': grn_id},
+                    200
                 )
 
             except Exception as e:
                 return api_response(
-                    'false','', 'error','',
-                    str(e),'',500
+                    'false','',
+                    'error','',
+                    str(e),
+                    '',
+                    500
                 )
 
         else:
             return api_response(
-                'false','', 'error','',
-                'Invalid Data','',500
+                'false','',
+                'error','',
+                'Invalid Data',
+                '',
+                500
             )
-
-    
-
     
 class CreateGrn(APIView) :
     

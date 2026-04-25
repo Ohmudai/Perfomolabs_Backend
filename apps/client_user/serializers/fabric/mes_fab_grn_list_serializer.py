@@ -13,7 +13,7 @@ class MesFabricGrnListSerializer(serializers.ModelSerializer):
     fab_color = serializers.CharField(source='fab_color_id.name', read_only=True)
     uom_name = serializers.CharField(source='uom_id.name', read_only=True)
     fab_mill = serializers.CharField(source='mill_id.name', read_only=True)
-
+    qc_status = serializers.CharField(read_only=True)
 
 
     class Meta:
@@ -26,5 +26,7 @@ class MesFabricGrnListSerializer(serializers.ModelSerializer):
             'fab_name',
             'fab_color',
             'uom_name',
-            'fab_mill' 
+            'fab_mill' ,
+            'qc_status',
+            'rack_allocation',
         ]
