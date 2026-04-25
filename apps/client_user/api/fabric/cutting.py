@@ -242,7 +242,7 @@ class getOrderDetailsAndFirstMarker(APIView):
         return_data = {}
 
         style_id = post_data.get('style_id')
-        fabric_id = post_data.get('style_id')
+        fabric_id = post_data.get('fabric_id')
 
         base_qs = CbrPoDetails.objects.filter(style_id=style_id)
 
