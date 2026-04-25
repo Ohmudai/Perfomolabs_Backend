@@ -4,6 +4,7 @@ from apps.client_user.models.fabric.mes_cutting_lot_plan_sizes import MesCutting
 from apps.client_user.models.fabric.mes_cutting_lot_plan_markers import MesCuttingLotPlanMarkers
 from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import MesCuttingLotPlanMarkerLayers
 from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_sizes import MesCuttingLotPlanMarkerSizes
+from apps.client_user.models.fabric.part import MesPartMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_sizes_serializer import MesCuttingLotPlanSizeSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_markers_serializer import MesCuttingLotPlanMarkerSerializer
@@ -12,14 +13,19 @@ from apps.client_user.services.marker_service import add_fab_req
 
 
 class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
+
+    part_id = serializers.PrimaryKeyRelatedField(
+        queryset=MesPartMasModel.objects.all(),
+        source='part'
+    ) 
      
     qty_details = MesCuttingLotPlanSizeSerializer(many=True, required=False)   
     marker_list = MesCuttingLotPlanMarkerSerializer(many=True, required=False)   
 
     class Meta:
         model = MesCuttingLotPlanMas
-        fields = ['id', 'plan_date', 'lot_no', 'fab_plan_qty', 'can_cut_qty', 'fabric_color_id', 'fabric_id', 'gmt_color_id', 'plan_id', 'style_id', 'max_plies', 'plies_cnt_perc', 'req_total_plies', 'qty_details','marker_list']
-        # , 'qty_details', 'marker_list'
+        fields = ['id', 'plan_date', 'lot_no', 'fab_plan_qty', 'can_cut_qty', 'fabric_color_id', 'fabric_id', 'gmt_color_id', 'plan_id', 'style_id', 'max_plies', 'part_id','plies_cnt_perc', 'req_total_plies', 'qty_details','marker_list','po_ids']
+      
 
 
 
@@ -34,7 +40,6 @@ class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
 
             MesCuttingLotPlanSizes.objects.create(lot_plan_mas=lot_plan_mas, **qty)
             
-        print(marker_list)  
 
         for marker in marker_list :
               
@@ -45,72 +50,83 @@ class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
             lot_marker = MesCuttingLotPlanMarkers.objects.create(lot_plan_mas_id=lot_plan_mas, **marker)
             
 
-            for lay in lay_details :     
-   
+            for lay in lay_details :   
 
                 MesCuttingLotPlanMarkerLayers.objects.create(lot_plan_mas_id=lot_plan_mas,lot_plan_marker_id=lot_marker, **lay)
                 
             for size in size_list :            
 
                 MesCuttingLotPlanMarkerSizes.objects.create(lot_plan_mas_id=lot_plan_mas,lot_plan_marker_id=lot_marker, **size)
-
-
       
         return lot_plan_mas
 
 
 
 
-    # def update(self, instance, validated_data):
+    def update(self, instance, validated_data):
 
-        # marker_list = validated_data.pop('marker_list', [])   
+        qty_details = validated_data.pop('qty_details',[])
+        marker_list = validated_data.pop('marker_list',[])
+
+        print (qty_details)
         
-        # for attr, value in validated_data.items():
-        #     setattr(instance, attr, value)
-        # instance.save()     
-        
-        # for marker in marker_list:
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()     
 
-        #     ply_det_id = marker.get('id')
-
-        #     size_list = marker.pop('size_list', [])
+        for qty in qty_details :
             
-        #     if ply_det_id:
+            qty_id = qty.get('id')
 
-        #         ply_data = MesCuttingPlyDetModel.objects.filter(id=ply_det_id,ply_mas=instance).first()
-                
-        #         print(ply_data)
-                
-        #         if ply_data:
+            if qty_id :
 
-        #             for key, value in marker.items():
-                            
-        #                 setattr(ply_data, key, value)
+                qty_data = MesCuttingLotPlanSizes.objects.filter(id=qty_id,lot_plan_mas=instance).first()
 
-        #                 ply_data.save()
-                
-        #         req_qty = float(marker.get('total_fab_required', 0)) - float(marker.get('pre_total_fab_required') or 0)
+                if qty_data :
 
-        #         add_fab_req(instance.style_id,1,instance.gmt_color_id,1,1,req_qty)
+                    for key, value in qty.items():
+                        
+                        setattr(qty_data, key, value)
+
+                        qty_data.save()
+
+        for marker in marker_list :
+
+            lay_details = marker.pop('lay_details',[])
+            size_list = marker.pop('size_list',[])            
             
-        #     for size in size_list:
+            marker_id = marker.get('id')
 
-        #             size_id = size.get('size_id')
-        #             size.pop('id', None)
+            if marker_id :
 
-        #             if size_id:
-        #                 size_det = MesCuttingPlySizesModel.objects.filter(
-        #                     size_id=size_id,
-        #                     ply_det=ply_data,
-        #                     ply_mas=instance
-        #                 ).first()
+                maker_data = MesCuttingLotPlanMarkers.objects.filter(id=marker_id,lot_plan_mas_id=instance).first()
 
-        #                 if size_det:
+                if maker_data :
+
+                    for key, value in marker.items():
+                        
+                        setattr(maker_data, key, value)
+
+                    maker_data.save()
+                        
+                    
+                    MesCuttingLotPlanMarkerLayers.objects.filter(lot_plan_mas_id=instance, lot_plan_marker_id = maker_data).delete() 
+
+                    for lay in lay_details :                            
+
+                        MesCuttingLotPlanMarkerLayers.objects.create(lot_plan_mas_id=instance,lot_plan_marker_id=maker_data, **lay)
+                                                    
+                    for size in size_list :
+                        
+                        sizeid = lay.get('id') 
+
+                        if sizeid :
                             
-        #                     for key, value in size.items():
-                               
-        #                         setattr(size_det, key, value)
+                            size_data = MesCuttingLotPlanMarkerSizes.objects.filter(id=sizeid,lot_plan_mas_id=instance, lot_plan_marker_id = maker_data).first()    
 
-        #                         size_det.save()
+                            if size_data :
 
-        # return instance
+                                for key, value in size.items():                        
+                                    setattr(size_data, key, value)
+                                size_data.save()
+        return instance

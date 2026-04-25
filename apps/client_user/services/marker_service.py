@@ -211,3 +211,17 @@ def add_fab_req(style_id,plan_id,gmt_color_id,fabric_id,part_id,fabric_color_id,
 
     else:
         MesCuttingFabricReqMasModel.objects.create( part_id=part_id,style_id_id=style_id,plan_id_id=plan_id,gmt_color_id_id=gmt_color_id,fabric_id_id=fabric_id,fabric_color_id_id=fabric_color_id,req_qty=req_qty)
+
+
+
+def get_header_sizes(po_ids, gmt_color_id):
+
+    po_ids_list =  list(map(int, po_ids.split(',')))
+
+    sizes =  list(CbrPoSizewise.objects.filter(po_id__in = po_ids_list, color_id = gmt_color_id).values('size_id','size__name').distinct())
+
+    total = {}
+    total['size_name'] = "Total"
+    sizes.append({'size_id' : 'null' , 'size__name' : 'TOTAL'})
+
+    return list(sizes)

@@ -4,6 +4,8 @@ from apps.client_user.models.fabric.mes_cutting_lot_plan_sizes import MesCutting
 
 class MesCuttingLotPlanSizeSerializer(serializers.ModelSerializer):    
         
+    id = serializers.IntegerField(required=False)   
+    
     class Meta:
         model = MesCuttingLotPlanSizes
        
