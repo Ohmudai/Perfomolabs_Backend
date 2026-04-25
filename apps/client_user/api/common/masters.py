@@ -1710,6 +1710,15 @@ class getMillSB(APIView) :
         size_data = RawQueryService.fetch_all(Query, [1])
 
         return api_response('false','', 'success','',size_data,'',200)
+class getProcesssSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from mes_process_mas where active = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+
+        return api_response('false','', 'success','',size_data,'',200)
 
 # COMMON MASTERS SELECTBOX DATA
 # COMMON MASTERS SELECTBOX DATA

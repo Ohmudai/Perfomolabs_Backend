@@ -37,7 +37,7 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
@@ -340,6 +340,7 @@ urlpatterns = [
 
     path("api/cutting/style_sb/", getStlyeSB.as_view()),
     path("api/cutting/mill_sb/", getMillSB.as_view()),
+    path("api/cutting/process_sb/", getProcesssSB.as_view()),
     path("api/cutting/party_sb/", getPartySB.as_view()),
     path("api/cutting/uom_sb/", getUomSB.as_view()),
     path("api/cutting/fab_type_sb/", getFabtypeSB.as_view()),

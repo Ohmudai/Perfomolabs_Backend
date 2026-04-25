@@ -2,6 +2,7 @@ from django.db import models
 
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.part import MesPartMasModel
 from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 class MesCuttingMarkerMas(models.Model):
 
@@ -10,7 +11,7 @@ class MesCuttingMarkerMas(models.Model):
     gmt_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='gmt_color_id', related_name='mk_gmt_color')
     fabric = models.ForeignKey(MesFabricMasModel, on_delete=models.PROTECT,db_column='fabric_id')
     fabric_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='fab_color_id',related_name='mk_fab_color')
-    part = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='part_id',related_name='mk_part')
+    part = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='mk_part')
 
    
     id = models.AutoField(primary_key=True)

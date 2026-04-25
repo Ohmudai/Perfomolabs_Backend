@@ -4,6 +4,7 @@ from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlan
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.models.fabric.fabric import MesFabricMasModel
 from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
+from apps.client_user.models.fabric.part import MesPartMasModel
 
 class MesCuttingPlyMasModel(models.Model):
 
@@ -13,6 +14,8 @@ class MesCuttingPlyMasModel(models.Model):
     fabric_color = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='fab_color_id',related_name='fab_color')
     
     style_id = models.ForeignKey( MesStyleMasModel, on_delete=models.PROTECT,db_column='style_id')
+    
+    part = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='pl_part')
 
    
     id = models.AutoField(primary_key=True)

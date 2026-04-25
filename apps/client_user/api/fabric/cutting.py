@@ -26,6 +26,7 @@ from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer impor
 from apps.client_user.serializers.fabric.mes_cutting_ply_mas_serializer import MesCuttingPlyMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_mas_serializer import MesCuttinglotPlanMasSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
+from apps.client_user.serializers.fabric.priorit_plan_list import CbrPriorityPlanListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise_list import CbrPoClrListnewSerializer
@@ -69,7 +70,6 @@ class getCutPlanList(APIView):
                 for row in cursor.fetchall()
             ]
 
-        print(data)
 
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
@@ -267,20 +267,7 @@ class getOrderDetailsAndFirstMarker(APIView):
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
-            color['id'] = marker_data['id']
-
-
-        PlanQ = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
-
-        if PlanQ.exists():
-             return_data['plan_list'] = list(PlanQ)
-        else:
-             return_data['plan_list'] = []
-
-        for plan in return_data['plan_list'] :
-            
-            plan['po_ids'] = plan['po_ids'].split(',') 
-
+            color['id'] = marker_data['id']       
 
         return api_response('false', '', 'success','', return_data ,'',200)
     
@@ -307,7 +294,7 @@ class getPrirityPlan(APIView):
 
         return_data['order_det'] =  result
 
-        PlanQ = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty')
+        PlanQ = MesPriorityPlanMasModel.objects.filter(style_id = style_id).values('id', 'style_id', 'plan_no', 'po_ids', 'total_po_qty', 'process_ids')
 
         if PlanQ.exists():
              return_data['plan_list'] = list(PlanQ)
@@ -317,6 +304,7 @@ class getPrirityPlan(APIView):
         for plan in return_data['plan_list'] :
             
             plan['po_ids'] = plan['po_ids'].split(',') 
+            return_data['process_ids'] = plan['process_ids'].split(',') 
 
 
         return api_response('false', '', 'success','', return_data ,'',200)
@@ -335,23 +323,39 @@ class getPriorotyNoList(APIView):
 
     def post(self, request):
 
-        queryset = MesPriorityPlanMasModel.objects.select_related('style_id').all().order_by('id')
+        # queryset = MesPriorityPlanMasModel.objects.select_related('' \
+        # '').all().order_by('id')
         
         search =  request.POST.get('search')
 
         if search:
-            queryset = queryset.filter(Q(grn_no__icontains=search))
+            
+            query = "select * from (select *, (select name  from mes_fabric_mas where id = mk.fabric_id) as fabric_name, (select style_no from mes_style_mas where id = mk.style_id) as style_name, (select name  from mes_part_mas where id = mk.part_id) as part_name from (select id as plan_id, style_id, plan_no, po_ids, total_po_qty from mes_priority_plan_mas)plan left join (select id as marker_mas_id , fabric_id, fab_color_id, gmt_color_id, style_id, part_id from mes_cutting_marker_mas  group by part_id, fabric_id)mk on mk.style_id = plan.style_id)final WHERE style_name LIKE CONCAT('%%', %s, '%%');"
+            
+            params = [search]    
 
+        else : 
+            query = "select *, (select name  from mes_fabric_mas where id = mk.fabric_id) as fabric_name, (select style_no from mes_style_mas where id = mk.style_id) as style_name, (select name  from mes_part_mas where id = mk.part_id) as part_name from (select id as plan_id, style_id, plan_no, po_ids, total_po_qty from mes_priority_plan_mas)plan left join (select id as marker_mas_id , fabric_id, fab_color_id, gmt_color_id, style_id, part_id from mes_cutting_marker_mas group by part_id, fabric_id)mk on mk.style_id = plan.style_id;"
+            
+            params = []    
+
+        with connection.cursor() as cursor:
+            cursor.execute(query, params)
+            columns = [col[0] for col in cursor.description]
+            data = [
+                dict(zip(columns, row))
+                for row in cursor.fetchall()
+            ]
 
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
 
 
-        result_page = paginator.paginate_queryset(queryset, request)
+        result_page = paginator.paginate_queryset(data, request)
 
-        serializer = MesPriorityPlanMaserializer(result_page, many=True)
+        serializer = CbrPriorityPlanListSerializer(result_page, many=True)
 
-        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+        return api_response('false',len(data), '','', serializer.data,'',200)
     
 
 class getOrderDetailsAndFirstPly(APIView):
@@ -361,6 +365,9 @@ class getOrderDetailsAndFirstPly(APIView):
         post_data = request.data
 
         plan_id = post_data.get('plan_id')
+        fabric_id = post_data.get('fabric_id')
+        gmt_color_id = post_data.get('gmt_color_id')
+        part_id = post_data.get('part_id')
 
         return_data = {}
 
@@ -383,12 +390,11 @@ class getOrderDetailsAndFirstPly(APIView):
 
         for color in return_data['color_list'] : 
             
-            marker_data = get_ply_details(style_id, po_ids_list,color['color_id']) 
+            marker_data = get_ply_details(style_id,plan_id,fabric_id,part_id,color['color_id'], po_ids_list) 
 
             color['marker_list'] = marker_data['marker_list']
             color['header_sizes'] = marker_data['header_sizes']
             color['id'] = marker_data['id']
-            color['fabric_id'] = marker_data['fabric_id']
             color['style_id'] = style_id
 
             color['qty_details'] = get_qty_details(po_ids_list,color['color_id'])
@@ -453,12 +459,14 @@ class UpdatePriorityPlan(APIView) :
             ndata = json.loads(json_string)
             
             style_id = int(ndata['style_id'])
+            process_ids = ndata['process_ids']
 
             response_data = []
 
             for dt in ndata['plan_list']:
                 dt['style_id'] = style_id   
-
+                dt['process_ids'] = process_ids   
+ 
                 if dt.get('id'):
                     obj = MesPriorityPlanMasModel.objects.filter(id=dt['id']).first()
                     serializer = MesPriorityPlanMaserializer(obj, data=dt, partial=True)
@@ -478,7 +486,7 @@ class getFabRequestList(APIView):
 
     def post(self, request):
 
-        queryset = MesCuttingFabricReqMasModel.objects.select_related('style_id','plan_id', 'gmt_color_id', 'fabric_id', 'fabric_color_id').all().order_by('id')
+        queryset = MesCuttingFabricReqMasModel.objects.select_related('style_id','plan_id','part', 'gmt_color_id', 'fabric_id', 'fabric_color_id').all().order_by('id')
         
         search =  request.POST.get('search')
 
