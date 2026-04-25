@@ -115,9 +115,10 @@ class Command(BaseCommand):
             }
         )
         self.stdout.write(self.style.SUCCESS(f"Normal User '{user_email}' seeded."))
-        # --------------------------
+
+
+
         # Normal Admin in User table (separate)
-        # --------------------------
         admin_user_role = Role.objects.filter(tenant=tenant, slug="ADMIN").first()
         if not admin_user_role:
             self.stdout.write(self.style.ERROR("ADMIN role not found for tenant."))
@@ -136,4 +137,38 @@ class Command(BaseCommand):
                 }
             )
             self.stdout.write(self.style.SUCCESS("Normal Admin 'admin@performolabs.com' seeded in User table."))
+
+        test_user_email = "tester@gmail.com"
+        test_user_password = "Test@123"
+
+        hashed_test_user_password = bcrypt.hashpw(
+            test_user_password.encode("utf-8"), bcrypt.gensalt()
+        ).decode("utf-8")
+
+        # Fetch tenant-specific Role
+        user_role = Role.objects.filter(tenant=tenant, slug="USER").first()
+        if not user_role:
+            self.stdout.write(self.style.ERROR("USER role not found for tenant."))
+            return
+
+        active_status = UserStatusMaster.objects.filter(status_code="ACTIVE").first()
+        if not active_status:
+            self.stdout.write(self.style.ERROR("ACTIVE status not found."))
+            return
+
+        User.objects.update_or_create(
+            email=test_user_email,
+            defaults={
+                "password_hash": hashed_test_user_password,
+                "role": user_role,  
+                "status_id": active_status.status_id,
+                "is_active": True,
+                "failed_login_attempts": 0,
+                "locked_until": None,
+                "created_at": timezone.now(),
+                "tenant_id": 2
+            }
+        )
+        self.stdout.write(self.style.SUCCESS(f"Normal Test User '{test_user_email}' seeded."))
+
         self.stdout.write(self.style.SUCCESS("All users seeded successfully."))

@@ -11,11 +11,11 @@ class Command(BaseCommand):
         try:
             call_command("seed_user_roles")
             
-            call_command("seed_tenants")           # Tenant must exist first
-            call_command("seed_roles")             # Role depends on Tenant
-            call_command("seed_companies")         # Company depends on Tenant
-            call_command("seed_departments")       # Department depends on Tenant & Company
-            call_command("seed_user_status")  
+            # call_command("seed_tenants")           # Tenant must exist first
+            # call_command("seed_roles")             # Role depends on Tenant
+            # call_command("seed_companies")         # Company depends on Tenant
+            # call_command("seed_departments")       # Department depends on Tenant & Company
+            # call_command("seed_user_status")  
             call_command("seed_all_users")
             # call_command("seed_users")             # Users depend on Role, Tenant, Department
             # call_command("seed_admin_users")       # Admin users (if separate)

@@ -27,3 +27,4 @@ from core.models.role import Role
 from core.models.tenant import Tenant
 from core.models.permission import Permission
 
+from .bulk_upload_log import BulkUploadLog
