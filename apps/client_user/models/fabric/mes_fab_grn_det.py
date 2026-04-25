@@ -9,7 +9,7 @@ class MesFabricGrnDet(models.Model):
     id = models.AutoField(primary_key=True)
 
     grn = models.ForeignKey( MesFabricGrnMas, on_delete=models.CASCADE,db_column='fab_grn_id', related_name='roll_list')
-    
+  
     fab_po_id = models.IntegerField(null=True, blank=True)
     than_no = models.CharField(max_length=100) 
     roll_no = models.IntegerField() 

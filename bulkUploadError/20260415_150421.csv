@@ -1,0 +1,2 @@
+username,email,error_reason
+ABC Manager,manager@example.com,Email already exists: manager@example.com

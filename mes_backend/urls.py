@@ -34,7 +34,11 @@ from core.api.user_password_api import (
 )
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
+from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
+
+from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
+
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
@@ -42,10 +46,14 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
 
+from apps.client_user.api.fabric.fab_issue import get_request_details,FabIssueSave, FabIssueList, FabIssueUpdate,SaveLayEntry
 # from apps.client_user.api.fabric.fab_grn import getFabricGrn
 from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
 
-from apps.client_user.api.fabric.qc_insepction import save_inspection
+# from apps.client_user.api.fabric.fab_grn import getFabricGrn
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation
+
+from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB, GmtColorSB, getlotPlanData, SaveLotPlan
@@ -73,7 +81,8 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
-from core.api.client_user_list_api import ClientUserAPI
+from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
+from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
@@ -83,6 +92,18 @@ from core.api.tenant_api import TenantAPI
 from core.api.company_api import CompanyAPI
 from core.api.department_api import DepartmentAPI
 from core.api.role_api import RoleAPI
+from core.api.bulk_upload_api import BulkUploadAPI
+from core.api.permission_api import PermissionAPI
+from core.api.role_api import (
+    RolePermissionAssignAPI,
+    RolePermissionRemoveAPI,
+    RolePermissionListAPI
+)
+from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+
+
+
+
 
 urlpatterns = [
     # Django Admin Panel
@@ -128,6 +149,11 @@ urlpatterns = [
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
     path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
     path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
+
+    #bulk upload
+    path("api/admin/client-user/bulk-upload/", BulkUploadAPI.as_view()),
+    path("api/admin/client-user/bulk-upload/download/<uuid:upload_id>/", BulkUploadAPI.as_view()),
+
     # fabric masters
     # fabric masters
     
@@ -271,7 +297,9 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
+    path('api/inspection/init/<int:qr_id>/', get_inspection_init),
     path("api/qc_insepction/add/", save_inspection),
+    path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
     #Defect Category Master
@@ -292,7 +320,8 @@ urlpatterns = [
     path("api/defect", DefectMasAPI.as_view()),
     path("api/defect/list", GetDefectList.as_view()),
     path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
-
+   path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
+   path("api/masters/RackSB/", getRackSB.as_view()),
 
 
     #Defect Master
@@ -355,6 +384,28 @@ urlpatterns = [
     # cutting management
     # cutting management
 
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    path("api/fab_issue/get-request-details/<int:req_id>/", get_request_details.as_view),
+    path('api/fab_issue/save', FabIssueSave.as_view()),
+    path('api/fab_issue/list', FabIssueList.as_view()),
+    path('api/fab_issue/update', FabIssueUpdate.as_view()),
+    # path("api/fab_issue/getReqNoSB", getReqNoSB),
+
+    ##Fabirc Issue
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    ## Lay Entry
+    ## Lay Entry
+
+    path('api/lay_entry/save/', SaveLayEntry.as_view()),
+
+    ## Lay Entry
+    ## Lay Entry
+    ## Lay Entry
+
 
     # ================= MASTER SECTION APIs =================
 
@@ -410,4 +461,33 @@ urlpatterns = [
     path("api/admin/roles/", RoleAPI.as_view()),
     path("api/admin/roles/<int:role_id>/", RoleAPI.as_view()),
 
+    # urls.py
+    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
+    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
+    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
+
+    #fabric_inspection
+
+
+    ##rack Allocation
+    ##rack Allocation
+
+
+    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
+    #permission
+    path("api/admin/permissions/", PermissionAPI.as_view()),
+    path("api/admin/permissions/<int:permission_id>/", PermissionAPI.as_view()),
+
+    path("api/admin/role/<int:role_id>/assign-permissions/", RolePermissionAssignAPI.as_view()),
+    path("api/admin/role/<int:role_id>/remove-permissions/", RolePermissionRemoveAPI.as_view()),
+    path("api/admin/role/<int:role_id>/permissions/", RolePermissionListAPI.as_view()),
+
+    path("api/admin/user/<int:user_id>/assign-permissions/", UserPermissionAssignAPI.as_view()),
+    path("api/admin/user/<int:user_id>/remove-permissions/", UserPermissionRemoveAPI.as_view()),
+    path("api/admin/user/<int:user_id>/permissions/", UserPermissionListAPI.as_view()),
+    path("api/admin/user/<int:user_id>/effective-permissions/", EffectivePermissionAPI.as_view()),
+
+    # Bulk Tenant Upload
+    path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
+    path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
 ]
