@@ -28,3 +28,6 @@ from core.models.tenant import Tenant
 from core.models.permission import Permission
 
 from .bulk_upload_log import BulkUploadLog
+
+from core.models.module import Module
+from core.models.tenant_module_mapping import Tenant
