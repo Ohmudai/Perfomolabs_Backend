@@ -18,7 +18,7 @@ from django.contrib import admin
 from django.urls import path
 
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
-from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI, 
+from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
 from core.api.unified_auth_api import UnifiedLoginAPI
 from core.api.logout_api import AdminLogoutAPI, UserLogoutAPI
 from core.api.admin_password_api import (
