@@ -23,6 +23,7 @@ class MesCuttingFabricRollStkModel(models.Model):
 
     roll_qty = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
     lot_no = models.CharField(blank=False,default='',max_length=100)   
+    shade = models.CharField(blank=False,default='',max_length=100)   
     utlized_id = models.DecimalField(max_digits=10, decimal_places=0, default=0)    
     planned_plys = models.DecimalField(max_digits=10, decimal_places=0, default=0)    
     used_bit = models.DecimalField(max_digits=10, decimal_places=0, default=0)    
