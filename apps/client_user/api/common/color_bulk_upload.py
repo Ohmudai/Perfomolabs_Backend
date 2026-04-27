@@ -51,10 +51,7 @@ class ColorBulkUploadAPI(APIView):
                 if not admin.email:
                     return None, "Admin email not found"
 
-                return {
-                    "email": admin.email,
-                    "type": "admin"
-                }, None
+                return admin, None
 
             # -------- NORMAL USER CHECK --------
             user_id = payload.get("user_id")
@@ -66,10 +63,7 @@ class ColorBulkUploadAPI(APIView):
                 if not user.email:
                     return None, "User email not found"
 
-                return {
-                    "email": user.email,
-                    "type": "user"
-                }, None
+                return user, None
 
             return None, "Invalid token payload"
 
@@ -157,8 +151,7 @@ class ColorBulkUploadAPI(APIView):
                 )
 
             now = timezone.now()
-            admin_user, error = self._get_request_user(request)
-            user_email = admin_user["email"]
+            request_user, error = self._get_request_user(request)
 
             if error:
                 return Response(
@@ -166,7 +159,7 @@ class ColorBulkUploadAPI(APIView):
                     status=status.HTTP_401_UNAUTHORIZED
                 )
 
-            user_email = admin_user.email
+            user_email = request_user.email 
 
             success_count = 0
             error_list = []
@@ -303,7 +296,7 @@ class ColorBulkUploadAPI(APIView):
                 obj.status = status_val
 
             obj.updated_time = timezone.now()
-            obj.updated_by = admin_user["email"]
+            obj.updated_by = admin_user.email
 
             obj.save()
 
