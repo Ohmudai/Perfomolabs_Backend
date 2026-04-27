@@ -8,15 +8,24 @@ from apps.client_user.models.fabric.part import MesPartMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_sizes_serializer import MesCuttingLotPlanSizeSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_markers_serializer import MesCuttingLotPlanMarkerSerializer
-from apps.client_user.services.marker_service import add_fab_req
+from apps.client_user.services.layer_service import get_max_lot_plan_no
+from apps.client_user.models.fabric.mes_cutting_fabric_issue_mas import MesCuttingFabricIssueMasModel
 
 
 
 class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
 
+
+    plies_cnt_perc = serializers.IntegerField(required=False)   
+
     part_id = serializers.PrimaryKeyRelatedField(
         queryset=MesPartMasModel.objects.all(),
         source='part'
+    ) 
+
+    issue_id = serializers.PrimaryKeyRelatedField(
+        queryset=MesCuttingFabricIssueMasModel.objects.all(),
+        source='fab_issue'
     ) 
      
     qty_details = MesCuttingLotPlanSizeSerializer(many=True, required=False)   
@@ -24,7 +33,7 @@ class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingLotPlanMas
-        fields = ['id', 'plan_date', 'lot_no', 'fab_plan_qty', 'can_cut_qty', 'fabric_color_id', 'fabric_id', 'gmt_color_id', 'plan_id', 'style_id', 'max_plies', 'part_id','plies_cnt_perc', 'req_total_plies', 'qty_details','marker_list','po_ids']
+        fields = ['id', 'plan_date', 'fab_plan_qty', 'can_cut_qty', 'fabric_color_id', 'fabric_id', 'gmt_color_id', 'plan_id', 'style_id', 'max_plies', 'part_id','issue_id','plies_cnt_perc', 'req_total_plies', 'qty_details','marker_list','po_ids','lot_plan_no']
       
 
 
@@ -34,7 +43,14 @@ class MesCuttinglotPlanMasSerializer(serializers.ModelSerializer):
         qty_details = validated_data.pop('qty_details',[])
         marker_list = validated_data.pop('marker_list',[])
 
+        validated_data['lot_plan_no'] = get_max_lot_plan_no()
+
         lot_plan_mas = MesCuttingLotPlanMas.objects.create(**validated_data)
+
+        if lot_plan_mas.fab_issue:
+            lot_plan_mas.fab_issue.lot_plan_id = lot_plan_mas.id
+            lot_plan_mas.fab_issue.save(update_fields=['lot_plan_id'])
+
 
         for qty in qty_details :
 

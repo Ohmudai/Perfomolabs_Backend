@@ -41,3 +41,5 @@ from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import Me
 from apps.client_user.models.fabric.mes_cutting_fabric_issue_mas import MesCuttingFabricIssueMasModel
 from apps.client_user.models.fabric.mes_cutting_fabric_issue_det import MesCuttingFabricIssueDetModel
 from apps.client_user.models.fabric.mes_cutting_fabric_roll_stk import MesCuttingFabricRollStkModel
+
+from apps.client_user.models.fabric.mes_cut_bundle_stk import MesCutBundleStkModel

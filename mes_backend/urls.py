@@ -60,6 +60,8 @@ from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInse
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb
 
+from apps.client_user.api.fabric.fab_issue import getIssueSB
+
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
     AssetCategoryListAPI, AssetModelListAPI, VendorListAPI,
@@ -388,6 +390,8 @@ urlpatterns = [
     path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
     path("api/cutting/fabricSB/<int:plan_id>/<int:gmt_color_id>/", fabricSB.as_view()),
     path("api/cutting/partsb/<int:plan_id>/<int:gmt_color_id>/<int:fabric_id>/", PartSb.as_view()),
+    path("api/cutting/issue_sb/<int:style_id>/<int:gmt_color_id>/<int:fabric_id>/<int:part_id>/<int:plan_id>/<int:issue_id>/", getIssueSB.as_view()),
+
 
     # select box
     # select box
