@@ -33,6 +33,7 @@ from core.api.user_password_api import (
     UserChangePasswordAPI,
 )
 from core.api.tenant_module_mapper_api import TenantModuleMapperAPI
+from core.api.module_api import ModuleAPI
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
@@ -502,8 +503,11 @@ urlpatterns = [
     path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
 
     #Tenant Module Mapping
-    path( "tenants/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules-list" ), 
-    path( "tenants/<int:tenant_id>/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules" ),
-    path( "tenants/<int:tenant_id>/modules/<int:mapping_id>/", TenantModuleMapperAPI.as_view(), name="tenant-module-detail" ),
+    path( "api/tenants/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules-list" ), 
+    path( "api/tenants/<int:tenant_id>/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules" ),
+    path( "api/tenants/<int:tenant_id>/modules/<int:mapping_id>/", TenantModuleMapperAPI.as_view(), name="tenant-module-detail" ),
+
+    path("api/modules/", ModuleAPI.as_view(), name="modules-list"),
+    path("api/modules/<int:module_id>/", ModuleAPI.as_view(), name="module-detail"),
 
 ]
