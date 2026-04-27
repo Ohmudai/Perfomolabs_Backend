@@ -205,6 +205,7 @@ class FabricIssueEditGetAPI(APIView):
                         mas.issue_no,
                         mas.issue_date,
                         mas.total_issue,
+                        req.req_qty as fab_req_qty,
                         mas.style_id,
                         mas.plan_id,
                         mas.gmt_color_id,
@@ -228,6 +229,7 @@ class FabricIssueEditGetAPI(APIView):
                     LEFT JOIN mes_fabric_mas        fab   ON fab.id    = mas.fabric_id
                     LEFT JOIN color_mas             fab_c ON fab_c.id  = mas.fabric_color_id
                     LEFT JOIN mes_part_mas          part  ON part.id   = mas.part_id
+                    LEFT JOIN mes_cutting_fabric_req_mas req  on  req.id = mas.req_id     
 
                     WHERE mas.id = %s
                 """, [issue_id])
