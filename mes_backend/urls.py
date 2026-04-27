@@ -92,6 +92,7 @@ from core.api.role_api import (
     RolePermissionListAPI
 )
 from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 
 
 
@@ -420,4 +421,7 @@ urlpatterns = [
     # Bulk Tenant Upload
     path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
     path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
+
+    # Bulk Upload Masters
+    path("api/color/bulk-upload/", ColorBulkUploadAPI.as_view()),
 ]
