@@ -4,7 +4,7 @@ from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 from apps.client_user.models.fabric.part import MesPartMasModel
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
-from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 from apps.client_user.models.Common.uom import UomMas
 
 class CbrPoFabricReqDetails(models.Model):

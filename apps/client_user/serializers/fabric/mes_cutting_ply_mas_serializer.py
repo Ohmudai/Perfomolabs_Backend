@@ -5,7 +5,7 @@ from apps.client_user.models.fabric.mes_cutting_ply_sizes import MesCuttingPlySi
 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.Common.color import ColorMas
-from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 from apps.client_user.models.fabric.part import MesPartMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_ply_det_serializer import MesCuttingPlyDetSerializer

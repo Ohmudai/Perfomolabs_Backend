@@ -1,6 +1,7 @@
 from django.db import models
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.models.fabric.mes_rack_mas import MesRackLineDetails
+from apps.client_user.models.fabric.mes_cutting_fabric_issue_det import MesCuttingFabricIssueDetModel
 
 
 class MesRackAllocation(models.Model):
@@ -14,6 +15,8 @@ class MesRackAllocation(models.Model):
         MesFabricGrnDet,
         on_delete=models.CASCADE
     )
+
+    fab_issue_id = models.IntegerField(null=True, blank=True) 
 
     allocated_at = models.DateTimeField(
         auto_now_add=True

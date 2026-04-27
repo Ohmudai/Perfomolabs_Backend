@@ -3,7 +3,7 @@ from django.db import models
 from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.Common.color import ColorMas
-from apps.client_user.models.fabric.fabric import MesFabricMasModel
+from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 from apps.client_user.models.fabric.part import MesPartMasModel
 
 class MesCuttingFabricReqMasModel(models.Model):
