@@ -65,6 +65,7 @@ class TenantAPI(APIView):
             return Response({"error": "Invalid URL"}, status=400)
 
         name = request.data.get("name")
+        company_id = request.data.get("company_id")
         if not name:
             return Response({"error": "Name is required"}, status=400)
 
@@ -81,12 +82,16 @@ class TenantAPI(APIView):
             subdomain=subdomain
         )
 
+        if company_id:
+            tenant.company_id = company_id
+            tenant.save()
+
         return Response({
             "status": "success",
             "data": {
                 "id": tenant.id,
                 "name": tenant.name,
-                "company_name": None
+                "company_name": tenant.company.name if tenant.company else None
             }
         }, status=201)
 
@@ -98,6 +103,7 @@ class TenantAPI(APIView):
         if not tenant:
             return Response({"error": "Tenant not found"}, status=404)
         tenant.name = request.data.get("name", tenant.name)
+        tenant.company_id = request.data.get("company_id", tenant.company_id)
         tenant.save()
         return Response({"status": "success", "message": "Tenant updated"})
 

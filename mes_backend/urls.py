@@ -94,6 +94,8 @@ from core.api.role_api import (
 from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
 from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
+from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
+
 
 
 
@@ -425,4 +427,5 @@ urlpatterns = [
     # Bulk Upload Masters
     path("api/color/bulk-upload/", ColorBulkUploadAPI.as_view()),
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
+    path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
 ]
