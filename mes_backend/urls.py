@@ -36,6 +36,8 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
+from apps.client_user.api.fabric.lay_entry import getLotPlanNoSB,getLotPlanLayNoSB,get_lot_plan_details,LayEntryUpdateAPI,LayEntrySaveAPI,LayEntryEditGetAPI,LayEntryListAPI
+
 from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
@@ -401,6 +403,21 @@ urlpatterns = [
     ##Fabirc Issue
     ##Fabirc Issue
     ##Fabirc Issue
+
+    ##Lay Entry
+    ##Lay Entry
+
+    path("api/lay_entry/lot_plan_sb/<int:style_id>/", getLotPlanNoSB.as_view()),
+    path("api/lay_entry/lot_plan_lay_sb/<int:lot_plan_mas_id>/", getLotPlanLayNoSB.as_view()),
+    path("api/lay_entry/get-lot_plan-details/<int:lot_plan_layer_id>/", get_lot_plan_details.as_view()),
+    path('api/lay_entry/save/', LayEntrySaveAPI.as_view()),
+    path('api/lay_entry/list/',              LayEntryListAPI.as_view()),
+    path('api/lay_entry/edit/<int:lay_id>/',   LayEntryEditGetAPI.as_view()),
+    path('api/lay_entry/update/<int:lay_id>/', LayEntryUpdateAPI.as_view()),
+
+    ##Lay Entry
+    ##Lay Entry
+    ##Lay Entry
 
     ## Lay Entry
     ## Lay Entry
