@@ -9,8 +9,9 @@ class MesCuttingLotPlannSerializer(serializers.ModelSerializer):
     fab = serializers.CharField(source='fabric_id.name', read_only=True)
     fab_color = serializers.CharField(source='fabric_color_id.name', read_only=True)
     part_name = serializers.CharField(source='part.name', read_only=True)
+    issue_no = serializers.CharField(source='fab_issue.issue_no', read_only=True)
 
     class Meta:
         model = MesCuttingLotPlanMas
-        fields = ['id', 'plan_date', 'lot_no', 'fab_plan_qty', 'can_cut_qty', 'req_total_plies', 'max_plies', 'plies_cnt_perc',  'fab_color', 'fab', 'gmt_color', 'plan_no', 'style_name', 'part_name','lot_plan_no',]
+        fields = ['id', 'plan_date', 'fab_plan_qty', 'can_cut_qty', 'req_total_plies', 'max_plies', 'plies_cnt_perc',  'fab_color', 'fab', 'gmt_color', 'plan_no', 'style_name', 'part_name','lot_plan_no','issue_no']
 

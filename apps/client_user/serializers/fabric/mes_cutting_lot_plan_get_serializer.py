@@ -9,6 +9,7 @@ from apps.client_user.serializers.fabric.mes_cutting_lot_plan_marker_get_seriali
 from apps.client_user.services.marker_service import get_header_sizes
 from apps.client_user.services.raw_query_service import RawQueryService
 from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
+from apps.client_user.models.fabric.mes_cutting_fabric_issue_mas import MesCuttingFabricIssueMasModel
 
 class MesCuttingLotPlanMasGetSerializer(serializers.ModelSerializer):
 
@@ -21,6 +22,12 @@ class MesCuttingLotPlanMasGetSerializer(serializers.ModelSerializer):
     avg_cons = serializers.SerializerMethodField()
     per_pcs_ply = serializers.SerializerMethodField()
 
+    
+    issue_id = serializers.PrimaryKeyRelatedField(
+        queryset=MesCuttingFabricIssueMasModel.objects.all(),
+        source='fab_issue'
+    ) 
+
 
     fabric_color = serializers.CharField(
         source='fabric_color_id.name',
@@ -30,7 +37,7 @@ class MesCuttingLotPlanMasGetSerializer(serializers.ModelSerializer):
     class Meta:
         model = MesCuttingLotPlanMas
         fields = [
-            'id', 'plan_date', 'lot_no', 'fab_plan_qty','po_ids',
+            'id', 'plan_date', 'issue_id', 'fab_plan_qty','po_ids',
             'can_cut_qty', 'fabric_color_id', 'fabric_id',
             'gmt_color_id', 'plan_id', 'style_id', 'total_plies', 'fab_req_qty' ,'avg_cons', 'per_pcs_ply',
             'max_plies', 'part_id', 'plies_cnt_perc','fabric_color',

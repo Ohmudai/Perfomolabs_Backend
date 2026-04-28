@@ -3,6 +3,7 @@
 from core.services.api_response  import api_response
 from rest_framework.views import APIView
 from apps.client_user.services.marker_service import get_marker_data , get_qty_details, get_ply_details, get_header_sizes
+from apps.client_user.services.layer_service import get_max_lay_no
 
 from django.db.models import Q
 
@@ -617,6 +618,8 @@ class getlotPlanData(APIView) :
 
         qty_total = 0
 
+        return_data['max_layer_no'] = get_max_lay_no(postdata['style_id'],postdata['fabric_id'],postdata['part_id'],postdata['gmt_color_id'])
+
         plyDet =  MesCuttingPlyMasModel.objects.get(plan_id=postdata['plan_id'],style_id=postdata['style_id'],gmt_color_id=postdata['gmt_color_id'], fabric_id=postdata['fabric_id'], part_id=postdata['part_id'])
 
         return_data['total_plies'] = plyDet.total_plies
@@ -696,7 +699,7 @@ class SaveLotPlan(APIView) :
 
                     serializer.save()    
 
-                    return api_response('true', '', 'success','Lot plan created', '' ,'',200)
+                    return api_response('true', '', 'success','Lot plan created', serializer.data['lot_plan_no'] ,'',200)
                 else :
                                         
                     return api_response('true', '', 'success',serializer.errors, '' ,'',500)

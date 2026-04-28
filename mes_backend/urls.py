@@ -40,12 +40,14 @@ from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDet
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
+from apps.client_user.api.fabric.lay_entry import getLotPlanNoSB,getLotPlanLayNoSB,get_lot_plan_details,LayEntryUpdateAPI,LayEntrySaveAPI,LayEntryEditGetAPI,LayEntryListAPI
+
 from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, FabricTypeListCreateAPI, FabricTypeDetailAPI, FinishFabricListCreateAPI, FinishFabricDetailAPI, GrayFabricTypeListCreateAPI, GrayFabricTypeDetailAPI, BuyerListCreateAPI, BuyerDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getCompanySB, getBuyerSB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,GetRackLineDetail,GetRackLineDetails,GetRackLineAllottedDetails
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
@@ -61,6 +63,8 @@ from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInse
 
 
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb
+
+from apps.client_user.api.fabric.fab_issue import getIssueSB
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -148,6 +152,22 @@ urlpatterns = [
     # Color Master
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
+
+    # Fabric Type Master
+    path("api/fabric-type/", FabricTypeListCreateAPI.as_view(), name="fabric-type-list-create"),
+    path("api/fabric-type/<int:pk>/", FabricTypeDetailAPI.as_view(), name="fabric-type-detail"),
+
+    # Finish Fabric Master
+    path("api/finish-fabric/", FinishFabricListCreateAPI.as_view(), name="finish-fabric-list-create"),
+    path("api/finish-fabric/<int:pk>/", FinishFabricDetailAPI.as_view(), name="finish-fabric-detail"),
+
+    # Gray Fabric Type Master
+    path("api/gray-fabric-type/", GrayFabricTypeListCreateAPI.as_view(), name="gray-fabric-type-list-create"),
+    path("api/gray-fabric-type/<int:pk>/", GrayFabricTypeDetailAPI.as_view(), name="gray-fabric-type-detail"),
+
+    # Buyer Master
+    path("api/buyer/", BuyerListCreateAPI.as_view(), name="buyer-list-create"),
+    path("api/buyer/<int:pk>/", BuyerDetailAPI.as_view(), name="buyer-detail"),
 
     path("api/admin/client-user-list/", ClientUserAPI.as_view()),
     path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
@@ -382,6 +402,8 @@ urlpatterns = [
     path("api/cutting/mill_sb/", getMillSB.as_view()),
     path("api/cutting/process_sb/", getProcesssSB.as_view()),
     path("api/cutting/party_sb/", getPartySB.as_view()),
+    path("api/cutting/company_sb/", getCompanySB.as_view()),
+    path("api/cutting/buyer_sb/", getBuyerSB.as_view()),
     path("api/cutting/uom_sb/", getUomSB.as_view()),
     path("api/cutting/fab_type_sb/", getFabtypeSB.as_view()),
     path("api/cutting/fab_sb/", getFabSB.as_view()),
@@ -391,6 +413,8 @@ urlpatterns = [
     path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
     path("api/cutting/fabricSB/<int:plan_id>/<int:gmt_color_id>/", fabricSB.as_view()),
     path("api/cutting/partsb/<int:plan_id>/<int:gmt_color_id>/<int:fabric_id>/", PartSb.as_view()),
+    path("api/cutting/issue_sb/<int:style_id>/<int:gmt_color_id>/<int:fabric_id>/<int:part_id>/<int:plan_id>/<int:issue_id>/", getIssueSB.as_view()),
+
 
     # select box
     # select box
@@ -410,6 +434,21 @@ urlpatterns = [
     ##Fabirc Issue
     ##Fabirc Issue
     ##Fabirc Issue
+
+    ##Lay Entry
+    ##Lay Entry
+
+    path("api/lay_entry/lot_plan_sb/<int:style_id>/", getLotPlanNoSB.as_view()),
+    path("api/lay_entry/lot_plan_lay_sb/<int:lot_plan_mas_id>/", getLotPlanLayNoSB.as_view()),
+    path("api/lay_entry/get-lot_plan-details/<int:lot_plan_layer_id>/", get_lot_plan_details.as_view()),
+    path('api/lay_entry/save/', LayEntrySaveAPI.as_view()),
+    path('api/lay_entry/list/',              LayEntryListAPI.as_view()),
+    path('api/lay_entry/edit/<int:lay_id>/',   LayEntryEditGetAPI.as_view()),
+    path('api/lay_entry/update/<int:lay_id>/', LayEntryUpdateAPI.as_view()),
+
+    ##Lay Entry
+    ##Lay Entry
+    ##Lay Entry
 
     ## Lay Entry
     ## Lay Entry
