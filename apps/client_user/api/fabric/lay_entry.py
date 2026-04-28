@@ -30,7 +30,7 @@ class getLotPlanLayNoSB(APIView) :
      
     def post(self,request, lot_plan_mas_id) :
 
-        Query = "select id as value , id as name from mes_cutting_lot_plan_marker_layers where lot_plan_mas_id =  %s;"
+        Query = "select id as value , id as name from mes_cutting_lot_plan_marker_layers where lot_plan_mas_id =  %s and id not in (select lot_plan_lay_id from mes_cutting_lay_entry_mas);"
 
         size_data = RawQueryService.fetch_all(Query, [lot_plan_mas_id])
 
@@ -79,7 +79,8 @@ class get_lot_plan_details(APIView):
                     stk.used_bit,
                     stk.unused_bit,
                     stk.shade,
-                    stk.roll_id
+                    stk.roll_id,
+                    stk.roll_no
 
                 FROM mes_cutting_lot_plan_marker_layers layer
 
@@ -94,7 +95,7 @@ class get_lot_plan_details(APIView):
                     AND stk.part_id       = mas.part_id
                     AND stk.plan_id       = mas.plan_id
 
-                WHERE layer.id = %s;
+                WHERE layer.id = %s and stk.utlized_id = 0;
             """, [lot_plan_layer_id])
 
             columns = [col[0] for col in cursor.description]
@@ -140,6 +141,7 @@ class get_lot_plan_details(APIView):
                     "stk_id":       row["stk_id"],
                     "roll_id":      row["roll_id"],
                     "roll_lot_no":  row["roll_lot_no"],
+                    "roll_no":      row["roll_no"],
                     "roll_qty":     float(row["roll_qty"]),
                     "planned_plys": row["planned_plys"],
                     "utlized_id":   row["utlized_id"],
@@ -226,10 +228,10 @@ class LayEntrySaveAPI(APIView):
                         date, style_id, lot_plan_id, lot_plan_lay_id,
                         plan_id, fabric_id, fabric_color_id, gmt_color_id,
                         planned_plies, total_issue, total_no_of_ply,
-                        total_used_bit, total_unused_bit,
+                        total_used_bit, total_unused_bit,part_id,time,
                         created_at, updated_at
                     )
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW(),NOW())
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW(),NOW())
                 """, [
                     data.get('date'),
                     data.get('style_id'),
@@ -243,7 +245,9 @@ class LayEntrySaveAPI(APIView):
                     total_issue,
                     total_no_of_ply,
                     total_used_bit,
-                    total_unused_bit
+                    total_unused_bit,
+                    data.get('part_id'),
+                    data.get('time')
                 ])
 
                 lay_id = cursor.lastrowid

@@ -8,6 +8,7 @@ from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 # NEW IMPORTS (as you asked)
 from apps.client_user.models.fabric.mes_cutting_lot_plan_mas import MesCuttingLotPlanMas
 from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import MesCuttingLotPlanMarkerLayers
+from apps.client_user.models.fabric.part import MesPartMasModel
 
 
 class MesCuttingLayEntryMasModel(models.Model):
@@ -15,6 +16,7 @@ class MesCuttingLayEntryMasModel(models.Model):
     id = models.AutoField(primary_key=True)
 
     date = models.DateField()
+    time = models.TimeField(null=True, blank=True)
 
     style_id = models.ForeignKey(
         MesStyleMasModel,
@@ -59,6 +61,8 @@ class MesCuttingLayEntryMasModel(models.Model):
         db_column='gmt_color_id',
         related_name='lay_entry_gmt_colors'
     )
+
+    part_id = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='lay_entry_part')
 
     planned_plies = models.DecimalField(max_digits=10, decimal_places=3, default=0)
 
