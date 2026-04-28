@@ -67,6 +67,7 @@ class get_request_details(APIView):
                     det.roll_no,
                     det.roll_wt,
                     rack_line.rack_name,
+                    ifnull(insepction.shade,'') as shade,
 
                     rack.rack_id
 
@@ -85,6 +86,9 @@ class get_request_details(APIView):
                 
                 LEFT JOIN mes_rack_line_details rack_line
                  ON rack_line.id = rack.rack_id
+                           
+                LEFT JOIN roll_inspection_entry insepction
+                 ON insepction.qr_id = det.id
 
                 WHERE req.id = %s;
             """, [req_id])
@@ -118,6 +122,7 @@ class get_request_details(APIView):
                     "rack_name": row["rack_name"],
                     "roll_wt": float(row["roll_wt"]),
                     "rack_id": row["rack_id"],
+                    "shade": row["shade"],
                     "selected": False
                 })
 
@@ -209,6 +214,7 @@ class FabricIssueEditGetAPI(APIView):
                         mas.issue_no,
                         mas.issue_date,
                         mas.total_issue,
+                        req.req_qty as fab_req_qty,
                         mas.style_id,
                         mas.plan_id,
                         mas.gmt_color_id,
@@ -223,6 +229,7 @@ class FabricIssueEditGetAPI(APIView):
                         fab.name          AS fabric_name,
                         fab_c.name        AS fabric_color,
                         part.name         AS part_name
+                       
 
                     FROM mes_cutting_fabric_issue_mas mas
 
@@ -232,6 +239,8 @@ class FabricIssueEditGetAPI(APIView):
                     LEFT JOIN mes_fabric_mas        fab   ON fab.id    = mas.fabric_id
                     LEFT JOIN color_mas             fab_c ON fab_c.id  = mas.fabric_color_id
                     LEFT JOIN mes_part_mas          part  ON part.id   = mas.part_id
+                    LEFT JOIN mes_cutting_fabric_req_mas req  on  req.id = mas.req_id     
+                   
 
                     WHERE mas.id = %s
                 """, [issue_id])
@@ -257,7 +266,8 @@ class FabricIssueEditGetAPI(APIView):
                         grn.lot_no,
 
                         rack_line.rack_name,
-                        rack_line.id    AS rack_id
+                        rack_line.id    AS rack_id,
+                        ifnull(insepction.shade,'') as shade
 
                     FROM mes_cutting_fabric_issue_det det
 
@@ -265,6 +275,7 @@ class FabricIssueEditGetAPI(APIView):
                     LEFT JOIN mes_fab_grn_mas        grn       ON grn.id         = gd.fab_grn_id
                     LEFT JOIN mes_rack_allocation    rack      ON rack.roll_id   = det.roll_id
                     LEFT JOIN mes_rack_line_details  rack_line ON rack_line.id   = rack.rack_id
+                    LEFT JOIN roll_inspection_entry insepction ON insepction.qr_id = gd.id
 
                     WHERE det.fab_issue_mas_id = %s
                 """, [issue_id])
@@ -385,14 +396,14 @@ class SaveFabricIssueAPI(APIView):
 
                     cursor.execute("""
                         INSERT INTO mes_cutting_fabric_roll_stk (
-                            roll_id, roll_qty, lot_no,
+                            roll_id, roll_qty, lot_no,shade,
                             style_id, plan_id, gmt_color_id,
                             fabric_id, fabric_color_id, part_id,
                             utlized_id, planned_plys, used_bit,
                             created_by, updated_by,
                             created_at, updated_at
                         ) VALUES (
-                            %s, %s, %s,
+                            %s, %s, %s,%s,
                             %s, %s, %s,
                             %s, %s, %s,
                             0, 0, 0,
@@ -400,7 +411,7 @@ class SaveFabricIssueAPI(APIView):
                             NOW(), NOW()
                         )
                     """, [
-                        roll_id, roll_wt, roll.get('lot_no', ''),
+                        roll_id, roll_wt, roll.get('lot_no', ''), roll.get('shade', ''),
                         style_id, plan_id, gmt_color_id,
                         fabric_id, fabric_color_id, part_id,
                         created_by, updated_by
