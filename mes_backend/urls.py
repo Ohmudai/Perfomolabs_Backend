@@ -16,6 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf.urls.static import static
+from django.conf import settings
 
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
@@ -516,3 +518,5 @@ urlpatterns = [
     path("api/color/bulk-upload/", ColorBulkUploadAPI.as_view()),
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
