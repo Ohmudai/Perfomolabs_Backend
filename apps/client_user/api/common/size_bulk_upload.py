@@ -57,7 +57,6 @@ class SizeBulkUploadAPI(APIView):
                     "type": "admin"
                 }, None
 
-            # -------- USER CHECK --------
             user_id = payload.get("user_id")
             if user_id:
                 user = User.objects.filter(user_id=user_id).first()
