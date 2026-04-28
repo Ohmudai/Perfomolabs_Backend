@@ -52,14 +52,19 @@ class RoleAPI(APIView):
             return error
 
         name = request.data.get("name")
+        tenant = request.data.get("tenant")
+        permissions = request.data.get("permissions", [])
+
         if not name:
             return Response({"error": "Name is required"}, status=400)
+        if not tenant:
+            return Response({"error": "Tenant is required"}, status=400)
 
         role = Role.objects.create(
             name=name,
             slug=name.lower().replace(" ", "-"),
-            tenant_id=1,  
-            permissions={}
+            tenant_id=tenant,  
+            permissions=permissions
         )
 
         return Response({
@@ -82,6 +87,7 @@ class RoleAPI(APIView):
             return Response({"error": "Role not found"}, status=404)
 
         role.name = request.data.get("name", role.name)
+        role.tenant_id = request.data.get("tenant", role.tenant_id)
         permissions = request.data.get("permissions", role.permissions)
 
         if permissions:

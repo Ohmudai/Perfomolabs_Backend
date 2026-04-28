@@ -15,6 +15,7 @@ from rest_framework import status
 from apps.client_user.models.Common.color import ColorMas
 import jwt
 from core.models import AdminUser
+from core.models import User
 from django.conf import settings
 
 
@@ -25,32 +26,53 @@ class ColorBulkUploadAPI(APIView):
 
     allowed_extensions = (".csv", ".xls", ".xlsx")
 
-    def _get_admin_user(self, request):
+    def _get_request_user(self, request):
         auth_header = request.headers.get("Authorization")
 
         if not auth_header:
             return None, "Authorization header missing"
 
         try:
-            token = auth_header.split(" ")[1]
+            parts = auth_header.split(" ")
+            if len(parts) != 2 or parts[0] != "Bearer":
+                return None, "Invalid Authorization format"
+
+            token = parts[1]
+
             payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
 
+            # -------- ADMIN CHECK --------
             admin_id = payload.get("admin_user_id")
-            if not admin_id:
-                return None, "Invalid token payload"
+            if admin_id:
+                admin = AdminUser.objects.filter(admin_user_id=admin_id).first()
+                if not admin:
+                    return None, "Admin user not found"
 
-            user = AdminUser.objects.filter(admin_user_id=admin_id).first()
-            if not user:
-                return None, "Admin user not found"
+                if not admin.email:
+                    return None, "Admin email not found"
 
-            return user, None
+                return admin, None
+
+            # -------- NORMAL USER CHECK --------
+            user_id = payload.get("user_id")
+            if user_id:
+                user = User.objects.filter(user_id=user_id).first()
+                if not user:
+                    return None, "User not found"
+
+                if not user.email:
+                    return None, "User email not found"
+
+                return user, None
+
+            return None, "Invalid token payload"
 
         except jwt.ExpiredSignatureError:
             return None, "Token expired"
         except jwt.InvalidTokenError:
             return None, "Invalid token"
         except Exception as e:
-            return None, str(e)
+            return None, f"Authentication failed: {str(e)}"
 
 
     def _parse_status(self, value):
@@ -129,7 +151,7 @@ class ColorBulkUploadAPI(APIView):
                 )
 
             now = timezone.now()
-            admin_user, error = self._get_admin_user(request)
+            request_user, error = self._get_request_user(request)
 
             if error:
                 return Response(
@@ -137,7 +159,7 @@ class ColorBulkUploadAPI(APIView):
                     status=status.HTTP_401_UNAUTHORIZED
                 )
 
-            user_email = admin_user.email
+            user_email = request_user.email 
 
             success_count = 0
             error_list = []
@@ -203,7 +225,7 @@ class ColorBulkUploadAPI(APIView):
     
     def get(self, request):
         try:
-            admin_user, error = self._get_admin_user(request)
+            admin_user, error = self._get_request_user(request)
 
             if error:
                 return Response(
@@ -241,7 +263,7 @@ class ColorBulkUploadAPI(APIView):
     
     def put(self, request):
         try:
-            admin_user, error = self._get_admin_user(request)
+            admin_user, error = self._get_request_user(request)
 
             if error:
                 return Response(
