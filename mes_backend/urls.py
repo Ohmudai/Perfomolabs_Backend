@@ -91,6 +91,7 @@ from core.api.role_api import (
     RolePermissionRemoveAPI,
     RolePermissionListAPI
 )
+from core.api.company_api import CompanyAPI
 from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
 from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
@@ -399,8 +400,10 @@ urlpatterns = [
     path("api/admin/tenants/", TenantAPI.as_view()),
     path("api/admin/tenants/<int:tenant_id>/", TenantAPI.as_view()),
 
+    path('api/admin/companies/bulk-delete/', CompanyAPI.as_view()),
     path("api/admin/companies/", CompanyAPI.as_view()),
     path("api/admin/companies/<int:company_id>/", CompanyAPI.as_view()),
+    
 
     path("api/admin/departments/", DepartmentAPI.as_view()),
     path("api/admin/departments/<int:department_id>/", DepartmentAPI.as_view()),
