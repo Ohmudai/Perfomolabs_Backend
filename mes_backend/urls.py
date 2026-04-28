@@ -102,6 +102,7 @@ from core.api.role_api import (
     RolePermissionListAPI
 )
 from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 
 
 
@@ -510,4 +511,7 @@ urlpatterns = [
     path("api/modules/", ModuleAPI.as_view(), name="modules-list"),
     path("api/modules/<int:module_id>/", ModuleAPI.as_view(), name="module-detail"),
 
+
+    # Bulk Upload Masters
+    path("api/color/bulk-upload/", ColorBulkUploadAPI.as_view()),
 ]

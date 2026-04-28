@@ -58,7 +58,7 @@ class RoleAPI(APIView):
         role = Role.objects.create(
             name=name,
             slug=name.lower().replace(" ", "-"),
-            tenant_id=1,   # use existing tenant from DB
+            tenant_id=1,  
             permissions={}
         )
 
