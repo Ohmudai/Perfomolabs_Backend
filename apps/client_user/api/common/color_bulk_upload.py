@@ -91,7 +91,7 @@ class ColorBulkUploadAPI(APIView):
                 decoded = file.read().decode("utf-8")
                 reader = csv.DictReader(io.StringIO(decoded))
                 for row in reader:
-                    data.append(row)
+                    data.append({k.lower(): v for k, v in row.items()})
 
             elif ext in [".xls", ".xlsx"]:
                 wb = openpyxl.load_workbook(file)
@@ -150,6 +150,14 @@ class ColorBulkUploadAPI(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
+            headers = list(rows[0].keys())
+            expected_columns = ["color_name", "status"]
+            if not all(col in headers for col in expected_columns):
+                return Response(
+                    {"error": "Invalid file format for color bulk upload. Please ensure the Excel/CSV file contains 'color_name' and 'status' columns."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             now = timezone.now()
             request_user, error = self._get_request_user(request)
 
@@ -159,14 +167,14 @@ class ColorBulkUploadAPI(APIView):
                     status=status.HTTP_401_UNAUTHORIZED
                 )
 
-            user_email = request_user.email 
+            user_email = request_user.email
 
             success_count = 0
             error_list = []
 
             for index, row in enumerate(rows, start=1):
                 try:
-                    name = str(row.get("name", "")).strip()
+                    name = str(row.get("color_name", "")).strip()
                     status_val = self._parse_status(row.get("status"))
 
                     if not name:
