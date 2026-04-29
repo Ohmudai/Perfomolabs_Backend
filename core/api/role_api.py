@@ -37,12 +37,13 @@ class RoleAPI(APIView):
                     "id": role.id,
                     "name": role.name,
                     "tenant_id": role.tenant_id,
+                    "tenant_name": role.tenant_id__name,
                     "permissions": role.permissions
                 }
             })
         roles = list(
             Role.objects.filter(deleted_at__isnull=True)
-            .values("id", "name", "tenant_id", "permissions")
+            .values("id", "name", "tenant_id", "tenant__name", "permissions")
         )
         return Response({"status": "success", "data": roles})
 
@@ -52,7 +53,7 @@ class RoleAPI(APIView):
             return error
 
         name = request.data.get("name")
-        tenant = request.data.get("tenant")
+        tenant = request.data.get("tenant_id")
         permissions = request.data.get("permissions", [])
 
         if not name:

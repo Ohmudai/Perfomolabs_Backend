@@ -98,6 +98,8 @@ class CompanyAPI(APIView):
             email=data.get("email"),
             website=data.get("website"),
             is_primary=data.get("is_primary", False),
+            logo=data.get("logo"),
+            favicon=data.get("favicon")
         )
 
         serializer = CompanySerializer(company)
@@ -146,6 +148,8 @@ class CompanyAPI(APIView):
         company.registration_number = data.get("registration_number", company.registration_number)
         company.tax_id = data.get("tax_id", company.tax_id)
         company.is_primary = data.get("is_primary", company.is_primary)
+        company.logo = data.get("logo", company.logo)
+        company.favicon = data.get("favicon", company.favicon)
 
         company.save()
 
