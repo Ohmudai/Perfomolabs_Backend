@@ -23,17 +23,22 @@ from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlan
 from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel
 from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
 from apps.client_user.models.fabric.mes_cutting_lot_plan_mas import MesCuttingLotPlanMas
+from apps.client_user.models.fabric.mes_cutting_lay_entry_mas import MesCuttingLayEntryMasModel
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_ply_mas_serializer import MesCuttingPlyMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_mas_serializer import MesCuttinglotPlanMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_get_serializer import MesCuttingLotPlanMasGetSerializer
+from apps.client_user.serializers.fabric.mes_cutting_lay_entry_get_serializer import MesCuttingLayEntryGetSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.priorit_plan_list import CbrPriorityPlanListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan import MesCuttingLotPlannSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise_list import CbrPoClrListnewSerializer
+from apps.client_user.serializers.fabric.mes_bundle_number_list_serializer import MesCuttingBundleNumberListSerializer
+from apps.client_user.serializers.fabric.mes_cut_bundle_stk_save_serilazer import CutBundleStkSaveSerializer
+
 
 from rest_framework.pagination import PageNumberPagination
 
@@ -737,3 +742,106 @@ class getLotPlan(APIView):
         serializer = MesCuttingLotPlanMasGetSerializer(queryset)
 
         return api_response('false', '', '','', serializer.data,'',200)
+
+class getLayList(APIView):
+
+    def post(self, request):
+# 'part',
+        queryset = MesCuttingLayEntryMasModel.objects.select_related('style_id','plan_id', 'gmt_color_id', 'fabric_id', 'fabric_color_id').all().order_by('id')
+        
+        search =  request.POST.get('search')
+
+        if search:
+            queryset = queryset.filter(Q(grn_no__icontains=search))
+
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+        print(queryset.first().style_id)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = MesCuttingBundleNumberListSerializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+    
+
+class getLayEntry(APIView):
+
+    def get(self, request, pk):
+
+        queryset = MesCuttingLayEntryMasModel.objects.get(pk=pk)
+
+        serializer = MesCuttingLayEntryGetSerializer(queryset)
+
+        return api_response('false', '', '','', serializer.data,'',200)
+    
+
+class saveBundling(APIView) :
+    
+    def post(self, request) :     
+
+        data = request.data
+
+        if isinstance(data, dict) or hasattr(data, 'get'):
+            json_string = data.get('value') 
+
+            if isinstance(json_string, list):
+                json_string = json_string[0]
+
+            ndata = json.loads(json_string)
+
+        if ndata.get('id'):
+
+            if ndata['piece_per_bundle'] != 1:
+                
+                for size in ndata['size_list']:
+
+                    for bundle in size['bundle_list']:
+
+                        row = {
+                            "location_id": 1,
+                            "lay_id": ndata['id'],
+                            "barcode_id": bundle['bundle_no'],
+                            "piece_count": bundle['bundle_qty'],
+                            "fabric_color_id": ndata['fabric_color_id'],
+                            "fabric_id": ndata['fabric_color_id'],
+                            "gmt_color_id": ndata['gmt_color_id'],
+                            "part_id": ndata['part_id'],
+                            "plan_id": ndata['plan_id'],
+                            "style_id": ndata['style_id'],
+                            "created_by": ndata['created_by'],
+                            "updated_by": ndata['updated_by']
+                        }
+
+                        serializer = CutBundleStkSaveSerializer(data=row)
+                        serializer.is_valid(raise_exception=True)
+                        serializer.save()
+
+
+              
+                        obj = MesCuttingLayEntryMasModel.objects.get(id=ndata['id'])
+                        obj.piece_per_bundle = ndata['piece_per_bundle']
+                        obj.bundling_completed = True
+
+                        obj.save(update_fields=['piece_per_bundle', 'bundling_completed'])
+
+                        return api_response(
+                            'true', '', 'success',
+                            'Marker updated', '', '', 200
+                        )
+
+                else:
+                    return api_response(
+                        'false', '', 'error',
+                        '', serializer.errors, '', 500
+                    )
+
+            return api_response(
+                'true', '', 'success',
+                'Bundle Generated', '', '', 200
+            )
+            
+        else :            
+            return api_response('false','', 'error','',ndata,'',500)

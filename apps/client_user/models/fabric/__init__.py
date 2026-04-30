@@ -45,3 +45,4 @@ from apps.client_user.models.fabric.mes_cutting_fabric_roll_stk import MesCuttin
 from apps.client_user.models.fabric.mes_cut_bundle_stk import MesCutBundleStkModel
 from apps.client_user.models.fabric.mes_cutting_lay_entry_mas import MesCuttingLayEntryMasModel
 from apps.client_user.models.fabric.mes_cutting_lay_entry_det import MesCuttingLayEntryDetModel
+from apps.client_user.models.fabric.mes_cut_bundle_piece_stk import MesCutBundlePieceStkModel

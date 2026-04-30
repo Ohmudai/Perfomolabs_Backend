@@ -55,7 +55,6 @@ class get_lot_plan_details(APIView):
                     -- Lot Plan Master info
                     mas.id AS lot_plan_mas_id,
                     mas.plan_date,
-                    mas.lot_no,
                     mas.fab_plan_qty,
                     mas.can_cut_qty,
                     mas.req_total_plies,
@@ -115,7 +114,6 @@ class get_lot_plan_details(APIView):
             # Lot Plan Master
             "lot_plan_mas_id":      first["lot_plan_mas_id"],
             "plan_date":            first["plan_date"],
-            "lot_no":               first["lot_no"],
             "fab_plan_qty":         float(first["fab_plan_qty"]),
             "can_cut_qty":          first["can_cut_qty"],
             "req_total_plies":      first["req_total_plies"],
