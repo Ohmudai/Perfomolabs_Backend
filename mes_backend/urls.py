@@ -99,7 +99,7 @@ from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
-
+from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
 
 
 
@@ -436,4 +436,5 @@ urlpatterns = [
     path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
     path('api/party/bulk-upload/', PartyBulkUploadAPI.as_view()),
     path('api/currency/bulk-upload/', CurrencyBulkUploadAPI.as_view()),
+    path("api/hsn/bulk-upload/", HsnBulkUploadAPI.as_view()),
 ]
