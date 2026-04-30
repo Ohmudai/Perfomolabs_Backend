@@ -150,7 +150,27 @@ class SizeGroupBulkUploadAPI(APIView):
         try:
             rows = self._read_file(file)
         except Exception as e:
+            errors = [{
+                "row": 0,
+                "error": str(e),
+                "name": "",
+                "error_data": "",
+                "time": datetime.now().isoformat()
+            }]
+            self._save_error_file(errors, file.name)
             return Response({"error": str(e)}, status=400)
+
+        required_headers = {"name", "size_id", "status"}
+        if rows and not required_headers.issubset(set(rows[0].keys())):
+            errors = [{
+                "row": 0,
+                "error": "Invalid header. Required headers: name, size_id, status",
+                "name": "",
+                "error_data": "",
+                "time": datetime.now().isoformat()
+            }]
+            self._save_error_file(errors, file.name)
+            return Response({"error": "Invalid header. Required headers: name, size_id, status"}, status=400)
 
         user_email, err = self._get_request_user(request)
         if err:
@@ -170,6 +190,8 @@ class SizeGroupBulkUploadAPI(APIView):
                     raise ValueError("Name is required")
                 if not size_id:
                     raise ValueError("Size ID is required")
+                if not size_id.isdigit():
+                    raise ValueError("Size ID must be numeric")
                 if status_val is None:
                     raise ValueError("Invalid status")
 
