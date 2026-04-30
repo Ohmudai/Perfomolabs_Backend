@@ -25,7 +25,6 @@ class HsnBulkUploadAPI(APIView):
 
     ALLOWED_EXTENSIONS = (".csv", ".xls", ".xlsx")
 
-    # ---------------- AUTH ----------------
     def _get_request_user(self, request):
         auth_header = request.headers.get("Authorization")
 
@@ -57,7 +56,6 @@ class HsnBulkUploadAPI(APIView):
         except Exception as e:
             return None, str(e)
 
-    # ---------------- STATUS ----------------
     def _parse_status(self, value):
         val = str(value).strip().lower()
         if val in ["true", "1", "yes"]:
@@ -66,7 +64,6 @@ class HsnBulkUploadAPI(APIView):
             return False
         return None
 
-    # ---------------- FILE READ ----------------
     def _read_file(self, file):
         ext = os.path.splitext(file.name)[1].lower()
         data = []
@@ -92,7 +89,6 @@ class HsnBulkUploadAPI(APIView):
 
         return data
 
-    # ---------------- ERROR FILE ----------------
     def _save_error_file(self, errors):
         try:
             folder = os.path.join(settings.BASE_DIR, "bulkUploadError")
@@ -110,7 +106,6 @@ class HsnBulkUploadAPI(APIView):
         except Exception as e:
             print("Error saving error file:", str(e))
 
-    # ---------------- POST ----------------
     def post(self, request):
         try:
             file = request.FILES.get("file")
@@ -217,7 +212,6 @@ class HsnBulkUploadAPI(APIView):
                 "details": str(e)
             }, status=500)
 
-    # ---------------- GET ----------------
     def get(self, request):
         objs = HsnMas.objects.all().order_by("-id")
 
@@ -240,7 +234,6 @@ class HsnBulkUploadAPI(APIView):
 
         return Response({"count": len(data), "data": data})
 
-    # ---------------- PUT ----------------
     def put(self, request):
         user_email, err = self._get_request_user(request)
         if err:
