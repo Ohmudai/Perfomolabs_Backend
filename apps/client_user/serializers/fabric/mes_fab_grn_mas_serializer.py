@@ -38,15 +38,11 @@ class MesFabricGrnMasSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         items_data = validated_data.pop('roll_list', [])
 
-        # 🔹 Update parent
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
 
-        # 🔹 Track existing IDs
         existing_ids = []
-
-        print (items_data)
 
         for item in items_data:
 

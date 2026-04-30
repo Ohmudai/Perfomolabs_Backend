@@ -16,6 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf.urls.static import static
+from django.conf import settings
 
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
@@ -32,6 +34,8 @@ from core.api.user_password_api import (
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
+from core.api.tenant_module_mapper_api import TenantModuleMapperAPI
+from core.api.module_api import ModuleAPI
 from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
@@ -58,7 +62,9 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb
+
+from apps.client_user.api.fabric.fab_issue import getIssueSB
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -101,7 +107,12 @@ from core.api.role_api import (
     RolePermissionRemoveAPI,
     RolePermissionListAPI
 )
+from core.api.company_api import CompanyAPI
 from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
+from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
+from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
+from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 
 
 
@@ -385,6 +396,8 @@ urlpatterns = [
 
     path("api/cutting/lot_plan/", getlotPlanData.as_view()),
     path("api/cutting/save_lot_plan/",SaveLotPlan.as_view()), 
+    path("api/cutting/list_lot_plan/",getLotPlanList.as_view()), 
+    path("api/cutting/get_lot_plan/<int:pk>/",getLotPlan.as_view()), 
     
     # select box
     # select box
@@ -402,6 +415,10 @@ urlpatterns = [
     path("api/cutting/plan_sb/<int:style_id>/", getPlanSB.as_view()),
     path("api/cutting/fab_req_sb/<int:style_id>/", getFabricReqSB.as_view()),
     path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
+    path("api/cutting/fabricSB/<int:plan_id>/<int:gmt_color_id>/", fabricSB.as_view()),
+    path("api/cutting/partsb/<int:plan_id>/<int:gmt_color_id>/<int:fabric_id>/", PartSb.as_view()),
+    path("api/cutting/issue_sb/<int:style_id>/<int:gmt_color_id>/<int:fabric_id>/<int:part_id>/<int:plan_id>/<int:issue_id>/", getIssueSB.as_view()),
+
 
     # select box
     # select box
@@ -492,8 +509,10 @@ urlpatterns = [
     path("api/admin/tenants/", TenantAPI.as_view()),
     path("api/admin/tenants/<int:tenant_id>/", TenantAPI.as_view()),
 
+    path('api/admin/companies/bulk-delete/', CompanyAPI.as_view()),
     path("api/admin/companies/", CompanyAPI.as_view()),
     path("api/admin/companies/<int:company_id>/", CompanyAPI.as_view()),
+    
 
     path("api/admin/departments/", DepartmentAPI.as_view()),
     path("api/admin/departments/<int:department_id>/", DepartmentAPI.as_view()),
@@ -530,4 +549,21 @@ urlpatterns = [
     # Bulk Tenant Upload
     path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
     path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
+
+    #Tenant Module Mapping
+    path( "api/tenants/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules-list" ), 
+    path( "api/tenants/<int:tenant_id>/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules" ),
+    path( "api/tenants/<int:tenant_id>/modules/<int:mapping_id>/", TenantModuleMapperAPI.as_view(), name="tenant-module-detail" ),
+
+    path("api/modules/", ModuleAPI.as_view(), name="modules-list"),
+    path("api/modules/<int:module_id>/", ModuleAPI.as_view(), name="module-detail"),
+
+
+    # Bulk Upload Masters
+    path("api/color/bulk-upload/", ColorBulkUploadAPI.as_view()),
+    path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
+    path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
+    path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

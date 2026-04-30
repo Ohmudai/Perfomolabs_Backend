@@ -4,6 +4,8 @@ from apps.client_user.models.fabric.fabric_type import MesFabricTypeMas
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
+from apps.client_user.models.fabric.part import MesPartMasModel
+from apps.client_user.models.fabric.mes_cutting_fabric_issue_mas import MesCuttingFabricIssueMasModel
 
 class MesCuttingLotPlanMas(models.Model):
 
@@ -11,13 +13,16 @@ class MesCuttingLotPlanMas(models.Model):
     plan_id = models.ForeignKey(MesPriorityPlanMasModel, on_delete=models.PROTECT,db_column='plan_id')
     gmt_color_id = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='gmt_color_id',related_name='lp_gmt_color')
     fabric_id = models.ForeignKey(MesFabricTypeMas, on_delete=models.PROTECT,db_column='fabric_id')
-    fabric_color_id = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='fabric_color_id', related_name='lp_fab_color')
+    fabric_color_id = models.ForeignKey(ColorMas, on_delete=models.PROTECT,db_column='fabric_color_id', related_name='lp_fab_color')    
+    part = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='lp_part')
+    fab_issue = models.ForeignKey(MesCuttingFabricIssueMasModel, on_delete=models.PROTECT,db_column='issue_id',related_name='lp_issue')
 
     id = models.AutoField(primary_key=True)
     plan_date = models.DateField()
-    lot_no = models.CharField(max_length=150)
-    fab_plan_qty =models.DecimalField(max_digits=10, decimal_places=3, default=0.000)  
+    po_ids = models.CharField(max_length=150)
+    fab_plan_qty = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)  
     can_cut_qty = models.IntegerField(blank=False,default=0)
+    lot_plan_no = models.IntegerField(blank=False,default=0)
     req_total_plies = models.IntegerField(blank=False,default=0)
     max_plies = models.IntegerField(blank=False,default=0)
     plies_cnt_perc = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)  

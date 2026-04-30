@@ -3,8 +3,12 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Q
 
+from core.services.api_response  import api_response
+
 from rest_framework.views import APIView
 from rest_framework.response import Response
+
+from apps.client_user.services.raw_query_service import RawQueryService
 
 from apps.client_user.models.fabric.fab_issue import FabIssueMas, FabIssueChild,MesLayEntry
 import json
@@ -629,3 +633,22 @@ class FabricIssueUpdateAPI(APIView):
 
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+        
+
+class getIssueSB(APIView) :
+     
+    def post(self,request,style_id,gmt_color_id,fabric_id,part_id,plan_id,issue_id='') :
+
+        if id != '' :
+            
+            Query = "select id as value, issue_no as name, total_issue as qty from mes_cutting_fabric_issue_mas where id = %s "
+
+            size_data = RawQueryService.fetch_all(Query, [issue_id])
+            
+        else :
+            Query = "select id as value, issue_no as name, total_issue as qty from mes_cutting_fabric_issue_mas where style_id = %s and gmt_color_id = %s and fabric_id = %s and part_id = %s and plan_id = %s and lot_plan_id = %s; "
+
+            size_data = RawQueryService.fetch_all(Query, [style_id,gmt_color_id,fabric_id,part_id,plan_id,0])
+        
+        
+        return api_response('false','', 'success','',size_data,'',200)

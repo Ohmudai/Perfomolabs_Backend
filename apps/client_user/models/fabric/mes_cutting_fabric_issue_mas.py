@@ -62,6 +62,8 @@ class MesCuttingFabricIssueMasModel(models.Model):
     issue_date = models.DateField(null=True, blank=True)
     total_issue = models.DecimalField(max_digits=10, decimal_places=3, default=0)
 
+    lot_plan_id = models.IntegerField(null=True, blank=True)
+
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_by = models.IntegerField(null=True, blank=True)

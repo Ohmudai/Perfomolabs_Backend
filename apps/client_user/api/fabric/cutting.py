@@ -2,7 +2,8 @@
 
 from core.services.api_response  import api_response
 from rest_framework.views import APIView
-from apps.client_user.services.marker_service import get_marker_data , get_qty_details, get_ply_details
+from apps.client_user.services.marker_service import get_marker_data , get_qty_details, get_ply_details, get_header_sizes
+from apps.client_user.services.layer_service import get_max_lay_no
 
 from django.db.models import Q
 
@@ -21,14 +22,17 @@ from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.fabric.mes_cutting_fabric_req_mas import MesCuttingFabricReqMasModel
 from apps.client_user.models.fabric.mes_cutting_ply_mas import MesCuttingPlyMasModel
+from apps.client_user.models.fabric.mes_cutting_lot_plan_mas import MesCuttingLotPlanMas
 
 from apps.client_user.serializers.fabric.mes_cutting_marker_mas_serializer import MesCuttingMarkerMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_ply_mas_serializer import MesCuttingPlyMasSerializer
 from apps.client_user.serializers.fabric.mes_cutting_lot_plan_mas_serializer import MesCuttinglotPlanMasSerializer
+from apps.client_user.serializers.fabric.mes_cutting_lot_plan_get_serializer import MesCuttingLotPlanMasGetSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise import CbrPoClrListSerializer
 from apps.client_user.serializers.fabric.priorit_plan_list import CbrPriorityPlanListSerializer
 from apps.client_user.serializers.fabric.mes_priority_plan_mas_serializer import MesPriorityPlanMaserializer
 from apps.client_user.serializers.fabric.mes_cutting_fabric_req_mas_serializer import MesCuttingFabReqSerializer
+from apps.client_user.serializers.fabric.mes_cutting_lot_plan import MesCuttingLotPlannSerializer
 from apps.client_user.serializers.fabric.cbr_po_clrwise_list import CbrPoClrListnewSerializer
 
 from rest_framework.pagination import PageNumberPagination
@@ -239,7 +243,7 @@ class getOrderDetailsAndFirstMarker(APIView):
         return_data = {}
 
         style_id = post_data.get('style_id')
-        fabric_id = post_data.get('style_id')
+        fabric_id = post_data.get('fabric_id')
 
         base_qs = CbrPoDetails.objects.filter(style_id=style_id)
 
@@ -577,9 +581,28 @@ class GmtColorSB(APIView) :
      
     def post(self,request, plan_id) :
 
-        Query = "select gmt_color_id as value, (select name from color_mas where id = mes_cutting_fabric_req_mas.gmt_color_id) as name,  fabric_id, fabric_color_id, (select name from mes_fabric_type where id = fabric_id) as fabric_name ,  (select name from color_mas where id = mes_cutting_fabric_req_mas.fabric_color_id) as fabric_color from mes_cutting_fabric_req_mas where plan_id = %s;"
+        Query = "select gmt_color_id as value, (select name from color_mas where id = mes_cutting_fabric_req_mas.gmt_color_id) as name,  fabric_id, fabric_color_id from mes_cutting_fabric_req_mas where plan_id = %s;"
 
         size_data = RawQueryService.fetch_all(Query, [plan_id])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+class fabricSB(APIView) :
+     
+    def post(self,request, plan_id, gmt_color_id) :
+
+        Query = "select fabric_id as value, (select name from mes_fabric_mas where id = fabric_id) as name, (select name from mes_fabric_type where id = fabric_id) as fabric_name , fabric_color_id,  (select name from color_mas where id = mes_cutting_fabric_req_mas.fabric_color_id) as fabric_color from mes_cutting_fabric_req_mas where plan_id = %s and gmt_color_id = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [plan_id, gmt_color_id])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+    
+class PartSb(APIView) :
+     
+    def post(self,request, plan_id, gmt_color_id,fabric_id) :
+
+        Query = "select part_id as value, (select name from mes_part_mas where id = part_id) as name from mes_cutting_fabric_req_mas where plan_id = %s and gmt_color_id = %s and part_id = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [plan_id, gmt_color_id, fabric_id])
         
         return api_response('false','', 'success','',size_data,'',200)
     
@@ -595,7 +618,9 @@ class getlotPlanData(APIView) :
 
         qty_total = 0
 
-        plyDet =  MesCuttingPlyMasModel.objects.get(plan_id=postdata['plan_id'],style_id=postdata['style_id'],gmt_color_id=postdata['gmt_color_id'])
+        return_data['max_layer_no'] = get_max_lay_no(postdata['style_id'],postdata['fabric_id'],postdata['part_id'],postdata['gmt_color_id'])
+
+        plyDet =  MesCuttingPlyMasModel.objects.get(plan_id=postdata['plan_id'],style_id=postdata['style_id'],gmt_color_id=postdata['gmt_color_id'], fabric_id=postdata['fabric_id'], part_id=postdata['part_id'])
 
         return_data['total_plies'] = plyDet.total_plies
         return_data['fab_req_qty'] = plyDet.fab_req_qty
@@ -619,16 +644,9 @@ class getlotPlanData(APIView) :
 
         return_data['qty_details'] = qty_details
 
+        return_data['header_sizes'] = get_header_sizes(postdata['po_ids'],postdata['gmt_color_id'])
 
-        header_sizes = list(CbrPoSizewise.objects.filter(po_id__in = po_ids_list, color_id = postdata['gmt_color_id']).values('size_id','size__name').distinct())
-
-        total = {}
-        total['size_name'] = "Total"
-        header_sizes.append({'size_id' : 'null' , 'size__name' : 'TOTAL'})
-
-        return_data['header_sizes'] = header_sizes
-
-        MarkerQ  = "select * from (select id as marker_id, marker_name, total as marker_qty from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and color_id = %s))mk left join (select pli_perc, marker_id from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"
+        MarkerQ  = "select * from (select id as marker_id, marker_name, total as marker_qty from mes_cutting_marker_det where marker_mas_id = (select id as marker_mas_id from mes_cutting_marker_mas where style_id = %s and gmt_color_id = %s))mk left join (select pli_perc, marker_id from mes_cutting_ply_det where ply_mas_id = %s)pl on mk.marker_id = pl.marker_id;"
  
         return_data['marker_list'] = list(RawQueryService.fetch_all(MarkerQ, [postdata['style_id'], postdata['gmt_color_id'], plyDet.id]))
 
@@ -664,8 +682,8 @@ class SaveLotPlan(APIView) :
             if ndata.get('id') :                
                 
                 marker_mas_id = ndata['id']
-                instance = MesCuttingPlyMasModel.objects.get(id=marker_mas_id)
-                serializer = MesCuttingPlyMasSerializer(instance, data=ndata)
+                instance = MesCuttingLotPlanMas.objects.get(id=marker_mas_id)
+                serializer = MesCuttinglotPlanMasSerializer(instance, data=ndata)
 
                 if serializer.is_valid():
                     serializer.save()        
@@ -681,9 +699,41 @@ class SaveLotPlan(APIView) :
 
                     serializer.save()    
 
-                    return api_response('true', '', 'success','Lot plan created', '' ,'',200)
+                    return api_response('true', '', 'success','Lot plan created', serializer.data['lot_plan_no'] ,'',200)
                 else :
                                         
                     return api_response('true', '', 'success',serializer.errors, '' ,'',500)
         else :            
             return api_response('false','', 'error','',ndata,'',500)
+        
+class getLotPlanList(APIView):
+
+    def post(self, request):
+
+        queryset = MesCuttingLotPlanMas.objects.select_related('style_id','plan_id','part', 'gmt_color_id', 'fabric_id', 'fabric_color_id').all().order_by('id')
+        
+        search =  request.POST.get('search')
+
+        if search:
+            queryset = queryset.filter(Q(grn_no__icontains=search))
+
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+        print(queryset.first().style_id)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = MesCuttingLotPlannSerializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+class getLotPlan(APIView):
+
+    def get(self, request, pk):
+
+        queryset = MesCuttingLotPlanMas.objects.get(pk=pk)
+
+        serializer = MesCuttingLotPlanMasGetSerializer(queryset)
+
+        return api_response('false', '', '','', serializer.data,'',200)

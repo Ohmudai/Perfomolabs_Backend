@@ -49,8 +49,6 @@ class MesCuttingMarkerMasSerializer(serializers.ModelSerializer):
         
         marker_mas = MesCuttingMarkerMas.objects.create(**validated_data)
         
-        print (marker_list)  
-
         for marker in marker_list:
 
             if marker.get('total') and float(marker.get('total')) > 0:

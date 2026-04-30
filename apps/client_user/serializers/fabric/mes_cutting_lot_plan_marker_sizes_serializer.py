@@ -6,6 +6,7 @@ from apps.client_user.serializers.fabric.mes_cutting_ply_sizes_serializer import
 
 class MesCuttingLotPlanMarkerSizeSerializer(serializers.ModelSerializer):    
 
+    id = serializers.IntegerField(required=False)     
     class Meta:
         model = MesCuttingLotPlanMarkerSizes
         fields = ['id', 'size_id', 'lot_plan_qty'] 

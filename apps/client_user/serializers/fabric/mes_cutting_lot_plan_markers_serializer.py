@@ -6,7 +6,8 @@ from apps.client_user.serializers.fabric.mes_cutting_lot_plan_marker_sizes_seria
 
  
 class MesCuttingLotPlanMarkerSerializer(serializers.ModelSerializer):    
-        
+    
+    id = serializers.IntegerField(required=False)        
     size_list = MesCuttingLotPlanMarkerSizeSerializer(many=True, required=False)    
     lay_details = MesCuttingLotPlanMarkerLayerSerializer(many=True, required=False)    
 

@@ -10,7 +10,7 @@ class MesCuttingLotPlanMarkerLayers(models.Model):
 
 
     id = models.AutoField(primary_key=True)
-    lay_no = models.CharField(max_length=50)
+    lay_no = models.IntegerField(blank=False,default=0)
     planned_plies = models.IntegerField(blank=False,default=0)
     created_time = models.DateTimeField(auto_now_add=True)
     updated_time = models.DateTimeField(auto_now=True)
