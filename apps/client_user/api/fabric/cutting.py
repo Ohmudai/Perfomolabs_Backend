@@ -794,7 +794,7 @@ class saveBundling(APIView) :
 
         if ndata.get('id'):
 
-            if ndata['piece_per_bundle'] != 1:
+            if ndata['piece_per_bundle'] != '1':
                 
                 for size in ndata['size_list']:
 
@@ -806,13 +806,14 @@ class saveBundling(APIView) :
                             "barcode_id": bundle['bundle_no'],
                             "piece_count": bundle['bundle_qty'],
                             "fabric_color_id": ndata['fabric_color_id'],
-                            "fabric_id": ndata['fabric_color_id'],
+                            "fabric_id": ndata['fabric_id'],
                             "gmt_color_id": ndata['gmt_color_id'],
                             "part_id": ndata['part_id'],
                             "plan_id": ndata['plan_id'],
                             "style_id": ndata['style_id'],
                             "created_by": ndata['created_by'],
-                            "updated_by": ndata['updated_by']
+                            "updated_by": ndata['updated_by'],
+                            "piece_list": bundle['piece_list']
                         }
 
                         serializer = CutBundleStkSaveSerializer(data=row)
@@ -821,22 +822,16 @@ class saveBundling(APIView) :
 
 
               
-                        obj = MesCuttingLayEntryMasModel.objects.get(id=ndata['id'])
-                        obj.piece_per_bundle = ndata['piece_per_bundle']
-                        obj.bundling_completed = True
+                obj = MesCuttingLayEntryMasModel.objects.get(id=ndata['id'])
+                obj.piece_per_bundle = ndata['piece_per_bundle']
+                obj.bundling_completed = True
 
-                        obj.save(update_fields=['piece_per_bundle', 'bundling_completed'])
+                obj.save(update_fields=['piece_per_bundle', 'bundling_completed'])
 
-                        return api_response(
-                            'true', '', 'success',
-                            'Marker updated', '', '', 200
-                        )
-
-                else:
-                    return api_response(
-                        'false', '', 'error',
-                        '', serializer.errors, '', 500
-                    )
+                return api_response(
+                    'true', '', 'success',
+                    'Marker updated', '', '', 200
+                )
 
             return api_response(
                 'true', '', 'success',

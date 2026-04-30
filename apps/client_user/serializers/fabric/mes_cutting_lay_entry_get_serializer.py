@@ -46,7 +46,7 @@ class MesCuttingLayEntryGetSerializer(serializers.ModelSerializer):
     class Meta:
         model = MesCuttingLayEntryMasModel
         fields = [
-            'id', 'date', 'planned_plies','piece_per_bundle', 'total_issue', 'total_no_of_ply', 'total_used_bit', 'total_unused_bit', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fab_color', 'fabric_name', 'garment_color', 'lot_plan', 'lot_plan_lay_id', 'plan_id', 'style_no','layer_no','po_ids','size_list','marker_mas_id','bundling_completed','fabric_color_id','gmt_color_id','gmt_color_id','part_id','style_id']
+            'id', 'date', 'planned_plies','piece_per_bundle', 'total_issue', 'total_no_of_ply', 'total_used_bit', 'total_unused_bit', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fab_color', 'fabric_name', 'garment_color', 'lot_plan', 'lot_plan_lay_id', 'plan_id', 'style_no','layer_no','po_ids','size_list','marker_mas_id','bundling_completed','fabric_color_id','gmt_color_id','gmt_color_id','part_id','style_id','fabric_id']
 
 
     
