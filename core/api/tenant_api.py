@@ -69,7 +69,6 @@ class TenantAPI(APIView):
 
         name = request.data.get("name")
         company_id = request.data.get("company_id")
-
         if not name:
             return Response({"error": "Name is required"}, status=400)
 
@@ -94,6 +93,10 @@ class TenantAPI(APIView):
             company=company
         )
 
+        if company_id:
+            tenant.company_id = company_id
+            tenant.save()
+
         return Response({
             "status": "success",
             "data": {
@@ -114,14 +117,7 @@ class TenantAPI(APIView):
             return Response({"error": "Tenant not found"}, status=404)
 
         tenant.name = request.data.get("name", tenant.name)
-
-        company_id = request.data.get("company_id")
-        if company_id:
-            company = Company.objects.filter(id=company_id).first()
-            if not company:
-                return Response({"error": "Invalid company_id"}, status=400)
-            tenant.company = company
-
+        tenant.company_id = request.data.get("company_id", tenant.company_id)
         tenant.save()
 
         return Response({"status": "success", "message": "Tenant updated"})

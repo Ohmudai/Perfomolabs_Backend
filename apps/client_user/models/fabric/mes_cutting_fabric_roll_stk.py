@@ -17,13 +17,14 @@ class MesCuttingFabricRollStkModel(models.Model):
     fabric_color_id = models.ForeignKey( ColorMas, on_delete=models.PROTECT,db_column='fabric_color_id',related_name='stk_fab_color')
     part = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='stk_part')
     roll_id = models.ForeignKey( MesFabricGrnDet, on_delete=models.PROTECT,db_column='roll_id')
-   
+    
     id = models.AutoField(primary_key=True)
   
 
     roll_qty = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
     lot_no = models.CharField(blank=False,default='',max_length=100)   
     shade = models.CharField(blank=False,default='',max_length=100)   
+    roll_no = models.CharField(blank=False,default='',max_length=100) 
     utlized_id = models.DecimalField(max_digits=10, decimal_places=0, default=0)    
     planned_plys = models.DecimalField(max_digits=10, decimal_places=0, default=0)    
     cutted_plys = models.DecimalField(max_digits=10, decimal_places=0, default=0)    

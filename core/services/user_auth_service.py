@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 import bcrypt
+from django.forms.models import model_to_dict
 
 from core.models.user.users import User
 from core.models.auth.refresh_token import AuthRefreshToken
@@ -23,7 +24,7 @@ class UserAuthService:
             email=email,
             deleted_at__isnull=True
         ).first()
-
+        # print(model_to_dict(user.company.logo))
         if not user:
             if request:
                 AuditLogService.log_login_attempt(
@@ -140,6 +141,8 @@ class UserAuthService:
             "user": {
                 "id": user.user_id,
                 "email": user.email,
+                "logo": str(user.company.logo) if user.company else None,
+                "favicon": str(user.company.favicon) if user.company else None,
                 "role": "user"
             }
         }, None

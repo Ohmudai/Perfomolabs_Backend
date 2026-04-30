@@ -37,12 +37,13 @@ class RoleAPI(APIView):
                     "id": role.id,
                     "name": role.name,
                     "tenant_id": role.tenant_id,
+                    "tenant_name": role.tenant_id__name,
                     "permissions": role.permissions
                 }
             })
         roles = list(
             Role.objects.filter(deleted_at__isnull=True)
-            .values("id", "name", "tenant_id", "permissions")
+            .values("id", "name", "tenant_id", "tenant__name", "permissions")
         )
         return Response({"status": "success", "data": roles})
 
@@ -52,14 +53,19 @@ class RoleAPI(APIView):
             return error
 
         name = request.data.get("name")
+        tenant = request.data.get("tenant_id")
+        permissions = request.data.get("permissions", [])
+
         if not name:
             return Response({"error": "Name is required"}, status=400)
+        if not tenant:
+            return Response({"error": "Tenant is required"}, status=400)
 
         role = Role.objects.create(
             name=name,
             slug=name.lower().replace(" ", "-"),
-            tenant_id=1,   # use existing tenant from DB
-            permissions={}
+            tenant_id=tenant,  
+            permissions=permissions
         )
 
         return Response({
@@ -82,6 +88,7 @@ class RoleAPI(APIView):
             return Response({"error": "Role not found"}, status=404)
 
         role.name = request.data.get("name", role.name)
+        role.tenant_id = request.data.get("tenant", role.tenant_id)
         permissions = request.data.get("permissions", role.permissions)
 
         if permissions:

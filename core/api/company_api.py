@@ -1,6 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework import status
 from django.utils import timezone
 from core.models import Company, Tenant
 from core.models import Company
@@ -57,8 +58,19 @@ class CompanyAPI(APIView):
         admin_user, error = self.get_admin_user(request)
         if error:
             return error
-        
+
         data = request.data
+
+        # Handle bulk delete if ids provided
+        ids = data.get("ids")
+        if ids:
+            if not isinstance(ids, list):
+                return Response({"error": "ids must be a list"}, status=400)
+            updated = Company.objects.filter(id__in=ids, deleted_at__isnull=True).update(deleted_at=timezone.now())
+            if not updated:
+                return Response({"error": "No companies found"}, status=404)
+            return Response({"status": "success", "message": f"{updated} companies deleted"})
+
         name = data.get("name")
 
         if not name:
@@ -86,6 +98,8 @@ class CompanyAPI(APIView):
             email=data.get("email"),
             website=data.get("website"),
             is_primary=data.get("is_primary", False),
+            logo=data.get("logo"),
+            favicon=data.get("favicon")
         )
 
         serializer = CompanySerializer(company)
@@ -134,6 +148,8 @@ class CompanyAPI(APIView):
         company.registration_number = data.get("registration_number", company.registration_number)
         company.tax_id = data.get("tax_id", company.tax_id)
         company.is_primary = data.get("is_primary", company.is_primary)
+        company.logo = data.get("logo", company.logo)
+        company.favicon = data.get("favicon", company.favicon)
 
         company.save()
 
@@ -144,20 +160,54 @@ class CompanyAPI(APIView):
             "data": serializer.data
         })
 
-    def delete(self, request, company_id):
+    def delete(self, request, company_id=None):
         _, error = self.get_admin_user(request)
         if error:
             return error
 
-        updated = Company.objects.filter(
-            id=company_id,
-            deleted_at__isnull=True
-        ).update(deleted_at=timezone.now())
+        ids = request.data.get("ids")
 
-        if not updated:
-            return Response({"error": "Company not found"}, status=404)
+        if ids:
+            if not isinstance(ids, list):
+                return Response(
+                    {"error": "ids must be a list"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        return Response({
-            "status": "success",
-            "message": "Company deleted"
-        })
+            updated = Company.objects.filter(
+                id__in=ids,
+                deleted_at__isnull=True
+            ).update(deleted_at=timezone.now())
+
+            if not updated:
+                return Response(
+                    {"error": "No companies found"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            return Response({
+                "status": "success",
+                "message": f"{updated} companies deleted"
+            })
+
+        if company_id:
+            updated = Company.objects.filter(
+                id=company_id,
+                deleted_at__isnull=True
+            ).update(deleted_at=timezone.now())
+
+            if not updated:
+                return Response(
+                    {"error": "Company not found"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            return Response({
+                "status": "success",
+                "message": "Company deleted"
+            })
+
+        return Response(
+            {"error": "Provide company_id or ids"},
+            status=status.HTTP_400_BAD_REQUEST
+        )

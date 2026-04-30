@@ -396,14 +396,14 @@ class SaveFabricIssueAPI(APIView):
 
                     cursor.execute("""
                         INSERT INTO mes_cutting_fabric_roll_stk (
-                            roll_id, roll_qty, lot_no,shade,
+                            roll_id, roll_qty, lot_no,roll_no,shade,
                             style_id, plan_id, gmt_color_id,
                             fabric_id, fabric_color_id, part_id,
                             utlized_id, planned_plys, used_bit,
                             created_by, updated_by,
                             created_at, updated_at
                         ) VALUES (
-                            %s, %s, %s,%s,
+                            %s, %s, %s,%s,%s,
                             %s, %s, %s,
                             %s, %s, %s,
                             0, 0, 0,
@@ -411,7 +411,7 @@ class SaveFabricIssueAPI(APIView):
                             NOW(), NOW()
                         )
                     """, [
-                        roll_id, roll_wt, roll.get('lot_no', ''), roll.get('shade', ''),
+                        roll_id, roll_wt, roll.get('lot_no', ''), roll_no,roll.get('shade', ''),
                         style_id, plan_id, gmt_color_id,
                         fabric_id, fabric_color_id, part_id,
                         created_by, updated_by
@@ -585,14 +585,14 @@ class FabricIssueUpdateAPI(APIView):
 
                     cursor.execute("""
                         INSERT INTO mes_cutting_fabric_roll_stk (
-                            roll_id, roll_qty, lot_no,
+                            roll_id, roll_qty, lot_no,roll_no,shade,
                             style_id, plan_id, gmt_color_id,
                             fabric_id, fabric_color_id, part_id,
                             utlized_id, planned_plys, used_bit,
                             created_by, updated_by,
                             created_at, updated_at
                         ) VALUES (
-                            %s, %s, %s,
+                            %s, %s, %s,%s,%s,
                             %s, %s, %s,
                             %s, %s, %s,
                             0, 0, 0,
@@ -600,7 +600,7 @@ class FabricIssueUpdateAPI(APIView):
                             NOW(), NOW()
                         )
                     """, [
-                        roll_id, roll_wt, roll.get('lot_no', ''),
+                        roll_id, roll_wt, roll.get('lot_no', ''),roll_no,roll.get('shade', ''),
                         style_id, plan_id, gmt_color_id,
                         fabric_id, fabric_color_id, part_id,
                         updated_by
