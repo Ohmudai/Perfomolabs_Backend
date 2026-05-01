@@ -45,9 +45,10 @@ from apps.client_user.api.fabric.lay_entry import getLotPlanNoSB,getLotPlanLayNo
 from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
+from apps.client_user.api.fabric.capacity_entry import CapacityEntryListAPI, CapacityEntryCreateAPI, CapacityEntryDetailAPI, CapacityEntryUpdateAPI, getCapacityEntrySB,CapacityEntryByCompanyMonthAPI
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, FabricTypeListCreateAPI, FabricTypeDetailAPI, FinishFabricListCreateAPI, FinishFabricDetailAPI, GrayFabricTypeListCreateAPI, GrayFabricTypeDetailAPI, BuyerListCreateAPI, BuyerDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getCompanySB, getBuyerSB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, FabricTypeListCreateAPI, FabricTypeDetailAPI, FinishFabricListCreateAPI, FinishFabricDetailAPI, GrayFabricTypeListCreateAPI, GrayFabricTypeDetailAPI, BuyerListCreateAPI, BuyerDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getCompanySB, getMonthSB, getBuyerSB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,GetRackLineDetail,GetRackLineDetails,GetRackLineAllottedDetails
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
@@ -189,6 +190,20 @@ urlpatterns = [
     path("api/fabric-godown", FabricGodownMasAPI.as_view()),
     path("api/fabric-godown/list", GetFabricGodownList.as_view()),
     path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+
+    # Capacity Entry
+    path('api/capacity-entry/list/',                         CapacityEntryListAPI.as_view()), 
+    # Detail (edit-load)
+    path('api/capacity-entry/<int:pk>/',                     CapacityEntryDetailAPI.as_view()), 
+    # Create
+    path('api/capacity-entry/create/',                       CapacityEntryCreateAPI.as_view()), 
+    # Update
+    path('api/capacity-entry/update/<int:pk>/',              CapacityEntryUpdateAPI.as_view()), 
+    # Dropdown / searchbar
+    path('api/capacity-entry/sb/',                           getCapacityEntrySB.as_view()),
+    path('api/capacity-entry/sb/<int:cmp_id>/',              getCapacityEntrySB.as_view()),
+    path('api/capacity-entry/sb/<int:cmp_id>/<str:entry_id>/', getCapacityEntrySB.as_view()),
+    path('api/capacity-entry/by-cmp-month/', CapacityEntryByCompanyMonthAPI.as_view()),
 
     # fabric masters
     # fabric masters
@@ -407,6 +422,7 @@ urlpatterns = [
     path("api/cutting/process_sb/", getProcesssSB.as_view()),
     path("api/cutting/party_sb/", getPartySB.as_view()),
     path("api/cutting/company_sb/", getCompanySB.as_view()),
+    path("api/cutting/month_sb/", getMonthSB.as_view()),
     path("api/cutting/buyer_sb/", getBuyerSB.as_view()),
     path("api/cutting/uom_sb/", getUomSB.as_view()),
     path("api/cutting/fab_type_sb/", getFabtypeSB.as_view()),

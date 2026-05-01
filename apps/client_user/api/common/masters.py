@@ -2456,6 +2456,34 @@ class getCompanySB(APIView) :
         
         return api_response('false','', 'success','',size_data,'',200)
 
+class getMonthSB(APIView):
+     
+    def post(self, request):
+
+        Query = """
+                SELECT 
+                    concat(year(MIN(date)),'-',DATE_FORMAT(MIN(date),'%%m'),'-','01') as value,
+                    concat(SUBSTRING(monthname(MIN(date)),1,3),' - ', year(MIN(date))) as name
+                FROM (
+                    SELECT * FROM (
+                        SELECT adddate('2025-01-01', t4.i*10000 + t3.i*1000 + t2.i*100 + t1.i*10 + t0.i) date
+                        FROM 
+                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t0,
+                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t1,
+                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t2,
+                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t3,
+                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t4
+                    ) v
+                    WHERE date BETWEEN '2026-01-01' AND '2027-12-01'
+                ) x
+                GROUP BY year(date), month(date)
+                ORDER BY year(date), month(date);
+            """
+
+        size_data = RawQueryService.fetch_all(Query, [])
+        
+        return api_response('false','', 'success','',size_data,'',200)
+
 class getBuyerSB(APIView) :
      
     def post(self,request) :
