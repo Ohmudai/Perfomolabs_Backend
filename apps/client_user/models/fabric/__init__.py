@@ -13,6 +13,9 @@ from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.models.fabric.defect_mas import MesDefectMas
+from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
+from apps.client_user.models.fabric.emblish_capacity_entry import MesEmblishCapacityEntry
+from apps.client_user.models.fabric.emblish_capacity_entry_det import MesEmblishCapacityEntryDet
 from apps.client_user.models.fabric.mes_rack_mas import MesRackMas,MesRackLineDetails
 from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas

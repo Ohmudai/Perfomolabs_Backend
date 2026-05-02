@@ -44,7 +44,7 @@ from apps.client_user.api.fabric.lay_entry import getLotPlanNoSB,getLotPlanLayNo
 
 from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,EmbellishmentMasAPI,GetEmbellishmentList,EmbellishmentMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
 from apps.client_user.api.fabric.capacity_entry import CapacityEntryListAPI, CapacityEntryCreateAPI, CapacityEntryDetailAPI, CapacityEntryUpdateAPI, getCapacityEntrySB,CapacityEntryByCompanyMonthAPI
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
@@ -115,6 +115,16 @@ from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
 from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 
+
+from apps.client_user.api.fabric.embellish_capacity_entry import (
+    GetEmblishMasterListAPI,
+    AddEmblishCapacityEntryAPI,
+    ListEmblishCapacityEntryAPI,
+    GetEmblishCapacityEntryAPI,
+    GetEmblishCapacityViewAPI,
+    GetEmblishCapacityDetAPI,
+    GetEmblishCapacityDataByMonthAPI,
+)
 
 
 
@@ -364,8 +374,11 @@ urlpatterns = [
     path("api/defect", DefectMasAPI.as_view()),
     path("api/defect/list", GetDefectList.as_view()),
     path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
-   path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
-   path("api/masters/RackSB/", getRackSB.as_view()),
+    path("api/embellishment", EmbellishmentMasAPI.as_view()),
+    path("api/embellishment/list", GetEmbellishmentList.as_view()),
+    path("api/embellishment/<int:id>/", EmbellishmentMasDetailAPI.as_view()),
+    path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
+    path("api/masters/RackSB/", getRackSB.as_view()),
 
 
     #Defect Master
@@ -580,6 +593,36 @@ urlpatterns = [
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
     path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
     path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
+
+
+    ##embellishment entry
+    ##embellishment entry
+
+
+   path('api/emblish-master-list/',GetEmblishMasterListAPI.as_view(),        name='emblish_master_list'),
+ 
+    # 2. Create / update capacity entry + detail lines
+    path('api/emblish-capacity/save/',AddEmblishCapacityEntryAPI.as_view(),     name='emblish_capacity_save'),
+ 
+    # 3. Paginated list of capacity entries
+    path('api/emblish-capacity/list/',ListEmblishCapacityEntryAPI.as_view(),    name='emblish_capacity_list'),
+ 
+    # 4. Single entry for edit (left-join master so all rows shown)
+    path('api/emblish-capacity/<int:pk>/',GetEmblishCapacityEntryAPI.as_view(),     name='emblish_capacity_detail'),
+ 
+    # 5. Single entry for view-only (only saved detail rows)
+    path('api/emblish-capacity/<int:pk>/view/',GetEmblishCapacityViewAPI.as_view(),      name='emblish_capacity_view'),
+ 
+    # 6. Planned qty + pre-allotted qty for given IDs & month
+    path('api/emblish-capacity/det/',GetEmblishCapacityDetAPI.as_view(),       name='emblish_capacity_det'),
+ 
+    # 7. Full entry (header + details) by month
+    path('api/emblish-capacity/month/<str:month>/', GetEmblishCapacityDataByMonthAPI.as_view(), name='emblish_capacity_by_month'),
+
+
+
+    ##embellishment entry
+    ##embellishment entry
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -10,7 +10,9 @@ from apps.client_user.serializers.fabric.fabric_godown_mas_serializer import Fab
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.serializers.fabric.defect_category_mas_serializer import DefectCategoryMasSerializer
 from apps.client_user.models.fabric.defect_mas import MesDefectMas
+from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
 from apps.client_user.serializers.fabric.defect_mas_serializer import DefectMasSerializer
+from apps.client_user.serializers.fabric.embellishment_mas_serializer import EmbellishmentMasSerializer
 from django.shortcuts import get_object_or_404
 import json
 from apps.client_user.services.raw_query_service import RawQueryService
@@ -351,6 +353,125 @@ class DefectMasDetailAPI(APIView):
             )
 
         serializer = DefectMasSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )        
+
+
+class GetEmbellishmentList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = MesEmbellishmentMas.objects.all()
+        serializer = EmbellishmentMasSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')
+                       
+    
+class EmbellishmentMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+
+        if MesEmbellishmentMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Embellishment already exists',
+                '',
+                ''
+            )
+
+        serializer = EmbellishmentMasSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Embellishment Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class EmbellishmentMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(MesEmbellishmentMas, id=id)
+
+        serializer = EmbellishmentMasSerializer(obj)
+
+        return api_response('true',0,'success','',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(MesEmbellishmentMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if MesEmbellishmentMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Embellishment already exists',
+                '',
+                ''
+            )
+
+        serializer = EmbellishmentMasSerializer(obj, data=request.data, partial=True)
 
         if serializer.is_valid():
             serializer.save()
