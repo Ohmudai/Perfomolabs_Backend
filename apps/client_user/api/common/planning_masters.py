@@ -18,6 +18,12 @@ from apps.client_user.serializers.common.gray_fabric_type_serializer import Gray
 from apps.client_user.models.Common.finish_fabric import FinishFabricMas
 from apps.client_user.serializers.common.finish_fabric_serializer import FinishFabricSerializer
 
+from apps.client_user.models.Common.fabric_type import FabricTypeMas
+from apps.client_user.serializers.common.fabric_type_serializer import FabricTypeSerializer
+
+from apps.client_user.models.Common import CurrencyMas
+from apps.client_user.serializers.common.currency_serializer import CurrencySerializer
+
 
 ## Gray Fabric Master
 ## Gray Fabric Master
@@ -98,7 +104,7 @@ class GrayFabricTypeMasDetailAPI(APIView):
 
         serializer = GrayFabricTypeSerializer(obj)
 
-        return api_response('true',0,'success','',serializer.data,'')
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
 
     def post(self, request, id):
 
@@ -237,7 +243,7 @@ class FinishFabricMasDetailAPI(APIView):
 
         serializer = FinishFabricSerializer(obj)
 
-        return api_response('true',0,'success','',serializer.data,'')
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
 
     def post(self, request, id):
 
@@ -292,3 +298,275 @@ class getFinishFabricSB(APIView) :
 ## Finish Fabric
 ## Finish Fabric
 ## Finish Fabric
+
+
+## Fabric Type Master
+## Fabric Type Master
+
+class GetFabricTypeList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = FabricTypeMas.objects.all()
+        serializer = FabricTypeSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class FabricTypeMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if FabricTypeMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'FabricType already exists',
+                '',
+                ''
+            )
+
+        serializer = FabricTypeSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'FabricType Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class FabricTypeMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(FabricTypeMas, id=id)
+
+        serializer = FabricTypeSerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(FabricTypeMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if FabricTypeMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'FabricType already exists',
+                '',
+                ''
+            )
+
+        serializer = FabricTypeSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getFabricTypeSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from fabric_type_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Fabric Type
+## Fabric Type
+## Fabric Type
+
+
+## Currency Master
+## Currency Master
+
+class GetCurrencyList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = CurrencyMas.objects.all()
+        serializer = CurrencySerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class CurrencyMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if CurrencyMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Currency already exists',
+                '',
+                ''
+            )
+
+        serializer = CurrencySerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Currency Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class CurrencyMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(CurrencyMas, id=id)
+
+        serializer = CurrencySerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(CurrencyMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if CurrencyMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Currency already exists',
+                '',
+                ''
+            )
+
+        serializer = CurrencySerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getCurrencySB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from currency_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Currency
+## Currency
+## Currency

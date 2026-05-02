@@ -127,7 +127,7 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
 )
 
 
-from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB
+from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB
 
 
 
@@ -169,18 +169,6 @@ urlpatterns = [
     # Color Master
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
-
-    # Fabric Type Master
-    path("api/fabric-type/", FabricTypeListCreateAPI.as_view(), name="fabric-type-list-create"),
-    path("api/fabric-type/<int:pk>/", FabricTypeDetailAPI.as_view(), name="fabric-type-detail"),
-
-    # Finish Fabric Master
-    path("api/finish-fabric/", FinishFabricListCreateAPI.as_view(), name="finish-fabric-list-create"),
-    path("api/finish-fabric/<int:pk>/", FinishFabricDetailAPI.as_view(), name="finish-fabric-detail"),
-
-    # Gray Fabric Type Master
-    path("api/gray-fabric-type/", GrayFabricTypeListCreateAPI.as_view(), name="gray-fabric-type-list-create"),
-    path("api/gray-fabric-type/<int:pk>/", GrayFabricTypeDetailAPI.as_view(), name="gray-fabric-type-detail"),
 
     # Buyer Master
     path("api/buyer/", BuyerListCreateAPI.as_view(), name="buyer-list-create"),
@@ -236,10 +224,6 @@ urlpatterns = [
     # Party Master
     path("api/party/", PartyListCreateAPI.as_view(), name="party-list-create"),
     path("api/party/<int:pk>/", PartyDetailAPI.as_view(), name="party-detail"),
-
-    # Currency Master
-    path("api/currency/", CurrencyListCreateAPI.as_view(), name="currency-list-create"),
-    path("api/currency/<int:pk>/", CurrencyDetailAPI.as_view(), name="currency-detail"),
 
     # HSN Master
     path("api/hsn/", HsnListCreateAPI.as_view(), name="hsn-list-create"),
@@ -649,6 +633,25 @@ urlpatterns = [
     path("api/finish_fabric/list", GetFinishFabricList.as_view()),
     path("api/finish_fabric/<int:id>/", FinishFabricMasDetailAPI.as_view()),
     path("api/masters/finish_fabric_sb/", getFinishFabricSB.as_view()),
+
+    #Fabric Type Master
+    #Fabric Type Master
+
+    path("api/fabric_type", FabricTypeMasAPI.as_view()),
+    path("api/fabric_type/list", GetFabricTypeList.as_view()),
+    path("api/fabric_type/<int:id>/", FabricTypeMasDetailAPI.as_view()),
+    path("api/masters/fabric_type_sb/", getFabricTypeSB.as_view()),
+
+    #Currency Master
+    #Currency Master
+
+    path("api/currency", CurrencyMasAPI.as_view()),
+    path("api/currency/list", GetCurrencyList.as_view()),
+    path("api/currency/<int:id>/", CurrencyMasDetailAPI.as_view()),
+    path("api/masters/currency_sb/", getCurrencySB.as_view()),
+
+    #Currency Master
+    #Currency Master
 
 
     #Gray Fabric Master
