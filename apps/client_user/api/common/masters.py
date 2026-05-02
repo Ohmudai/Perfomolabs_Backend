@@ -374,7 +374,7 @@ class ColorDetailAPI(APIView):
             'type': 'success'
         }, status=200)
 
-    def put(self, request, pk):
+    def post(self, request, pk):
         """
         Update color
         """
@@ -1947,7 +1947,7 @@ class CurrencyDetailAPI(APIView):
             'type': 'success'
         }, status=200)
 
-    def put(self, request, pk):
+    def post(self, request, pk):
         """
         Update currency
         """

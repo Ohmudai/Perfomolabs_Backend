@@ -127,6 +127,8 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
 )
 
 
+from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB
+
 
 
 urlpatterns = [
@@ -362,7 +364,7 @@ urlpatterns = [
     path("api/defect-category", DefectCategoryMasAPI.as_view()),
     path("api/defect-category/list", GetDefectCategoryList.as_view()),
     path("api/defect-category/<int:id>/", DefectCategoryMasDetailAPI.as_view()),
-
+    path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
 
 
     #Defect Category Master
@@ -623,6 +625,40 @@ urlpatterns = [
 
     ##embellishment entry
     ##embellishment entry
+
+    ## planning Masters
+    ## planning Masters    
+    ## planning Masters
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+    path("api/gray_fabric", GrayFabricTypeMasAPI.as_view()),
+    path("api/gray_fabric/list", GetGrayFabricTypeList.as_view()),
+    path("api/gray_fabric/<int:id>/", GrayFabricTypeMasDetailAPI.as_view()),
+    path("api/masters/gray_fabric_sb/", getGrayFabricTypeSB.as_view()),
+
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+    path("api/finish_fabric", FinishFabricMasAPI.as_view()),
+    path("api/finish_fabric/list", GetFinishFabricList.as_view()),
+    path("api/finish_fabric/<int:id>/", FinishFabricMasDetailAPI.as_view()),
+    path("api/masters/finish_fabric_sb/", getFinishFabricSB.as_view()),
+
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+
+
+
+    ## planning Masters
+    ## planning Masters
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
