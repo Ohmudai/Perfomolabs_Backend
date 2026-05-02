@@ -39,6 +39,12 @@ from apps.client_user.serializers.common.company_accounts_serializer import Comp
 from apps.client_user.models.Common.buyer_style_no import BuyerStyleNoMas
 from apps.client_user.serializers.common.buyer_style_no_serializer import BuyerStyleNoSerializer
 
+from apps.client_user.models.Common.marketing_manager_mas import MarketingManagerMas
+from apps.client_user.serializers.common.marketing_manager_serializer import MarketingManagerSerializer
+
+from apps.client_user.models.Common.merchandiser_mas import MerchantMas
+from apps.client_user.serializers.common.merchandiser_serializer import MerchantMasSerializer
+
 
 ## Gray Fabric Master
 ## Gray Fabric Master
@@ -1265,3 +1271,278 @@ class getBuyerStyleNoSB(APIView) :
 ## Buyer Style No
 ## Buyer Style No
 ## Buyer Style No
+
+
+
+## Marketing Manager Master
+## Marketing Manager Master
+
+class GetMarketingManagerList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = MarketingManagerMas.objects.all()
+        serializer = MarketingManagerSerializer(data, many=True)
+
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class MarketingManagerMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        if 'users_id' in data:
+           data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MarketingManagerMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'MarketingManager already exists',
+                '',
+                ''
+            )
+
+        serializer = MarketingManagerSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'MarketingManager Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+
+
+class MarketingManagerMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(MarketingManagerMas, id=id)
+
+        serializer = MarketingManagerSerializer(obj)
+
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(MarketingManagerMas, id=id)
+
+        data = request.data.copy()  
+
+        # Remove empty id if sent from frontend
+        if 'id' in data and data['id'] == '':
+            data.pop('id')
+
+        # Rename users_id to users for ForeignKey
+        if 'users_id' in data:
+            data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MarketingManagerMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'MarketingManager already exists', '', '')
+
+        serializer = MarketingManagerSerializer(obj, data=data, partial=True)  
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+class GetMarketingManagerSB(APIView):
+
+    def post(self, request):
+
+        Query = "select id as value,name from marketing_manager_mas where status = %s;"
+
+        data = RawQueryService.fetch_all(Query, [1])
+
+        return api_response('false', '', 'success', '', data, '', 200)
+
+
+## Marketing Manager Master
+## Marketing Manager Master
+
+
+## Merchandiser Master
+## Merchandiser Master
+
+class GetMerchandiserList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = MerchantMas.objects.all()
+        serializer = MerchantMasSerializer(data, many=True)
+
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class MerchantMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        if 'users_id' in data:
+           data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MerchantMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Merchandiser already exists',
+                '',
+                ''
+            )
+
+        serializer = MerchantMasSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Merchandiser Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+
+
+class MerchantMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(MerchantMas, id=id)
+
+        serializer = MerchantMasSerializer(obj)
+
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(MerchantMas, id=id)
+
+        data = request.data.copy()
+
+        # Remove empty id if sent from frontend
+        if 'id' in data and data['id'] == '':
+            data.pop('id')
+
+        # Rename users_id to users for ForeignKey
+        if 'users_id' in data:
+            data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MerchantMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Merchandiser already exists', '', '')
+
+        serializer = MerchantMasSerializer(obj, data=data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetMerchandiserSB(APIView):
+
+    def post(self, request):
+
+        Query = "select id as value,name from merchandiser_mas where status = %s;"
+
+        data = RawQueryService.fetch_all(Query, [1])
+
+        return api_response('false', '', 'success', '', data, '', 200)
+
+
+## Merchandiser Master
+## Merchandiser Master
+
+
+##User SB
+##User SB
+
+class GetUserSB(APIView):
+
+    def post(self, request):
+
+        Query = "select user_id as value,username as name from users;"
+
+        data = RawQueryService.fetch_all(Query, [])
+
+        return api_response('false', '', 'success', '', data, '', 200)
+
+##User SB
+##User SB

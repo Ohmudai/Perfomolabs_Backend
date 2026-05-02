@@ -127,7 +127,7 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
 )
 
 
-from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB
+from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
 
 
 
@@ -699,6 +699,36 @@ urlpatterns = [
 
 
 
+    #Marketing Manager Master
+    #Marketing Manager Master
+
+    path("api/marketing_manager", MarketingManagerMasAPI.as_view()),
+    path("api/marketing_manager/list", GetMarketingManagerList.as_view()),
+    path("api/marketing_manager/<int:id>/", MarketingManagerMasDetailAPI.as_view()),
+    path("api/masters/marketing_manager_sb/", GetMarketingManagerSB.as_view()),
+
+    #Marketing Manager Master
+    #Marketing Manager Master
+
+    #Merchandiser Master
+    #Merchandiser Master
+
+    path("api/merchandiser", MerchantMasAPI.as_view()),
+    path("api/merchandiser/list", GetMerchandiserList.as_view()),
+    path("api/merchandiser/<int:id>/", MerchantMasDetailAPI.as_view()),
+    path("api/masters/merchandiser_sb/", GetMerchandiserSB.as_view()),
+
+    #Merchandiser Master
+    #Merchandiser Master
+
+
+    ## User SB
+    ## User SB
+
+    path("api/masters/user_sb/", GetUserSB.as_view()),
+
+    ## User SB
+    ## User SB
 
     ## planning Masters
     ## planning Masters
