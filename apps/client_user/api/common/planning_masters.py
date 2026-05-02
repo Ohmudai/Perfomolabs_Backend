@@ -24,6 +24,21 @@ from apps.client_user.serializers.common.fabric_type_serializer import FabricTyp
 from apps.client_user.models.Common import CurrencyMas
 from apps.client_user.serializers.common.currency_serializer import CurrencySerializer
 
+from apps.client_user.models.Common.order_style_no import OrderStyleNoMas
+from apps.client_user.serializers.common.order_style_no_serializer import OrderStyleNoSerializer
+
+from apps.client_user.models.Common.style_type import StyleTypeMas
+from apps.client_user.serializers.common.style_type_serializer import StyleTypeSerializer
+
+from apps.client_user.models.Common.season import SeasonMas
+from apps.client_user.serializers.common.season_serializer import SeasonSerializer
+
+from apps.client_user.models.Common.company_accounts import CompanyAccountsMas
+from apps.client_user.serializers.common.company_accounts_serializer import CompanyAccountsSerializer
+
+from apps.client_user.models.Common.buyer_style_no import BuyerStyleNoMas
+from apps.client_user.serializers.common.buyer_style_no_serializer import BuyerStyleNoSerializer
+
 
 ## Gray Fabric Master
 ## Gray Fabric Master
@@ -73,7 +88,7 @@ class GrayFabricTypeMasAPI(APIView):
         serializer = GrayFabricTypeSerializer(data=data)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -126,7 +141,7 @@ class GrayFabricTypeMasDetailAPI(APIView):
         serializer = GrayFabricTypeSerializer(obj, data=request.data, partial=True)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -212,7 +227,7 @@ class FinishFabricMasAPI(APIView):
         serializer = FinishFabricSerializer(data=data)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -265,7 +280,7 @@ class FinishFabricMasDetailAPI(APIView):
         serializer = FinishFabricSerializer(obj, data=request.data, partial=True)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -348,7 +363,7 @@ class FabricTypeMasAPI(APIView):
         serializer = FabricTypeSerializer(data=data)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -401,7 +416,7 @@ class FabricTypeMasDetailAPI(APIView):
         serializer = FabricTypeSerializer(obj, data=request.data, partial=True)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -484,7 +499,7 @@ class CurrencyMasAPI(APIView):
         serializer = CurrencySerializer(data=data)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -537,7 +552,7 @@ class CurrencyMasDetailAPI(APIView):
         serializer = CurrencySerializer(obj, data=request.data, partial=True)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(updated_time=timezone.now())
 
             return api_response(
                 'true',
@@ -570,3 +585,683 @@ class getCurrencySB(APIView) :
 ## Currency
 ## Currency
 ## Currency
+
+
+## Order Style No Master
+## Order Style No Master
+
+class GetOrderStyleNoList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = OrderStyleNoMas.objects.all()
+        serializer = OrderStyleNoSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class OrderStyleNoMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if OrderStyleNoMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'OrderStyleNo already exists',
+                '',
+                ''
+            )
+
+        serializer = OrderStyleNoSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'OrderStyleNo Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class OrderStyleNoMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(OrderStyleNoMas, id=id)
+
+        serializer = OrderStyleNoSerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(OrderStyleNoMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if OrderStyleNoMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'OrderStyleNo already exists',
+                '',
+                ''
+            )
+
+        serializer = OrderStyleNoSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getOrderStyleNoSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from order_style_no where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Order Style No
+## Order Style No
+## Order Style No
+
+
+## Style Type Master
+## Style Type Master
+
+class GetStyleTypeList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = StyleTypeMas.objects.all()
+        serializer = StyleTypeSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class StyleTypeMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if StyleTypeMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'StyleType already exists',
+                '',
+                ''
+            )
+
+        serializer = StyleTypeSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'StyleType Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class StyleTypeMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(StyleTypeMas, id=id)
+
+        serializer = StyleTypeSerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(StyleTypeMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if StyleTypeMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'StyleType already exists',
+                '',
+                ''
+            )
+
+        serializer = StyleTypeSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getStyleTypeSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from style_type where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Style Type
+## Style Type
+## Style Type
+
+
+## Season Master
+## Season Master
+
+class GetSeasonList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = SeasonMas.objects.all()
+        serializer = SeasonSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class SeasonMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if SeasonMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Season already exists',
+                '',
+                ''
+            )
+
+        serializer = SeasonSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Season Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class SeasonMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(SeasonMas, id=id)
+
+        serializer = SeasonSerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(SeasonMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if SeasonMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'Season already exists',
+                '',
+                ''
+            )
+
+        serializer = SeasonSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getSeasonSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from season where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Season
+## Season
+## Season
+
+
+## Company Accounts Master
+## Company Accounts Master
+
+class GetCompanyAccountsList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = CompanyAccountsMas.objects.all()
+        serializer = CompanyAccountsSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class CompanyAccountsMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if CompanyAccountsMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'CompanyAccounts already exists',
+                '',
+                ''
+            )
+
+        serializer = CompanyAccountsSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'CompanyAccounts Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class CompanyAccountsMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(CompanyAccountsMas, id=id)
+
+        serializer = CompanyAccountsSerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(CompanyAccountsMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if CompanyAccountsMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'CompanyAccounts already exists',
+                '',
+                ''
+            )
+
+        serializer = CompanyAccountsSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getCompanyAccountsSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from company_accounts where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Company Accounts
+## Company Accounts
+## Company Accounts
+
+
+## Buyer Style No Master
+## Buyer Style No Master
+
+class GetBuyerStyleNoList(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        token, error = AuthService.get_bearer_token(request)
+
+        if error:
+            return error
+
+        data = BuyerStyleNoMas.objects.all()
+        serializer = BuyerStyleNoSerializer(data, many=True)
+
+        return api_response('true',0,'success', '', serializer.data,'')       
+                      
+    
+class BuyerStyleNoMasAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        data = request.data.copy()
+
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+      
+        if BuyerStyleNoMas.objects.filter(name__iexact=name).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'BuyerStyleNo already exists',
+                '',
+                ''
+            )
+
+        serializer = BuyerStyleNoSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'BuyerStyleNo Added',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation error',
+            serializer.errors,
+            ''
+        )
+ 
+class BuyerStyleNoMasDetailAPI(APIView):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+
+        obj = get_object_or_404(BuyerStyleNoMas, id=id)
+
+        serializer = BuyerStyleNoSerializer(obj)
+
+        return api_response('true',0,'success','Data fetched',serializer.data,'')
+
+    def post(self, request, id):
+
+        obj = get_object_or_404(BuyerStyleNoMas, id=id)
+
+        name = request.data.get('name')
+
+      
+        if BuyerStyleNoMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+            return api_response(
+                'true',
+                1,
+                'warning',
+                'BuyerStyleNo already exists',
+                '',
+                ''
+            )
+
+        serializer = BuyerStyleNoSerializer(obj, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Updated Successfully',
+                serializer.data,
+                ''
+            )
+
+        return api_response(
+            'false',
+            1,
+            'error',
+            'Validation Error',
+            serializer.errors,
+            ''
+        )
+    
+class getBuyerStyleNoSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value,name from buyer_style_no where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+        
+        return api_response('false','', 'success','',size_data,'',200)    
+
+## Buyer Style No
+## Buyer Style No
+## Buyer Style No

@@ -127,7 +127,7 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
 )
 
 
-from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB
+from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB
 
 
 
@@ -650,8 +650,48 @@ urlpatterns = [
     path("api/currency/<int:id>/", CurrencyMasDetailAPI.as_view()),
     path("api/masters/currency_sb/", getCurrencySB.as_view()),
 
-    #Currency Master
-    #Currency Master
+    #Order Style No Master
+    #Order Style No Master
+
+    path("api/order_style_no", OrderStyleNoMasAPI.as_view()),
+    path("api/order_style_no/list", GetOrderStyleNoList.as_view()),
+    path("api/order_style_no/<int:id>/", OrderStyleNoMasDetailAPI.as_view()),
+    path("api/masters/order_style_no_sb/", getOrderStyleNoSB.as_view()),
+
+    #Style Type Master
+    #Style Type Master
+
+    path("api/style_type", StyleTypeMasAPI.as_view()),
+    path("api/style_type/list", GetStyleTypeList.as_view()),
+    path("api/style_type/<int:id>/", StyleTypeMasDetailAPI.as_view()),
+    path("api/masters/style_type_sb/", getStyleTypeSB.as_view()),
+
+    #Season Master
+    #Season Master
+
+    path("api/season", SeasonMasAPI.as_view()),
+    path("api/season/list", GetSeasonList.as_view()),
+    path("api/season/<int:id>/", SeasonMasDetailAPI.as_view()),
+    path("api/masters/season_sb/", getSeasonSB.as_view()),
+
+    #Company Accounts Master
+    #Company Accounts Master
+
+    path("api/company_accounts", CompanyAccountsMasAPI.as_view()),
+    path("api/company_accounts/list", GetCompanyAccountsList.as_view()),
+    path("api/company_accounts/<int:id>/", CompanyAccountsMasDetailAPI.as_view()),
+    path("api/masters/company_accounts_sb/", getCompanyAccountsSB.as_view()),
+
+    #Buyer Style No Master
+    #Buyer Style No Master
+
+    path("api/buyer_style_no", BuyerStyleNoMasAPI.as_view()),
+    path("api/buyer_style_no/list", GetBuyerStyleNoList.as_view()),
+    path("api/buyer_style_no/<int:id>/", BuyerStyleNoMasDetailAPI.as_view()),
+    path("api/masters/buyer_style_no_sb/", getBuyerStyleNoSB.as_view()),
+
+    #Buyer Style No Master
+    #Buyer Style No Master
 
 
     #Gray Fabric Master
