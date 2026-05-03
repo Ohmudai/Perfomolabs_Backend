@@ -324,8 +324,7 @@ class GetEmblishCapacityViewAPI(APIView):
 class GetEmblishCapacityDetAPI(APIView):
     """
     POST — fetch planned qty + pre-allotted qty for given embellishment IDs & month
-    Falls back to zeros when no capacity entry exists for that month
-    Body: { emplishment_id: "1,2,3", month: "2025-01" }
+    Body: { emplishment_id: "1,2,3" or [1,2,3], month: "2026-02-01" }
     """
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -335,9 +334,12 @@ class GetEmblishCapacityDetAPI(APIView):
             emplishment_ids_raw = request.data.get('emplishment_id', '')
             month               = request.data.get('month', '')
 
-            # Safely convert to list of ints
+            # Handle both array [1, 2] and string "1,2"
             try:
-                id_list = [int(i.strip()) for i in str(emplishment_ids_raw).split(',') if i.strip()]
+                if isinstance(emplishment_ids_raw, list):
+                    id_list = [int(i) for i in emplishment_ids_raw]
+                else:
+                    id_list = [int(i.strip()) for i in str(emplishment_ids_raw).split(',') if i.strip()]
             except ValueError:
                 return api_response('false', 1, 'error', 'Invalid emplishment_id', '', '')
 
@@ -347,6 +349,8 @@ class GetEmblishCapacityDetAPI(APIView):
             placeholders = ','.join(['%s'] * len(id_list))
 
             with connection.cursor() as cursor:
+
+                # ── Main query (mirrors PHP exactly) ──────────────────────────
                 cursor.execute(f"""
                     SELECT
                         d.emblish_mas_id,
@@ -361,20 +365,20 @@ class GetEmblishCapacityDetAPI(APIView):
                 cols = [c[0] for c in cursor.description]
                 data = [dict(zip(cols, row)) for row in cursor.fetchall()]
 
-                # Fallback — no entry found for this month → return zeros
+                # ── Fallback — no entry for this month (mirrors PHP sizeof == 0) ──
                 if not data:
                     cursor.execute(f"""
                         SELECT
-                            id AS emblish_mas_id,
-                            0  AS plannedqty,
-                            0  AS pre_allotted_qty
+                            id  AS emblish_mas_id,
+                            0   AS plannedqty,
+                            0   AS pre_allotted_qty
                         FROM embellishment_mas
                         WHERE id IN ({placeholders})
                     """, id_list)
                     cols = [c[0] for c in cursor.description]
                     data = [dict(zip(cols, row)) for row in cursor.fetchall()]
 
-                # Attach name + UOM for each row
+                # ── Attach name + UOM for each row (mirrors PHP foreach) ───────
                 for d in data:
                     cursor.execute("""
                         SELECT em.name, um.name AS uom
@@ -386,6 +390,9 @@ class GetEmblishCapacityDetAPI(APIView):
                     if meta:
                         d['name'] = meta[0] or ''
                         d['uom']  = meta[1] or ''
+                    else:
+                        d['name'] = ''
+                        d['uom']  = ''
 
             return api_response('false', 0, '', '', data, '')
 

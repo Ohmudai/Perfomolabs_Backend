@@ -48,7 +48,7 @@ from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownM
 from apps.client_user.api.fabric.capacity_entry import CapacityEntryListAPI, CapacityEntryCreateAPI, CapacityEntryDetailAPI, CapacityEntryUpdateAPI, getCapacityEntrySB,CapacityEntryByCompanyMonthAPI
 from apps.voice_assistant.views import VoiceExecuteAPI
 # from apps.client_user.api.common.masters import company_list_create, company_detail
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, FabricTypeListCreateAPI, FabricTypeDetailAPI, FinishFabricListCreateAPI, FinishFabricDetailAPI, GrayFabricTypeListCreateAPI, GrayFabricTypeDetailAPI, BuyerListCreateAPI, BuyerDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getCompanySB, getMonthSB, getBuyerSB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, FabricTypeListCreateAPI, FabricTypeDetailAPI, FinishFabricListCreateAPI, FinishFabricDetailAPI, GrayFabricTypeListCreateAPI, GrayFabricTypeDetailAPI, BuyerListCreateAPI, BuyerDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getCompanySB, getMonthSB, getBuyerSB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB,getEmblishSB
 
 from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,GetRackLineDetail,GetRackLineDetails,GetRackLineAllottedDetails
 from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
@@ -124,6 +124,10 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishCapacityViewAPI,
     GetEmblishCapacityDetAPI,
     GetEmblishCapacityDataByMonthAPI,
+)
+
+from apps.client_user.api.fabric.order_entry import ( OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI
+  
 )
 
 
@@ -621,6 +625,7 @@ urlpatterns = [
     path("api/gray_fabric/list", GetGrayFabricTypeList.as_view()),
     path("api/gray_fabric/<int:id>/", GrayFabricTypeMasDetailAPI.as_view()),
     path("api/masters/gray_fabric_sb/", getGrayFabricTypeSB.as_view()),
+    path("api/masters/emblish_sb/", getEmblishSB.as_view()),
 
 
     #Gray Fabric Master
@@ -729,6 +734,20 @@ urlpatterns = [
 
     ## User SB
     ## User SB
+
+    ##Order Entry
+    ##Order Entry
+    
+    path('api/order_entry/save/',         OrderEntrySaveAPI.as_view(),   name='order_entry_save'),
+    path('api/order_entry/list/',         OrderEntryListAPI.as_view(),   name='order_entry_list'),
+    path('api/order_entry/<int:pk>/',     OrderEntryDetailAPI.as_view(), name='order_entry_detail'),
+    path('api/order_entry/delete/<int:pk>/', OrderEntryDeleteAPI.as_view(), name='order_entry_delete'),
+
+
+
+    ##Order Entry
+    ##Order Entry
+    ##Order Entry
 
     ## planning Masters
     ## planning Masters

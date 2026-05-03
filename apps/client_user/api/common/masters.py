@@ -2557,5 +2557,16 @@ class getProcesssSB(APIView) :
 
         return api_response('false','', 'success','',size_data,'',200)
 
+
+class getEmblishSB(APIView) :
+     
+    def post(self,request) :
+
+        Query = "select id as value, name from embellishment_mas where status = %s;"
+
+        size_data = RawQueryService.fetch_all(Query, [1])
+
+        return api_response('false','', 'success','',size_data,'',200)
+
 # COMMON MASTERS SELECTBOX DATA
 # COMMON MASTERS SELECTBOX DATA
