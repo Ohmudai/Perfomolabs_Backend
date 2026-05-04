@@ -382,7 +382,9 @@ jobs:
                   echo "ERROR: Migration $APP_NAME.$MIGRATION_NAME not found"
                   exit 1
               }
-            echo "Applying fake migration..."
+              echo "Applying fake migration..."
+            fi
+
             # Run migrations
             echo "Running migrations..."
              docker run --rm \
