@@ -27,19 +27,19 @@ class Migration(migrations.Migration):
         #         'db_table': 'bundle_inspection_entry',
         #     },
         # ),
-        migrations.CreateModel(
-            name='FabIssueMas',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('issue_no', models.CharField(max_length=50, unique=True)),
-                ('req_id', models.IntegerField()),
-                ('total_issue', models.DecimalField(decimal_places=3, default=0, max_digits=10)),
-                ('created_by', models.IntegerField(blank=True, null=True)),
-                ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
-                ('updated_by', models.IntegerField(blank=True, null=True)),
-                ('updated_at', models.DateTimeField(blank=True, null=True)),
-            ],
-        ),
+        # migrations.CreateModel(
+        #     name='FabIssueMas',
+        #     fields=[
+        #         ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+        #         ('issue_no', models.CharField(max_length=50, unique=True)),
+        #         ('req_id', models.IntegerField()),
+        #         ('total_issue', models.DecimalField(decimal_places=3, default=0, max_digits=10)),
+        #         ('created_by', models.IntegerField(blank=True, null=True)),
+        #         ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
+        #         ('updated_by', models.IntegerField(blank=True, null=True)),
+        #         ('updated_at', models.DateTimeField(blank=True, null=True)),
+        #     ],
+        # ),
         migrations.RenameField(
             model_name='cbrpofabricreqdetails',
             old_name='fabric_color',
