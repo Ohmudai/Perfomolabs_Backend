@@ -383,6 +383,17 @@ jobs:
                   exit 1
               }
               echo "Applying fake migration..."
+            docker run --rm \
+              --network $NETWORK_NAME \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_PROD }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_PROD }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_PROD }}" \
+              -e DB_HOST="$MYSQL_CONTAINER" \
+              -e DB_PORT="3306" \
+              $IMAGE_NAME \
+              python manage.py migrate $APP_NAME $MIGRATION_NAME --fake
+
+            echo "FAKE MIGRATION APPLIED: $APP_NAME.$MIGRATION_NAME at $(date)"
             fi
 
             # Run migrations
