@@ -12,22 +12,49 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-       migrations.AddField(
-            model_name='cbrpofabricreqdetails',
-            name='cut_width_uom',
-            field=models.CharField(max_length=50, null=True, blank=True),
+        migrations.CreateModel(
+            name='BundleInspectionEntry',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('qr_id', models.IntegerField(blank=True, null=True)),
+                ('remarks', models.CharField(max_length=150)),
+                ('created_by', models.CharField(max_length=150)),
+                ('updated_by', models.CharField(max_length=150)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+            ],
+            options={
+                'db_table': 'bundle_inspection_entry',
+            },
         ),
-        migrations.AddField(
-            model_name='cbrpofabricreqdetails',
-            name='fab_color_name',
-            field=models.CharField(max_length=190, null=True, blank=True),
+        migrations.CreateModel(
+            name='FabIssueMas',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('issue_no', models.CharField(max_length=50, unique=True)),
+                ('req_id', models.IntegerField()),
+                ('total_issue', models.DecimalField(decimal_places=3, default=0, max_digits=10)),
+                ('created_by', models.IntegerField(blank=True, null=True)),
+                ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
+                ('updated_by', models.IntegerField(blank=True, null=True)),
+                ('updated_at', models.DateTimeField(blank=True, null=True)),
+            ],
         ),
-        migrations.AddField(
+        migrations.RenameField(
             model_name='cbrpofabricreqdetails',
-            name='fab_uom_name',
-            field=models.CharField(max_length=190, null=True, blank=True),
+            old_name='fabric_color',
+            new_name='cut_width_uom',
         ),
-
+        migrations.RenameField(
+            model_name='cbrpofabricreqdetails',
+            old_name='fabric_type',
+            new_name='fab_color_name',
+        ),
+        migrations.RenameField(
+            model_name='cbrpofabricreqdetails',
+            old_name='uom',
+            new_name='fab_uom_name',
+        ),
         migrations.RemoveField(
             model_name='mescuttingmarkermas',
             name='color_id',
@@ -40,69 +67,47 @@ class Migration(migrations.Migration):
             model_name='mescuttingmarkermas',
             name='style_id',
         ),
-
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='fab_color',
-            field=models.ForeignKey(
-                db_column='fab_color_id',
-                null=True,
-                blank=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name='ord_fab_color',
-                to='client_user.messtylemasmodel'
-            ),
+            field=models.ForeignKey(db_column='fab_color_id', default=1, on_delete=django.db.models.deletion.PROTECT, related_name='ord_fab_color', to='client_user.messtylemasmodel'),
+            preserve_default=False,
         ),
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='fab_type',
-            field=models.ForeignKey(
-                db_column='fab_type_id',
-                null=True,
-                blank=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                to='client_user.mesfabrictypemas'
-            ),
+            field=models.ForeignKey(db_column='fab_type_id', default=1, on_delete=django.db.models.deletion.PROTECT, to='client_user.mesfabrictypemas'),
+            preserve_default=False,
         ),
-
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='fabric_type_name',
-            field=models.CharField(max_length=190, null=True, blank=True),
+            field=models.CharField(default=1, max_length=190),
+            preserve_default=False,
         ),
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='gmt_color_name',
-            field=models.CharField(max_length=190, null=True, blank=True),
+            field=models.CharField(default=1, max_length=190),
+            preserve_default=False,
         ),
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='part_name',
-            field=models.CharField(max_length=190, null=True, blank=True),
+            field=models.CharField(default=1, max_length=190),
+            preserve_default=False,
         ),
-
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='style',
-            field=models.ForeignKey(
-                db_column='style_id',
-                null=True,
-                blank=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                to='client_user.messtylemasmodel'
-            ),
+            field=models.ForeignKey(db_column='style_id', default=1, on_delete=django.db.models.deletion.PROTECT, to='client_user.messtylemasmodel'),
+            preserve_default=False,
         ),
-
         migrations.AddField(
             model_name='cbrpofabricreqdetails',
             name='width_uom',
-            field=models.ForeignKey(
-                db_column='w_uom_id',
-                null=True,
-                blank=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                to='client_user.uommas'
-            ),
+            field=models.ForeignKey(db_column='w_uom_id', default=1, on_delete=django.db.models.deletion.PROTECT, to='client_user.uommas'),
+            preserve_default=False,
         ),
         migrations.AddField(
             model_name='mescuttinglotplanmas',
