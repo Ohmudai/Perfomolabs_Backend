@@ -113,9 +113,10 @@ from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
 from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
-
-
-
+from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
+from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
+from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
+from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
 
 
 urlpatterns = [
@@ -564,6 +565,10 @@ urlpatterns = [
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
     path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
     path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
+    path('api/party/bulk-upload/', PartyBulkUploadAPI.as_view()),
+    path('api/currency/bulk-upload/', CurrencyBulkUploadAPI.as_view()),
+    path("api/hsn/bulk-upload/", HsnBulkUploadAPI.as_view()),
+    path('api/uom/bulk-upload/', UomBulkUploadAPI.as_view()),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
