@@ -6,7 +6,16 @@ from .asset_api import (
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
-    UserMasterListCreateAPI, UserMasterDetailAPI
+    UserMasterListCreateAPI, UserMasterDetailAPI,
+    UserRoleInfoAPI,
+    # Inventory Workflow
+    POApproveAPI,
+    GRNListCreateAPI, GRNDetailAPI,
+    QCInspectAPI,
+    InventoryStockAPI,
+    GoodsIssueListCreateAPI,
+    # Purchase Requisition (Asset)
+    PurchaseRequisitionListCreateAPI, PurchaseRequisitionDetailAPI, GeneratePRNumberAPI,
 )
 
 from .master_api import (
@@ -14,4 +23,18 @@ from .master_api import (
     LocationMasterListCreateAPI, LocationMasterDetailAPI,
     DepartmentMasterListCreateAPI, DepartmentMasterDetailAPI,
     ModelNumberBulkUploadAPI, LocationBulkUploadAPI
+)
+
+from .maintenance_api import (
+    MaintenanceRequestListCreateAPI,
+    MaintenanceRequestDetailAPI,
+    MaintenanceRequestAssignAPI,
+    MaintenanceRequestStatusAPI,
+    MaintenanceRequestLogsAPI,
+    MaintenanceRequestCloseAPI,
+    MaintenancePartsUsageAPI,
+    MaintenanceAttachmentAPI,
+    MaintenanceHistoryAPI,
+    TechnicianListAPI,
+    SparePartListAPI,
 )

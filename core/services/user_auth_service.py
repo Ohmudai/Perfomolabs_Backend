@@ -18,23 +18,17 @@ class UserAuthService:
 
     @staticmethod
     def user_login(email, password, request=None):
-
-        user = User.objects.filter(
-            email=email,
-            deleted_at__isnull=True
-        ).first()
+        # Resolve user - including deleted ones to provide better feedback
+        user = User.objects.filter(email=email).first()
 
         if not user:
-            if request:
-                AuditLogService.log_login_attempt(
-                    user_type="USER",
-                    user_id=None,
-                    email=email,
-                    request=request,
-                    success=False,
-                    failure_reason="Invalid credentials"
-                )
-            return None, "Invalid credentials"
+            return UserAuthService._log_and_fail(None, email, request, "Invalid credentials")
+
+        if user.deleted_at:
+            return UserAuthService._log_and_fail(user, email, request, "Account deleted")
+
+        if not user.is_active:
+            return UserAuthService._log_and_fail(user, email, request, "Account inactive")
 
         # HARD LOCK CHECK
         if user.locked_until:
@@ -58,28 +52,17 @@ class UserAuthService:
                 user.save()
 
         # PASSWORD CHECK
-        if not bcrypt.checkpw(
-            password.encode("utf-8"),
-            user.password_hash.encode("utf-8")
-        ):
-            user.failed_login_attempts += 1
+        authenticated = False
+        try:
+            if bcrypt.checkpw(password.encode("utf-8"), user.password_hash.encode("utf-8")):
+                authenticated = True
+        except (ValueError, TypeError):
+            from django.contrib.auth.hashers import check_password as django_check_password
+            if django_check_password(password, user.password_hash):
+                authenticated = True
 
-            if user.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
-                user.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
-
-            user.save()
-
-            if request:
-                AuditLogService.log_login_attempt(
-                    user_type="USER",
-                    user_id=user.user_id,
-                    email=email,
-                    request=request,
-                    success=False,
-                    failure_reason="Invalid credentials"
-                )
-
-            return None, "Invalid credentials"
+        if not authenticated:
+            return UserAuthService._handle_failed_login(user, email, request)
 
         # SUCCESS LOGIN
         user.failed_login_attempts = 0
@@ -169,6 +152,27 @@ class UserAuthService:
         }, None
 
     @staticmethod
+    def _handle_failed_login(user, email, request):
+        user.failed_login_attempts += 1
+        if user.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
+            user.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
+        user.save()
+        return UserAuthService._log_and_fail(user, email, request, "Invalid credentials")
+
+    @staticmethod
+    def _log_and_fail(user, email, request, reason):
+        if request:
+            AuditLogService.log_login_attempt(
+                user_type="USER",
+                user_id=user.user_id if user else None,
+                email=email,
+                request=request,
+                success=False,
+                failure_reason=reason
+            )
+        return None, reason
+
+    @staticmethod
     def user_refresh_token(refresh_token, request=None):
         """
         Handle token refresh - update UserSession with new token
@@ -203,14 +207,9 @@ class UserAuthService:
                 user_agent = request.META.get("HTTP_USER_AGENT")
 
             # Deactivate ALL old sessions for this user (refresh counts as new login from same device)
-            # UserSession.objects.filter(
-            #     user_id=user.user_id,
-            #     is_active=True
-            # ).update(is_active=False)
-            old_token_hash = hashlib.sha256(old_access_token.encode()).hexdigest()
-
             UserSession.objects.filter(
-                session_token=old_token_hash
+                user_id=user.user_id,
+                is_active=True
             ).update(is_active=False)
 
             # Create new session

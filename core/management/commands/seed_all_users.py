@@ -95,17 +95,17 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR("USER role not found for tenant."))
             return
 
-        active_status = UserStatusMaster.objects.filter(status_code="ACTIVE").first()
-        if not active_status:
-            self.stdout.write(self.style.ERROR("ACTIVE status not found."))
-            return
+        # active_status = UserStatusMaster.objects.filter(status_code="ACTIVE").first()
+        # if not active_status:
+        #     self.stdout.write(self.style.ERROR("ACTIVE status not found."))
+        #     return
 
         User.objects.update_or_create(
             email=user_email,
             defaults={
                 "password_hash": hashed_user_password,
                 "role": user_role,  
-                "status_id": active_status.status_id,
+                "status_id": 1,
                 "is_active": True,
                 "failed_login_attempts": 0,
                 "locked_until": None,

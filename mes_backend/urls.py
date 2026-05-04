@@ -60,7 +60,24 @@ from apps.maintanance.api.asset_api import (
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
-    UserMasterListCreateAPI, UserMasterDetailAPI
+    UserMasterListCreateAPI, UserMasterDetailAPI,
+    AssetTransferAPI, AssetTransferDetailAPI,
+    AssetRequisitionAPI, AssetRequisitionDetailAPI,
+    AvailableAssetListAPI, AssetAllocationAPI, AssetTransferApprovalAPI,
+
+    UserRoleInfoAPI,
+    AssetRequisitionApprovalAPI,
+    PurchaseOrderListCreateAPI, PurchaseOrderDetailAPI, GeneratePONumberAPI,
+
+    # Inventory Workflow
+    POApproveAPI,
+    GRNListCreateAPI, GRNDetailAPI,
+    QCInspectAPI,
+    InventoryStockAPI,
+    GoodsIssueListCreateAPI,
+
+    # Purchase Requisition (Asset)
+    PurchaseRequisitionListCreateAPI, PurchaseRequisitionDetailAPI, GeneratePRNumberAPI,
 )
 
 from apps.maintanance.api.master_api import (
@@ -80,6 +97,20 @@ from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
+
+from apps.maintanance.api.maintenance_api import (
+    MaintenanceRequestListCreateAPI,
+    MaintenanceRequestDetailAPI,
+    MaintenanceRequestAssignAPI,
+    MaintenanceRequestStatusAPI,
+    MaintenanceRequestLogsAPI,
+    MaintenanceRequestCloseAPI,
+    MaintenancePartsUsageAPI,
+    MaintenanceAttachmentAPI,
+    MaintenanceHistoryAPI,
+    TechnicianListAPI,
+    SparePartListAPI,
+)
 
 urlpatterns = [
     # Django Admin Panel
@@ -222,6 +253,53 @@ urlpatterns = [
     # Asset Reports
     path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
 
+    # User Role Info (RBAC)
+    path("api/user-role-info/", UserRoleInfoAPI.as_view(), name="user-role-info"),
+
+    # Asset Transfer
+    path("api/transfers/", AssetTransferAPI.as_view(), name="asset-transfer"),
+    path("api/transfers/<int:pk>/", AssetTransferDetailAPI.as_view(), name="asset-transfer-detail"),
+
+    # Asset Requisition
+    path("api/requisitions/", AssetRequisitionAPI.as_view(), name="asset-requisition"),
+    path("api/requisitions/<int:pk>/", AssetRequisitionDetailAPI.as_view(), name="asset-requisition-detail"),
+
+    # Stock Allocation
+    path("api/assets/available/", AvailableAssetListAPI.as_view(), name="asset-available-list"),
+    path("api/assets/allocate/", AssetAllocationAPI.as_view(), name="asset-allocate"),
+
+
+    # Transfer Approval
+    path("api/transfers/pending/", AssetTransferApprovalAPI.as_view(), name="asset-transfer-pending"),
+    path("api/transfers/approval/", AssetTransferApprovalAPI.as_view(), name="asset-transfer-approval"),
+
+    # Requisition Approval
+    path("api/requisitions/approval/", AssetRequisitionApprovalAPI.as_view(), name="asset-requisition-approval"),
+
+    # Purchase Order CRUD
+    path("api/purchase-orders/", PurchaseOrderListCreateAPI.as_view(), name="purchase-order-list-create"),
+    path("api/purchase-orders/generate-number/", GeneratePONumberAPI.as_view(), name="purchase-order-generate-number"),
+    path("api/purchase-orders/<int:pk>/approve/", POApproveAPI.as_view(), name="purchase-order-approve"),
+    path("api/purchase-orders/<int:pk>/", PurchaseOrderDetailAPI.as_view(), name="purchase-order-detail"),
+
+    # Purchase Requisition (Asset) CRUD
+    path("api/asset-purchase-requisitions/", PurchaseRequisitionListCreateAPI.as_view(), name="asset-pr-list-create"),
+    path("api/asset-purchase-requisitions/generate-number/", GeneratePRNumberAPI.as_view(), name="asset-pr-generate-number"),
+    path("api/asset-purchase-requisitions/<int:pk>/", PurchaseRequisitionDetailAPI.as_view(), name="asset-pr-detail"),
+
+    # Inventory Workflow — GRN
+    path("api/inventory/grn/", GRNListCreateAPI.as_view(), name="grn-list-create"),
+    path("api/inventory/grn/<int:pk>/", GRNDetailAPI.as_view(), name="grn-detail"),
+
+    # Inventory Workflow — QC
+    path("api/inventory/qc/", QCInspectAPI.as_view(), name="qc-inspect"),
+
+    # Inventory Workflow — Stock
+    path("api/inventory/stock/", InventoryStockAPI.as_view(), name="inventory-stock"),
+
+    # Inventory Workflow — GI
+    path("api/inventory/gi/", GoodsIssueListCreateAPI.as_view(), name="gi-list-create"),
+
     # fabric_trans
     # fabric_trans
 
@@ -350,4 +428,20 @@ urlpatterns = [
     path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
     path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+
+    # ── Maintenance Module ────────────────────────────────────────────────────
+    # Work Orders (Maintenance Requests)
+    path("api/work-orders/",                              MaintenanceRequestListCreateAPI.as_view(), name="work-order-list-create"),
+    path("api/work-orders/<int:pk>/",                     MaintenanceRequestDetailAPI.as_view(),     name="work-order-detail"),
+    path("api/work-orders/<int:pk>/assign/",              MaintenanceRequestAssignAPI.as_view(),     name="work-order-assign"),
+    path("api/work-orders/<int:pk>/status/",              MaintenanceRequestStatusAPI.as_view(),     name="work-order-status"),
+    path("api/work-orders/<int:pk>/logs/",                MaintenanceRequestLogsAPI.as_view(),       name="work-order-logs"),
+    path("api/work-orders/<int:pk>/close/",               MaintenanceRequestCloseAPI.as_view(),      name="work-order-close"),
+    path("api/work-orders/<int:pk>/parts/",               MaintenancePartsUsageAPI.as_view(),        name="work-order-parts"),
+    path("api/work-orders/<int:pk>/attachments/",         MaintenanceAttachmentAPI.as_view(),        name="work-order-attachments"),
+    # Technicians & Spare Parts
+    path("api/technicians/",                              TechnicianListAPI.as_view(),               name="technician-list"),
+    path("api/spare-parts/",                              SparePartListAPI.as_view(),                name="spare-part-list"),
+    # Asset Maintenance History
+    path("api/assets/<int:asset_id>/maintenance-history/", MaintenanceHistoryAPI.as_view(),          name="maintenance-history"),
 ]

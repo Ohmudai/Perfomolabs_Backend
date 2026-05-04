@@ -46,11 +46,34 @@ class DepartmentSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    id = serializers.ReadOnlyField(source='user_id')
     full_name = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+    location_name = serializers.SerializerMethodField()
+    full_details = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ['user_id', 'first_name', 'last_name', 'email', 'phone_number', 'full_name', 'status_id']
+        fields = [
+            'id', 'user_id', 'first_name', 'last_name', 'email',
+            'phone_number', 'full_name', 'status', 'status_id',
+            'employee_code', 'maintenance_role', 'maintenance_permission', 'location',
+            'location_name', 'full_details'
+        ]
+        read_only_fields = ['employee_code']
 
     def get_full_name(self, obj):
         return f"{obj.first_name} {obj.last_name}".strip()
+
+    def get_status(self, obj):
+        return "Active" if obj.is_active else "Inactive"
+
+    def get_location_name(self, obj):
+        if hasattr(obj, 'location') and obj.location:
+            return obj.location.name
+        return None
+
+    def get_full_details(self, obj):
+        name = f"{obj.first_name} {obj.last_name}".strip()
+        code = obj.employee_code or 'No Code'
+        return f"{name} ({code})"

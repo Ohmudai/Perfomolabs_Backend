@@ -1,13 +1,25 @@
 import uuid
+import random
+import string
 from django.db import models
 from django.contrib.auth.hashers import make_password, check_password
 
-import uuid
-from django.db import models
-from django.contrib.auth.hashers import make_password, check_password
-# from core.models import Tenant, Company, Role, Department
 
 class User(models.Model):
+
+    MAINTENANCE_ROLE_CHOICES = [
+        ('Admin', 'Admin'),
+        ('GM', 'GM'),
+        ('Maintenance Manager', 'Maintenance Manager'),
+        ('Staff User', 'Staff User'),
+        ('New User', 'New User'),
+    ]
+
+    MAINTENANCE_PERMISSION_CHOICES = [
+        ('View', 'View'),
+        ('Create', 'Create'),
+        ('Edit', 'Edit'),
+    ]
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = [] 
@@ -26,7 +38,28 @@ class User(models.Model):
     last_name = models.CharField(max_length=100, null=True, blank=True)
     
     employee_id = models.CharField(max_length=100, null=True, blank=True)
+    employee_code = models.CharField(max_length=50, unique=True, null=True, blank=True, db_index=True)
     designation = models.CharField(max_length=150, null=True, blank=True)
+    maintenance_role = models.CharField(
+        max_length=30,
+        choices=MAINTENANCE_ROLE_CHOICES,
+        default='New User',
+        null=True,
+        blank=True
+    )
+    maintenance_permission = models.JSONField(
+        default=list,
+        null=True,
+        blank=True,
+        help_text="List of granted permissions: View, Create, Edit"
+    )
+    location = models.ForeignKey(
+        'maintanance.Location',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='assigned_users'
+    )
 
     # Foreign keys to new tables
     tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
@@ -87,9 +120,26 @@ class User(models.Model):
             models.Index(fields=["role"]),
             models.Index(fields=["email"]),
             models.Index(fields=["user_uid"]),
+            models.Index(fields=["employee_code"]),
         ]
 
     def __str__(self):
         return self.username or self.email
+
+    @staticmethod
+    def generate_employee_code(username):
+        """Generate unique employee code: <USERNAME_PREFIX><5_DIGIT_UNIQUE_CODE>"""
+        prefix = (username or 'USER').strip().upper().replace(' ', '')
+        # Limit prefix length to keep code reasonable
+        if len(prefix) > 10:
+            prefix = prefix[:10]
+
+        for _ in range(100):  # Retry up to 100 times to avoid infinite loop
+            digits = ''.join(random.choices(string.digits, k=5))
+            code = f"{prefix}{digits}"
+            if not User.objects.filter(employee_code=code).exists():
+                return code
+
+        raise ValueError('Unable to generate unique employee code after 100 attempts')
     
     
