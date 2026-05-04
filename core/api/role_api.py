@@ -119,22 +119,30 @@ class RoleAPI(APIView):
 
         return Response({"status": "success", "message": "Role updated"})
 
-    def delete(self, request, role_id):
+    def delete(self, request):
         _, error = self.get_admin_user(request)
         if error:
             return error
 
-        role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
-        if not role:
-            return Response({"error": "Role not found"}, status=404)
+        role_ids = request.data.get("role_ids", [])
 
-        if User.objects.filter(role_id=role_id, deleted_at__isnull=True).exists():
-            return Response({"error": "Cannot delete role with active users"}, status=400)
+        if not role_ids:
+            return Response({"error": "role_ids is required"}, status=400)
 
-        role.deleted_at = timezone.now()
-        role.save()
+        updated_count = Role.objects.filter(
+            id__in=role_ids,
+            deleted_at__isnull=True
+        ).update(
+            deleted_at=timezone.now()
+        )
 
-        return Response({"status": "success", "message": "Role deleted"})
+        if updated_count == 0:
+            return Response({"error": "No roles found to delete"}, status=404)
+
+        return Response({
+            "status": "success",
+            "message": f"{updated_count} roles deleted"
+        })
     
 class RolePermissionAssignAPI(APIView):
     authentication_classes = []
