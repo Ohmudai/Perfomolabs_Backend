@@ -6,6 +6,8 @@ from core.models import Role
 from core.models.admin.admin_users import AdminUser
 from core.models.user.users import User
 from core.models import Permission
+from core.models.company import Company
+from django.db.models import F
 
 class RoleAPI(APIView):
     authentication_classes = []
@@ -36,14 +38,21 @@ class RoleAPI(APIView):
                 "data": {
                     "id": role.id,
                     "name": role.name,
-                    "tenant_id": role.tenant_id,
-                    "tenant_name": role.tenant_id__name,
+                    "tenant_id": role.tenant.id,
+                    "tenant_name": role.tenant.name,
+                    "company_id":  role.company.id if role.company else None,
+                    "company_name": role.company.name if role.company else None,
                     "permissions": role.permissions
                 }
             })
+       
         roles = list(
             Role.objects.filter(deleted_at__isnull=True)
-            .values("id", "name", "tenant_id", "tenant__name", "permissions")
+            .values("id", "name", "tenant_id", "company_id", "permissions")
+            .annotate(
+                tenant_name=F("tenant__name"),
+                company_name=F("company__name")
+            )
         )
         return Response({"status": "success", "data": roles})
 
@@ -54,17 +63,21 @@ class RoleAPI(APIView):
 
         name = request.data.get("name")
         tenant = request.data.get("tenant_id")
+        company = request.data.get("company_id")
         permissions = request.data.get("permissions", [])
 
         if not name:
             return Response({"error": "Name is required"}, status=400)
         if not tenant:
             return Response({"error": "Tenant is required"}, status=400)
+        if not Company.objects.filter(id=company).exists():
+            return Response({"error": "Invalid company"}, status=400)
 
         role = Role.objects.create(
             name=name,
             slug=name.lower().replace(" ", "-"),
-            tenant_id=tenant,  
+            tenant_id=tenant,
+            company_id=company,
             permissions=permissions
         )
 
@@ -74,6 +87,7 @@ class RoleAPI(APIView):
                 "id": role.id,
                 "name": role.name,
                 "tenant_id": role.tenant_id,
+                "company_id": role.company_id,
                 "permissions": role.permissions
             }
         }, status=201)
@@ -86,10 +100,16 @@ class RoleAPI(APIView):
         role = Role.objects.filter(id=role_id, deleted_at__isnull=True).first()
         if not role:
             return Response({"error": "Role not found"}, status=404)
-
+        
         role.name = request.data.get("name", role.name)
-        role.tenant_id = request.data.get("tenant", role.tenant_id)
+        role.tenant_id = request.data.get("tenant_id", role.tenant_id)
+        
         permissions = request.data.get("permissions", role.permissions)
+
+        new_company = request.data.get("company_id")
+        if new_company and not Company.objects.filter(id=new_company).exists():
+            return Response({"error": "Invalid company"}, status=400)
+        role.company_id = new_company or role.company_id
 
         if permissions:
             valid_permissions = Permission.objects.filter(
