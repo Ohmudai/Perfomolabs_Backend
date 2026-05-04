@@ -12,21 +12,21 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.CreateModel(
-            name='BundleInspectionEntry',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('qr_id', models.IntegerField(blank=True, null=True)),
-                ('remarks', models.CharField(max_length=150)),
-                ('created_by', models.CharField(max_length=150)),
-                ('updated_by', models.CharField(max_length=150)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-            ],
-            options={
-                'db_table': 'bundle_inspection_entry',
-            },
-        ),
+        # migrations.CreateModel(
+        #     name='BundleInspectionEntry',
+        #     fields=[
+        #         ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+        #         ('qr_id', models.IntegerField(blank=True, null=True)),
+        #         ('remarks', models.CharField(max_length=150)),
+        #         ('created_by', models.CharField(max_length=150)),
+        #         ('updated_by', models.CharField(max_length=150)),
+        #         ('created_at', models.DateTimeField(auto_now_add=True)),
+        #         ('updated_at', models.DateTimeField(auto_now=True)),
+        #     ],
+        #     options={
+        #         'db_table': 'bundle_inspection_entry',
+        #     },
+        # ),
         migrations.CreateModel(
             name='FabIssueMas',
             fields=[
