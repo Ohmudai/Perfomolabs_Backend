@@ -141,6 +141,7 @@ class UserAuthService:
             "user": {
                 "id": user.user_id,
                 "email": user.email,
+                "username": str(user.username) if user.username else None,
                 "logo": str(user.company.logo) if user.company else None,
                 "favicon": str(user.company.favicon) if user.company else None,
                 "role": "user"
