@@ -45,14 +45,9 @@ class RoleAPI(APIView):
                     "permissions": role.permissions
                 }
             })
-       
         roles = list(
             Role.objects.filter(deleted_at__isnull=True)
-            .values("id", "name", "tenant_id", "company_id", "permissions")
-            .annotate(
-                tenant_name=F("tenant__name"),
-                company_name=F("company__name")
-            )
+            .values("id", "name", "tenant_id", "tenant__name","company_id","company__name", "permissions")
         )
         return Response({"status": "success", "data": roles})
 
