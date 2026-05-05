@@ -133,6 +133,10 @@ from apps.client_user.api.fabric.order_entry import ( OrderEntrySaveAPI,OrderEnt
 
 from apps.client_user.api.common.planning_masters import GetGrayFabricTypeList, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
 
+from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
+from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
+from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
+from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
 
 
 urlpatterns = [
@@ -751,6 +755,10 @@ urlpatterns = [
 
     ## planning Masters
     ## planning Masters
+    path('api/party/bulk-upload/', PartyBulkUploadAPI.as_view()),
+    path('api/currency/bulk-upload/', CurrencyBulkUploadAPI.as_view()),
+    path("api/hsn/bulk-upload/", HsnBulkUploadAPI.as_view()),
+    path('api/uom/bulk-upload/', UomBulkUploadAPI.as_view()),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
