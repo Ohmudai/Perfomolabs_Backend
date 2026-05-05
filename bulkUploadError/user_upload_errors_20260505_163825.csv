@@ -1,0 +1,3 @@
+username,email,error_reason
+Tester,tester@example.com,You are not allowed to upload for another company
+ABC Manager,manager@example.com,You are not allowed to upload for another company

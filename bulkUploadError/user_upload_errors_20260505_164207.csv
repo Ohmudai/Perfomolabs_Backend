@@ -1,0 +1,2 @@
+username,email,error_reason
+AakanshaC,aakanshac@spaising.com,'Company' object has no attribute 'tenant_id'

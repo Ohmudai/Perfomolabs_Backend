@@ -6,10 +6,12 @@ from django.utils.decorators import method_decorator
 from django.utils import timezone
 from apps.client_user.paginators.common.pagination import MasterPagination
 import json
-
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import AccessToken
 from apps.client_user.models.Common.company import CompanyMas
 from apps.client_user.serializers.common.company_serializer import CompanySerializer
-
+from apps.client_user.serializers.common.tenant_serializer import TenantSerializer
+from core.models import Tenant, Company, User, Department
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.serializers.common.color_serializer import ColorSerializer
 
@@ -254,6 +256,253 @@ class CompanyDetailAPI(APIView):
             'toast': 'true',
             'type': 'success'
         }, status=200)
+
+@method_decorator(csrf_exempt, name='dispatch')
+class TenantListCreateAPI(APIView):
+
+    permission_classes = []
+    authentication_classes = []
+    def get_admin_user(self, request):
+        auth_header = request.headers.get("Authorization")
+
+        if not auth_header:
+            return None, Response({"error": "No token"}, status=401)
+
+        try:
+            token = auth_header.split(" ")[1]
+            decoded = AccessToken(token)
+
+            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+
+            admin_user = User.objects.filter(user_id=user_id).first()
+
+            if not admin_user:
+                return None, Response({"error": "Forbidden"}, status=403)
+
+            return admin_user, None
+
+        except Exception:
+            return None, Response({"error": "Invalid token"}, status=401)
+
+    def get(self, request):
+        admin_user, error = self.get_admin_user(request)
+        if error:
+            return error
+
+        try:
+            tenants = Tenant.objects.filter(
+                company_id=admin_user.company_id,
+                deleted_at__isnull=True
+            ).order_by('-id')
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(tenants, request)
+
+            serializer = TenantSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(
+                serializer.data,
+                message='Tenants fetched successfully'
+            )
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """
+        Create new company
+        """
+        try:
+            admin_user, error = self.get_admin_user(request)
+            if error:
+                return error
+            # company_id = admin_user.company_id
+            data = parse_request_data(request)
+
+            serializer = TenantSerializer(data=data)
+
+            if serializer.is_valid():
+                tenant = serializer.save(
+                    company=admin_user.company,   # use object, not id (better)
+                    created_at=timezone.now(),
+                    updated_at=timezone.now()
+                )
+
+                return JsonResponse({
+                    'result': TenantSerializer(tenant).data,
+                    'status': True,
+                    'message': 'Tenant created successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=201)
+
+            else:
+                error_messages = []
+
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class TenantDetailAPI(APIView):
+
+    permission_classes = []
+    authentication_classes = []
+    def get_admin_user(self, request):
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return None, Response({"error": "No token"}, status=401)
+
+        try:
+            token = auth_header.split(" ")[1]
+            decoded = AccessToken(token)
+
+            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+
+            admin_user = User.objects.filter(user_id=user_id).first()
+
+            if not admin_user:
+                return None, Response({"error": "Forbidden"}, status=403)
+
+            return admin_user, None
+
+        except Exception:
+            return None, Response({"error": "Invalid token"}, status=401)
+        
+    def get_object(self, pk, admin_user):
+        try:
+            return Tenant.objects.get(
+                pk=pk,
+                company_id=admin_user.company_id,
+                deleted_at__isnull=True
+            )
+        except Tenant.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        admin_user, error = self.get_admin_user(request)
+        if error:
+            return error
+        tenant = self.get_object(pk, admin_user)
+        if not tenant:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Tenant not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        serializer = TenantSerializer(tenant)
+
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Tenant retrieved successfully',
+            'toast': 'false',
+            'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        admin_user, error = self.get_admin_user(request)
+        if error:
+            return error
+        tenant = self.get_object(pk, admin_user)
+
+        if not tenant:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Tenant not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            serializer = TenantSerializer(tenant, data=data, partial=True)
+
+            if serializer.is_valid():
+
+                tenant = serializer.save(updated_time=timezone.now())
+
+                return JsonResponse({
+                    'result': TenantSerializer(tenant).data,
+                    'status': True,
+                    'message': 'Tenant updated successfully',
+                    'toast': 'true',
+                    'type': 'success'
+                }, status=200)
+
+            else:
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': str(serializer.errors),
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=400)
+
+        except Exception as e:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': str(e),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        admin_user, error = self.get_admin_user(request)
+        if error:
+            return error
+        tenant = self.get_object(pk, admin_user)
+
+        if not tenant:
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': 'Tenant not found',
+                'toast': 'true',
+                'type': 'error'
+            }, status=404)
+        tenant.deleted_at = timezone.now()
+        tenant.save()
+        # tenant.delete()
+
+        return JsonResponse({
+            'result': None,
+            'status': True,
+            'message': 'Tenant deleted successfully',
+            'toast': 'true',
+            'type': 'success'
+        }, status=200)
+
 
 
 @method_decorator(csrf_exempt, name='dispatch')

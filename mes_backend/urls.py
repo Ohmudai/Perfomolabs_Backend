@@ -36,7 +36,7 @@ from core.api.user_password_api import (
 )
 from core.api.tenant_module_mapper_api import TenantModuleMapperAPI
 from core.api.module_api import ModuleAPI
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI,TenantListCreateAPI, TenantDetailAPI 
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
@@ -95,7 +95,7 @@ from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
-
+from core.api.tenant_based_unit_api import TenantBasedAPI 
 from core.api.tenant_api import TenantAPI
 from core.api.company_api import CompanyAPI
 from core.api.department_api import DepartmentAPI
@@ -109,6 +109,8 @@ from core.api.role_api import (
 )
 from core.api.company_api import CompanyAPI
 from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+from core.api.department_user_bulk_upload_api import UserBulkDepartmentUploadAPI
+from core.api.client_tenant_bulk_upload_api import UserBulkTenantUploadAPI
 from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
 from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
@@ -117,7 +119,7 @@ from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
 from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
 from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
-
+from core.api.client_user_uplod_api import UserBulkUploadAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -154,6 +156,9 @@ urlpatterns = [
     path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
     path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
 
+    path("api/tenant/", TenantListCreateAPI.as_view(), name="tenant-list-create"),
+    path("api/tenant/<int:pk>/", TenantDetailAPI.as_view(), name="tenant-detail"),
+
     # Color Master
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
@@ -184,6 +189,7 @@ urlpatterns = [
     path("api/admin/client-user/bulk-upload/", BulkUploadAPI.as_view()),
     path("api/admin/client-user/bulk-upload/download/<uuid:upload_id>/", BulkUploadAPI.as_view()),
 
+    path("api/user/bulk-upload/", UserBulkUploadAPI.as_view()),
     # fabric masters
     # fabric masters
     
@@ -510,6 +516,9 @@ urlpatterns = [
     path("api/admin/tenants/", TenantAPI.as_view()),
     path("api/admin/tenants/<int:tenant_id>/", TenantAPI.as_view()),
 
+    path("api/user/tenants/", TenantBasedAPI.as_view()),
+    path("api/user/tenants/<int:tenant_id>/", TenantBasedAPI.as_view()),
+
     path('api/admin/companies/bulk-delete/', CompanyAPI.as_view()),
     path("api/admin/companies/", CompanyAPI.as_view()),
     path("api/admin/companies/<int:company_id>/", CompanyAPI.as_view()),
@@ -546,11 +555,11 @@ urlpatterns = [
     path("api/admin/user/<int:user_id>/remove-permissions/", UserPermissionRemoveAPI.as_view()),
     path("api/admin/user/<int:user_id>/permissions/", UserPermissionListAPI.as_view()),
     path("api/admin/user/<int:user_id>/effective-permissions/", EffectivePermissionAPI.as_view()),
-
+     path("api/user-department-bulk-upload/", UserBulkDepartmentUploadAPI.as_view()),
     # Bulk Tenant Upload
     path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
     path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
-
+    path("api/user-tenant-bulk-upload/", UserBulkTenantUploadAPI.as_view()),
     #Tenant Module Mapping
     path( "api/tenants/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules-list" ), 
     path( "api/tenants/<int:tenant_id>/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules" ),
