@@ -10,6 +10,7 @@ from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
 from rest_framework.response import Response
 from rest_framework import status
+from core.models.auth.user_session import UserSession
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCK_TIME_MINUTES = 15
@@ -162,7 +163,7 @@ class AuthService:
             "user": {
                 "id": admin.admin_user_id,
                 "email": admin.email,
-                "role": "admin"
+                "role": "SuperAdmin" if admin.is_super_admin else "Admin"
             }
         }, None
 

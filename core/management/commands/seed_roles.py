@@ -8,6 +8,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         roles_to_create = [
             {"name": "SUPER_ADMIN", "slug": "super_admin", "permissions": {"all_access": True}, "is_system_role": True},
+            {"name": "ADMIN", "slug": "admin", "permissions": {"manage_users": True}, "is_system_role": True},
             {"name": "USER", "slug": "user", "permissions": {"read_only": True}, "is_system_role": False},
         ]
 

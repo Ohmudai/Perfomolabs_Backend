@@ -3,6 +3,8 @@ from core.models.user.users import User
 from core.models import User
 
 class ClientUserListSerializer(serializers.ModelSerializer):
+    role = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = [
@@ -16,12 +18,18 @@ class ClientUserListSerializer(serializers.ModelSerializer):
             "is_active",
             "created_at"
         ]
-
+        
+    def get_role(self, obj):
+        if obj.role:
+            return obj.role.name
+        return ""
+    
 class UserDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
             "user_id",
+            "username",
             "email",
             "first_name",
             "last_name",
@@ -37,3 +45,5 @@ class UserDetailSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Email already exists")
 
         return value
+    
+    
