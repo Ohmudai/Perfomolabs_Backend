@@ -6,6 +6,7 @@ from apps.client_user.models.fabric.mes_style_mas import MesStyleMasModel
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel
 from apps.client_user.models.fabric.part import MesPartMasModel
 from apps.client_user.models.fabric.mes_cut_bundle_stk import MesCutBundleStkModel
+from apps.client_user.models.Common.size import SizeMas
 
 class MesCutBundlePieceStkModel(models.Model):
 
@@ -17,6 +18,8 @@ class MesCutBundlePieceStkModel(models.Model):
     part = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='pc_stk_part')
 
     bundle = models.ForeignKey(MesCutBundleStkModel, on_delete=models.PROTECT,db_column='budle_stk_id',related_name='pc_stk_bundle')
+
+    size = models.ForeignKey(SizeMas, on_delete=models.PROTECT,db_column='size_id',related_name='pc_stk_size')
 
     id = models.AutoField(primary_key=True)  
     location_id = models.IntegerField(blank=False,default=0)

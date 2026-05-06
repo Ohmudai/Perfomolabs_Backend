@@ -344,3 +344,5 @@ class GetRollDetailByQR(APIView):
 
         except Exception as e:
             return api_response('false', '', 'error', '', str(e), '', 500)
+        
+

@@ -13,6 +13,6 @@ class MesCuttingBundleNumberListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MesCuttingLayEntryMasModel
-        fields = ['id', 'date', 'planned_plies','lay_no', 'total_issue', 'total_no_of_ply', 'total_used_bit', 'total_unused_bit', 'fab_color', 'fab', 'gmt_color', 'style_name']
+        fields = ['id', 'date', 'planned_plies','lay_no', 'total_issue', 'total_no_of_ply', 'total_used_bit', 'total_unused_bit', 'fab_color', 'fab', 'gmt_color', 'lot_plan_lay_id', 'style_name']
 
 

@@ -50,8 +50,7 @@ class MesCuttingLayEntryGetSerializer(serializers.ModelSerializer):
 
 
     
-    def get_size_list(self, obj):
-        
+    def get_size_list(self, obj):        
         
         sizeQ  = "select size_id, qty, (select name from size_mas where id = mes_cutting_marker_sizes.size_id) as size_name from mes_cutting_marker_sizes where marker_id = %s;"
 
