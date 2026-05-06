@@ -21,6 +21,8 @@ class HsnMas(models.Model):
 
     session_id = models.CharField(max_length=191)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     class Meta:
         db_table = 'hsn_mas'
         indexes = [

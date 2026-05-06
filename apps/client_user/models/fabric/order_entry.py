@@ -86,6 +86,8 @@ class CbrEntry(models.Model):
     cbr_img = models.BinaryField(null=True, blank=True)
     completed = models.IntegerField(default=0)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     class Meta:
         db_table = "cbr_entry"
 

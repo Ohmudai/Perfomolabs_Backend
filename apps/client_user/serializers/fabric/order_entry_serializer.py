@@ -3,27 +3,9 @@ from apps.client_user.models.fabric.order_entry import CbrEntry, CbrEntryEmblish
 
 
 class CbrEntryEmblishDetSerializer(serializers.ModelSerializer):
-
-    emblish_mas_id = serializers.IntegerField()
-
     class Meta:
         model = CbrEntryEmblishDet
-        fields = [
-            "id",
-            "cbr_entry_id",
-            "emblish_mas_id",
-            "per_garment",
-            "order_tot_qty",
-            "created_by",
-            "updated_by",
-            "session_id",
-        ]
-        extra_kwargs = {
-            "cbr_entry_id": {"required": False},
-            "created_by":   {"required": False, "default": ""},
-            "updated_by":   {"required": False, "default": ""},
-            "session_id":   {"required": False, "default": ""},
-        }
+        fields = "__all__"
 
 
 class CbrEntrySerializer(serializers.ModelSerializer):

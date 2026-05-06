@@ -606,6 +606,15 @@ class fabricSB(APIView) :
         size_data = RawQueryService.fetch_all(Query, [plan_id, gmt_color_id])
         
         return api_response('false','', 'success','',size_data,'',200)
+class PartSBForLineISsue(APIView) :
+     
+    def post(self,request, style_id, gmt_color_id) :
+
+        Query = "select id as value,name from mes_part_mas where id in (select part_id from mes_cut_bundle_stk where style_id = %s and gmt_color_id = %s);"
+
+        size_data = RawQueryService.fetch_all(Query, [style_id, gmt_color_id])
+        
+        return api_response('false','', 'success','',size_data,'',200)
     
 class PartSb(APIView) :
      
@@ -912,3 +921,24 @@ class getSuperMarkerketRec(APIView):
         serializer = MesCuttingRecSmGetSerializer(queryset)
 
         return api_response('false', '', '','', serializer.data,'',200)
+    
+class getBundleStkDetData(APIView) :
+     
+    def post(self,request) :
+
+        postdata = request.data      
+
+        return_data = {}
+
+        qty_total = 0
+
+        postdata['style_id']
+        postdata['part_id']
+        postdata['gmt_color_id']
+                   
+    
+        query  = "select id as bundle_stk_id,lay_id,'lay1' as lay_name,bundle_no,size_id,piece_count,'S' as size from mes_cut_bundle_stk where style_id = %s and gmt_color_id = %s and part_id = %s;"
+ 
+        return_data = list(RawQueryService.fetch_all(query, [postdata['style_id'], postdata['gmt_color_id'], postdata['part_id']]))     
+    
+        return api_response('false','', 'success','',return_data,'',200)

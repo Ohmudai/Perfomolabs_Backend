@@ -19,6 +19,7 @@ from django.urls import path
 from django.conf.urls.static import static
 from django.conf import settings
 
+from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
 from core.api.unified_auth_api import UnifiedLoginAPI
@@ -63,7 +64,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec,PartSBForLineISsue,getBundleStkDetData
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
 
@@ -128,7 +129,7 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishCapacityDataByMonthAPI,
 )
 
-from apps.client_user.api.fabric.order_entry import ( OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI
+from apps.client_user.api.fabric.order_entry import ( OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI, UnitCapacityDetailAPI, UpdateUnitAllocationAPI
   
 )
 
@@ -460,6 +461,7 @@ urlpatterns = [
     path("api/cutting/fab_req_sb/<int:style_id>/", getFabricReqSB.as_view()),
     path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
     path("api/cutting/fabricSB/<int:plan_id>/<int:gmt_color_id>/", fabricSB.as_view()),
+    
     path("api/cutting/partsb/<int:plan_id>/<int:gmt_color_id>/<int:fabric_id>/", PartSb.as_view()),
     path("api/cutting/issue_sb/<int:style_id>/<int:gmt_color_id>/<int:fabric_id>/<int:part_id>/<int:plan_id>/<int:issue_id>/", getIssueSB.as_view()),
 
@@ -770,7 +772,11 @@ urlpatterns = [
     path('api/order_entry/list/',         OrderEntryListAPI.as_view(),   name='order_entry_list'),
     path('api/order_entry/<int:pk>/',     OrderEntryDetailAPI.as_view(), name='order_entry_detail'),
     path('api/order_entry/delete/<int:pk>/', OrderEntryDeleteAPI.as_view(), name='order_entry_delete'),
-
+    # Unit capacity check (GET)
+    path('api/order-entry/<int:pk>/unit-capacity/<int:cmp_id>/', UnitCapacityDetailAPI.as_view(), name='order-entry-unit-capacity'),
+ 
+    # Update actions (POST)
+    path('api/order-entry/update-unit-allocation/', UpdateUnitAllocationAPI.as_view(),      name='order-entry-unit-allocation'),
 
 
     ##Order Entry
@@ -783,6 +789,19 @@ urlpatterns = [
     path('api/currency/bulk-upload/', CurrencyBulkUploadAPI.as_view()),
     path("api/hsn/bulk-upload/", HsnBulkUploadAPI.as_view()),
     path('api/uom/bulk-upload/', UomBulkUploadAPI.as_view()),
+
+
+    ## Issue TO Line
+    ## Issue TO Line
+    ## Issue TO Line
+
+   path("api/cutting/partSBforlineissue/<int:style_id>/<int:gmt_color_id>/", PartSBForLineISsue.as_view()),
+   path("api/cutting/bundle_stk_det/", getBundleStkDetData.as_view()),      
+    path('api/line_issue/save/', SaveCuttingIssueLineAPI.as_view()),
+    path('api/line_issue/list/',CuttingIssueLineListAPI.as_view()),
+
+    ## Issue TO Line
+    ## Issue TO Line
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

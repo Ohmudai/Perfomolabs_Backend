@@ -22,6 +22,8 @@ class MesRackAllocation(models.Model):
         auto_now_add=True
     )
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     class Meta:
         db_table = "mes_rack_allocation"
         constraints = [

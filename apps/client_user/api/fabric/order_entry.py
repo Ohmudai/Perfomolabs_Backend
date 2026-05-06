@@ -47,6 +47,10 @@ class OrderEntrySaveAPI(APIView):
                 if str(instance.revised_ex_factory_date) != str(data.get('revised_ex_factory_date', '')):
                     data['plan_revised'] = 0
 
+                    data['created_by'] = 1
+                    data['updated_by'] = 1
+                    data['session_id'] = 1
+
                 serializer = CbrEntrySerializer(instance, data=data, partial=True)
                 if not serializer.is_valid():
                     return api_response('false', 1, 'error', 'Validation failed', serializer.errors, '')
@@ -103,7 +107,10 @@ class OrderEntrySaveAPI(APIView):
                 # ── Embellishment details ──────────────────────────────────
                 emblish_list = data.get('emblish_list', [])
                 for item in emblish_list:
-                    item['cbr_entry_id'] = cbr_entry.id
+                    item['cbr_entry'] = cbr_entry.id
+                    item['created_by'] = 1
+                    item['updated_by'] = 1
+                    item['session_id'] = 1
                     item_id = item.get('id') or None
 
                     if item_id:
@@ -153,7 +160,10 @@ class OrderEntrySaveAPI(APIView):
                 # ── Embellishment details ──────────────────────────────────
                 emblish_list = data.get('emblish_list', [])
                 for item in emblish_list:
-                    item['cbr_entry_id'] = cbr_entry.id
+                    item['cbr_entry'] = cbr_entry.id
+                    item['created_by'] = 1
+                    item['updated_by'] = 1
+                    item['session_id'] = 1
                     emb_ser = CbrEntryEmblishDetSerializer(data=item)
                     if not emb_ser.is_valid():
                         return api_response('false', 1, 'error', 'Embellishment validation failed', emb_ser.errors, '')
@@ -191,18 +201,18 @@ class OrderEntryListAPI(APIView):
                 cursor.execute("""
                     SELECT
                         ce.*,
-                        s.style_no,
+                        s.name as style_no,
                         b.name  AS buyer_name,
                         mm.name AS mm_name,
                         m.name  AS merchant_name,
                         se.name AS season_name,
-                        cu.code AS currency_code
+                        cu.name AS currency_code
                     FROM cbr_entry ce
-                    LEFT JOIN order_style_no_mas s  ON s.id  = ce.style_id
+                    LEFT JOIN order_style_no s  ON s.id  = ce.style_id
                     LEFT JOIN buyer_mas b           ON b.id  = ce.buyer_id
                     LEFT JOIN marketing_manager_mas mm ON mm.id = ce.mm_id
                     LEFT JOIN merchandiser_mas m    ON m.id  = ce.merchant_id
-                    LEFT JOIN season_mas se         ON se.id = ce.season_id
+                    LEFT JOIN season se         ON se.id = ce.season_id
                     LEFT JOIN currency_mas cu       ON cu.id = ce.currency_id
                     ORDER BY ce.id DESC
                     LIMIT %s OFFSET %s
@@ -240,25 +250,25 @@ class OrderEntryDetailAPI(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def get(self, request, pk):
+    def post(self, request, pk):
         try:
             with connection.cursor() as cursor:
                 # Header
                 cursor.execute("""
                     SELECT
                         ce.*,
-                        s.style_no,
+                        s.name as style_no,
                         b.name  AS buyer_name,
                         mm.name AS mm_name,
                         m.name  AS merchant_name,
                         se.name AS season_name,
-                        cu.code AS currency_code
+                        cu.name AS currency_code
                     FROM cbr_entry ce
-                    LEFT JOIN order_style_no_mas s     ON s.id  = ce.style_id
+                    LEFT JOIN order_style_no s     ON s.id  = ce.style_id
                     LEFT JOIN buyer_mas b              ON b.id  = ce.buyer_id
                     LEFT JOIN marketing_manager_mas mm ON mm.id = ce.mm_id
                     LEFT JOIN merchandiser_mas m       ON m.id  = ce.merchant_id
-                    LEFT JOIN season_mas se            ON se.id = ce.season_id
+                    LEFT JOIN season se            ON se.id = ce.season_id
                     LEFT JOIN currency_mas cu          ON cu.id = ce.currency_id
                     WHERE ce.id = %s
                 """, [pk])
@@ -350,3 +360,217 @@ def _add_allotted_capacity(month, emblish_mas_id, order_tot_qty):
             WHERE capacity_entry_id = %s
               AND emblish_mas_id    = %s
         """, [order_tot_qty, order_tot_qty, entry.id, emblish_mas_id])
+
+
+class UnitCapacityDetailAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+ 
+    def post(self, request, pk, cmp_id):
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT month, order_qty FROM cbr_entry WHERE id = %s",
+                    [pk]
+                )
+                row = cursor.fetchone()
+                if not row:
+                    return api_response('false', 1, 'error', 'CBR Entry not found', '', '')
+                month, cbr_qty = row
+ 
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT IFNULL(planned_pcs, 0), IFNULL(allotted_pcs, 0) "
+                    "FROM tr_capacity_entry WHERE month = %s AND cmp_id = %s",
+                    [month, cmp_id]
+                )
+                cap_row = cursor.fetchone()
+ 
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT COUNT(*) FROM cbr_entry WHERE id = %s AND cmp_id = %s",
+                    [pk, cmp_id]
+                )
+                unit_allocation = cursor.fetchone()[0]
+ 
+            cbr_qty    = cbr_qty or 0
+            act_plan   = cap_row[0] if cap_row else 0
+            planned_qty = round(act_plan * 10 / 100) + act_plan   # 110% of plan
+ 
+            allotted_raw = cap_row[1] if cap_row else 0
+            allotted_qty = (allotted_raw - cbr_qty) if unit_allocation > 0 else allotted_raw
+ 
+            allotted_per = round((allotted_qty + cbr_qty) / planned_qty * 100, 2) if planned_qty != 0 else 0
+            capacity     = planned_qty - allotted_qty - cbr_qty
+ 
+            result = {
+                'cbr_qty':      cbr_qty,
+                'act_plan':     act_plan,
+                'PlannedQty':   planned_qty,
+                'allottedQty':  allotted_qty,
+                'allotted_per': allotted_per,
+                'capacity':     capacity,
+            }
+ 
+            return api_response('true', 0, '', '', result, '')
+ 
+        except Exception as e:
+            import traceback; print(traceback.format_exc())
+            return api_response('false', 1, 'error', str(e), '', '')
+ 
+ 
+# =====================================================
+# 10. DELETE CBR ENTRY
+# Equivalent: DeleteCbrEntry($id)
+# =====================================================
+class OrderEntryDeleteAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+ 
+    def delete(self, request, pk):
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("DELETE FROM cbr_entry WHERE id = %s", [pk])
+                cursor.execute("DELETE FROM tr_po_entry WHERE cbr_id = %s", [pk])
+                cursor.execute("DELETE FROM tr_po_clrwise WHERE cbr_id = %s", [pk])
+                cursor.execute("DELETE FROM tr_po_sizewise WHERE cbr_id = %s", [pk])
+ 
+            return api_response('true', 0, 'success', 'Cbr Entry Deleted Successfully', '', '')
+ 
+        except Exception as e:
+            import traceback; print(traceback.format_exc())
+            return api_response('false', 1, 'error', str(e), '', '')
+ 
+ 
+# =====================================================
+# HELPERS
+# =====================================================
+ 
+def _save_cbr_image(folder, cbr_no, img_url):
+    """
+    TODO: implement actual image saving logic.
+    Mirror of PHP: $this->files->SaveCbrImages()
+    Return dict: { "url": "...", "img_name": "..." }
+    """
+    return {"url": img_url, "img_name": ""}
+ 
+ 
+def _add_allotted_capacity(month, emblish_mas_id, order_tot_qty):
+    """
+    Mirror of PHP: $this->emblish_capacity_entry_det->addAllottedCapacity()
+    """
+    if not month or not emblish_mas_id:
+        return
+ 
+    try:
+        entry = MesEmblishCapacityEntry.objects.get(month=month)
+    except MesEmblishCapacityEntry.DoesNotExist:
+        return
+ 
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            UPDATE emblish_capacity_entry_det
+            SET allotted_capacity = allotted_capacity + %s,
+                bal_capacity      = month_capacity - (allotted_capacity + %s),
+                updated_time      = NOW()
+            WHERE capacity_entry_id = %s
+              AND emblish_mas_id    = %s
+        """, [order_tot_qty, order_tot_qty, entry.id, emblish_mas_id])
+
+class UpdateUnitAllocationAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+ 
+    @transaction.atomic
+    def post(self, request):
+        try:
+            post_data = request.data
+            cbr_id    = post_data.get('id')
+            cmp_id    = post_data.get('cmp_id')
+ 
+            if str(post_data.get('unallocate', 'false')) == 'true':
+                # Unallocate: reverse capacity if full + inhouse
+                if post_data.get('allocate_type') == 'full' and post_data.get('type') == 'inhouse':
+                    with connection.cursor() as cursor:
+                        cursor.execute("SELECT month, order_qty, approx_sam FROM cbr_entry WHERE id = %s", [cbr_id])
+                        row = cursor.fetchone()
+                        if row:
+                            month, order_qty, approx_sam = row
+                            order_booking_min = (order_qty or 0) * (approx_sam or 0)
+ 
+                            cursor.execute(
+                                "DELETE FROM tr_cbr_po_unit_det WHERE cbr_id = %s",
+                                [cbr_id]
+                            )
+                            cursor.execute(
+                                "UPDATE tr_capacity_entry SET allotted_pcs = allotted_pcs - %s, "
+                                "booked_mins = booked_mins - %s "
+                                "WHERE month = %s AND cmp_id = %s",
+                                [order_qty, order_booking_min, month, cmp_id]
+                            )
+ 
+                # Reset allocation fields
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE cbr_entry SET cmp_id = 0, party_id = 0, allocate_type = '', type = '' WHERE id = %s",
+                        [cbr_id]
+                    )
+ 
+            else:
+                # Save allocation
+                fields = ['allocate_type', 'type', 'cmp_id', 'party_id']
+                set_parts = [f"{f} = %s" for f in fields if f in post_data]
+                set_vals  = [post_data[f] for f in fields if f in post_data]
+ 
+                if set_parts:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            f"UPDATE cbr_entry SET {', '.join(set_parts)} WHERE id = %s",
+                            set_vals + [cbr_id]
+                        )
+ 
+                if str(post_data.get('unitedit', 'true')) == 'false':
+                    if post_data.get('allocate_type') == 'full' and post_data.get('type') == 'inhouse':
+                        with connection.cursor() as cursor:
+                            cursor.execute(
+                                "SELECT month, order_qty, approx_sam FROM cbr_entry WHERE id = %s",
+                                [cbr_id]
+                            )
+                            row = cursor.fetchone()
+                            if row:
+                                month, order_qty, approx_sam = row
+                                order_booking_min = (order_qty or 0) * (approx_sam or 0)
+ 
+                                cursor.execute(
+                                    "SELECT COUNT(*) FROM tr_capacity_entry WHERE month = %s AND cmp_id = %s",
+                                    [month, cmp_id]
+                                )
+                                cnt = cursor.fetchone()[0]
+ 
+                                if cnt > 0:
+                                    cursor.execute(
+                                        "UPDATE tr_capacity_entry SET allotted_pcs = allotted_pcs + %s, "
+                                        "booked_mins = booked_mins + %s "
+                                        "WHERE month = %s AND cmp_id = %s",
+                                        [order_qty, order_booking_min, month, cmp_id]
+                                    )
+                                else:
+                                    cursor.execute(
+                                        "INSERT INTO tr_capacity_entry "
+                                        "(month, cmp_id, allotted_pcs, booked_mins, working_days, per_day_working_hrs, created_time, updated_time) "
+                                        "VALUES (%s, %s, %s, %s, 26, 480, NOW(), NOW())",
+                                        [month, cmp_id, order_qty, order_booking_min]
+                                    )
+ 
+                                cursor.execute(
+                                    "INSERT INTO tr_cbr_po_unit_det "
+                                    "(month, cbr_id, cmp_id, booked_qty, booked_mins, created_time, updated_time) "
+                                    "VALUES (%s, %s, %s, %s, %s, NOW(), NOW())",
+                                    [month, cbr_id, cmp_id, order_qty, order_booking_min]
+                                )
+ 
+            return api_response('true', 0, 'success', 'Unit Allocation Updated!', '', '')
+ 
+        except Exception as e:
+            import traceback; print(traceback.format_exc())
+            return api_response('false', 1, 'error', str(e), '', '')
