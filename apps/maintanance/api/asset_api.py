@@ -873,10 +873,11 @@ class UserMasterListCreateAPI(APIView):
                 first_name=data['first_name'].strip(),
                 last_name=(data.get('last_name')or '').strip() or None,
                 email=data['email'].strip(),
-                phone_number=(data.get('phone_number') or '').strip() or None,
+                phone_number=data.get('phone_number') or None,
                 status_id=status_id,
-                designation=(data.get('designation' ) or '').strip() or None,
-                employee_id=(data.get('employee_id') or '').strip() or None,
+                designation=data.get('designation') or None,
+                employee_id=data.get('employee_id') or None,
+                is_active=int(status_id) == 1
             )
             # user.set_password(password)
             # user.save()
@@ -987,6 +988,7 @@ class UserMasterDetailAPI(APIView):
                 user.phone_number = data['phone_number'].strip() or None
             if 'status_id' in data:
                 user.status_id = data['status_id']
+                user.is_active = int(data['status_id']) == 1
             if 'department_id' in data:
                 # user.department_id = data['department_id']
                 user.department_id = data.get('department_id')
