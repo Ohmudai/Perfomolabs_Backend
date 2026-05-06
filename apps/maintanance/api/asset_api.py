@@ -1007,8 +1007,8 @@ class UserMasterDetailAPI(APIView):
 
         from django.utils import timezone as tz
         user.deleted_at = tz.now()
-        user.status = 'Inactive'
-        user.save(update_fields=['deleted_at', 'status'])
+        # user.status_id = '1'
+        user.save(update_fields=['deleted_at'])
 
         return JsonResponse({
             'result': None, 'status': True,

@@ -49,6 +49,7 @@ from apps.client_user.serializers.common.hsn_serializer import HsnSerializer
 from core.services.api_response  import api_response
 from apps.client_user.services.raw_query_service import RawQueryService
 
+from core.mixins.user_mixin import UserMixin
 
 def parse_request_data(request):
     """
@@ -258,34 +259,13 @@ class CompanyDetailAPI(APIView):
         }, status=200)
 
 @method_decorator(csrf_exempt, name='dispatch')
-class TenantListCreateAPI(APIView):
+class TenantListCreateAPI(APIView, UserMixin):
 
     permission_classes = []
     authentication_classes = []
-    def get_admin_user(self, request):
-        auth_header = request.headers.get("Authorization")
-
-        if not auth_header:
-            return None, Response({"error": "No token"}, status=401)
-
-        try:
-            token = auth_header.split(" ")[1]
-            decoded = AccessToken(token)
-
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-
-            admin_user = User.objects.filter(user_id=user_id).first()
-
-            if not admin_user:
-                return None, Response({"error": "Forbidden"}, status=403)
-
-            return admin_user, None
-
-        except Exception:
-            return None, Response({"error": "Invalid token"}, status=401)
 
     def get(self, request):
-        admin_user, error = self.get_admin_user(request)
+        admin_user, error = self.get_user_or_error(request)
         if error:
             return error
 
@@ -319,7 +299,7 @@ class TenantListCreateAPI(APIView):
         Create new company
         """
         try:
-            admin_user, error = self.get_admin_user(request)
+            admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
             # company_id = admin_user.company_id
@@ -368,30 +348,10 @@ class TenantListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class TenantDetailAPI(APIView):
+class TenantDetailAPI(APIView,UserMixin):
 
     permission_classes = []
     authentication_classes = []
-    def get_admin_user(self, request):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header:
-            return None, Response({"error": "No token"}, status=401)
-
-        try:
-            token = auth_header.split(" ")[1]
-            decoded = AccessToken(token)
-
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-
-            admin_user = User.objects.filter(user_id=user_id).first()
-
-            if not admin_user:
-                return None, Response({"error": "Forbidden"}, status=403)
-
-            return admin_user, None
-
-        except Exception:
-            return None, Response({"error": "Invalid token"}, status=401)
         
     def get_object(self, pk, admin_user):
         try:
@@ -404,7 +364,7 @@ class TenantDetailAPI(APIView):
             return None
 
     def get(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
+        admin_user, error = self.get_user_or_error(request)
         if error:
             return error
         tenant = self.get_object(pk, admin_user)
@@ -428,7 +388,7 @@ class TenantDetailAPI(APIView):
         }, status=200)
 
     def put(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
+        admin_user, error = self.get_user_or_error(request)
         if error:
             return error
         tenant = self.get_object(pk, admin_user)
@@ -478,7 +438,7 @@ class TenantDetailAPI(APIView):
             }, status=400)
 
     def delete(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
+        admin_user, error = self.get_user_or_error(request)
         if error:
             return error
         tenant = self.get_object(pk, admin_user)
@@ -506,7 +466,7 @@ class TenantDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class ColorListCreateAPI(APIView):
+class ColorListCreateAPI(APIView, UserMixin):
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -516,7 +476,10 @@ class ColorListCreateAPI(APIView):
         List all colors
         """
         try:
-            colors = ColorMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            colors = ColorMas.objects.filter(company_id=admin_user.company_id ).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(colors, request)
@@ -539,6 +502,9 @@ class ColorListCreateAPI(APIView):
         Create new color
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = ColorSerializer(data=data)
@@ -587,14 +553,14 @@ class ColorListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class ColorDetailAPI(APIView):
+class ColorDetailAPI(APIView, UserMixin):
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return ColorMas.objects.get(pk=pk)
+            return ColorMas.objects.get(pk=pk, company_id= admin_user.company_id)
         except ColorMas.DoesNotExist:
             return None
 
@@ -602,7 +568,10 @@ class ColorDetailAPI(APIView):
         """
         Retrieve color
         """
-        color = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        color = self.get_object(pk, admin_user)
 
         if not color:
             return JsonResponse({
@@ -627,7 +596,10 @@ class ColorDetailAPI(APIView):
         """
         Update color
         """
-        color = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        color = self.get_object(pk, admin_user)
 
         if not color:
             return JsonResponse({
@@ -677,7 +649,10 @@ class ColorDetailAPI(APIView):
         """
         Delete color
         """
-        color = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        color = self.get_object(pk, admin_user)
 
         if not color:
             return JsonResponse({
@@ -700,9 +675,9 @@ class ColorDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class FabricTypeListCreateAPI(APIView):
+class FabricTypeListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -710,7 +685,10 @@ class FabricTypeListCreateAPI(APIView):
         List all fabric types
         """
         try:
-            fabric_types = FabricTypeMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            fabric_types = FabricTypeMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(fabric_types, request)
@@ -733,6 +711,9 @@ class FabricTypeListCreateAPI(APIView):
         Create new fabric type
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = FabricTypeSerializer(data=data)
@@ -781,14 +762,14 @@ class FabricTypeListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class FabricTypeDetailAPI(APIView):
+class FabricTypeDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return FabricTypeMas.objects.get(pk=pk)
+            return FabricTypeMas.objects.get(pk=pk, company_id= admin_user.company_id)
         except FabricTypeMas.DoesNotExist:
             return None
 
@@ -796,7 +777,10 @@ class FabricTypeDetailAPI(APIView):
         """
         Retrieve fabric type
         """
-        fabric_type = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        fabric_type = self.get_object(pk, admin_user)
 
         if not fabric_type:
             return JsonResponse({
@@ -821,7 +805,10 @@ class FabricTypeDetailAPI(APIView):
         """
         Update fabric type
         """
-        fabric_type = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        fabric_type = self.get_object(pk, admin_user)
 
         if not fabric_type:
             return JsonResponse({
@@ -871,7 +858,10 @@ class FabricTypeDetailAPI(APIView):
         """
         Delete fabric type
         """
-        fabric_type = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        fabric_type = self.get_object(pk, admin_user)
 
         if not fabric_type:
             return JsonResponse({
@@ -894,7 +884,7 @@ class FabricTypeDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class FinishFabricListCreateAPI(APIView):
+class FinishFabricListCreateAPI(APIView, UserMixin):
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -904,7 +894,10 @@ class FinishFabricListCreateAPI(APIView):
         List all finish fabrics
         """
         try:
-            finish_fabrics = FinishFabricMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            finish_fabrics = FinishFabricMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(finish_fabrics, request)
@@ -927,6 +920,9 @@ class FinishFabricListCreateAPI(APIView):
         Create new finish fabric
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = FinishFabricSerializer(data=data)
@@ -975,22 +971,22 @@ class FinishFabricListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class FinishFabricDetailAPI(APIView):
+class FinishFabricDetailAPI(APIView, UserMixin):
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return FinishFabricMas.objects.get(pk=pk)
+            return FinishFabricMas.objects.get(pk=pk, company_id=admin_user.company_id)
         except FinishFabricMas.DoesNotExist:
             return None
 
     def get(self, request, pk):
-        """
-        Retrieve finish fabric
-        """
-        finish_fabric = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        finish_fabric = self.get_object(pk,admin_user)
 
         if not finish_fabric:
             return JsonResponse({
@@ -1015,7 +1011,10 @@ class FinishFabricDetailAPI(APIView):
         """
         Update finish fabric
         """
-        finish_fabric = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        finish_fabric = self.get_object(pk, admin_user)
 
         if not finish_fabric:
             return JsonResponse({
@@ -1065,7 +1064,10 @@ class FinishFabricDetailAPI(APIView):
         """
         Delete finish fabric
         """
-        finish_fabric = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        finish_fabric = self.get_object(pk, admin_user)
 
         if not finish_fabric:
             return JsonResponse({
@@ -1088,9 +1090,9 @@ class FinishFabricDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class GrayFabricTypeListCreateAPI(APIView):
+class GrayFabricTypeListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -1098,7 +1100,10 @@ class GrayFabricTypeListCreateAPI(APIView):
         List all gray fabric types
         """
         try:
-            gray_fabric_types = GrayFabricTypeMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            gray_fabric_types = GrayFabricTypeMas.objects.filter(company=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(gray_fabric_types, request)
@@ -1121,6 +1126,9 @@ class GrayFabricTypeListCreateAPI(APIView):
         Create new gray fabric type
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = GrayFabricTypeSerializer(data=data)
@@ -1169,14 +1177,14 @@ class GrayFabricTypeListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class GrayFabricTypeDetailAPI(APIView):
+class GrayFabricTypeDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return GrayFabricTypeMas.objects.get(pk=pk)
+            return GrayFabricTypeMas.objects.get(pk=pk, company_id=admin_user.company_id)
         except GrayFabricTypeMas.DoesNotExist:
             return None
 
@@ -1184,7 +1192,10 @@ class GrayFabricTypeDetailAPI(APIView):
         """
         Retrieve gray fabric type
         """
-        gray_fabric_type = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        gray_fabric_type = self.get_object(pk, admin_user)
 
         if not gray_fabric_type:
             return JsonResponse({
@@ -1209,7 +1220,10 @@ class GrayFabricTypeDetailAPI(APIView):
         """
         Update gray fabric type
         """
-        gray_fabric_type = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        gray_fabric_type = self.get_object(pk, admin_user)
 
         if not gray_fabric_type:
             return JsonResponse({
@@ -1259,7 +1273,10 @@ class GrayFabricTypeDetailAPI(APIView):
         """
         Delete gray fabric type
         """
-        gray_fabric_type = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        gray_fabric_type = self.get_object(pk, admin_user)
 
         if not gray_fabric_type:
             return JsonResponse({
@@ -1282,9 +1299,9 @@ class GrayFabricTypeDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class BuyerListCreateAPI(APIView):
+class BuyerListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -1292,7 +1309,10 @@ class BuyerListCreateAPI(APIView):
         List all buyers
         """
         try:
-            buyers = BuyerMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            buyers = BuyerMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(buyers, request)
@@ -1315,6 +1335,9 @@ class BuyerListCreateAPI(APIView):
         Create new buyer
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = BuyerSerializer(data=data)
@@ -1363,14 +1386,14 @@ class BuyerListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class BuyerDetailAPI(APIView):
+class BuyerDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return BuyerMas.objects.get(pk=pk)
+            return BuyerMas.objects.get(pk=pk, company_id=admin_user.company_id)
         except BuyerMas.DoesNotExist:
             return None
 
@@ -1378,7 +1401,10 @@ class BuyerDetailAPI(APIView):
         """
         Retrieve buyer
         """
-        buyer = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        buyer = self.get_object(pk, admin_user)
 
         if not buyer:
             return JsonResponse({
@@ -1403,7 +1429,10 @@ class BuyerDetailAPI(APIView):
         """
         Update buyer
         """
-        buyer = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        buyer = self.get_object(pk, admin_user)
 
         if not buyer:
             return JsonResponse({
@@ -1453,7 +1482,10 @@ class BuyerDetailAPI(APIView):
         """
         Delete buyer
         """
-        buyer = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        buyer = self.get_object(pk, admin_user)
 
         if not buyer:
             return JsonResponse({
@@ -1476,9 +1508,9 @@ class BuyerDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class SizeListCreateAPI(APIView):
+class SizeListCreateAPI(APIView,UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -1486,7 +1518,10 @@ class SizeListCreateAPI(APIView):
         List all sizes
         """
         try:
-            sizes = SizeMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            sizes = SizeMas.objects.filter(company_id = admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(sizes, request)
@@ -1509,6 +1544,9 @@ class SizeListCreateAPI(APIView):
         Create new size
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = SizeSerializer(data=data)
@@ -1557,14 +1595,14 @@ class SizeListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class SizeDetailAPI(APIView):
+class SizeDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return SizeMas.objects.get(pk=pk)
+            return SizeMas.objects.get(pk=pk, company_id= admin_user.company_id)
         except SizeMas.DoesNotExist:
             return None
 
@@ -1572,7 +1610,10 @@ class SizeDetailAPI(APIView):
         """
         Retrieve size
         """
-        size = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        size = self.get_object(pk,admin_user)
 
         if not size:
             return JsonResponse({
@@ -1597,7 +1638,10 @@ class SizeDetailAPI(APIView):
         """
         Update size
         """
-        size = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        size = self.get_object(pk, admin_user)
 
         if not size:
             return JsonResponse({
@@ -1654,7 +1698,10 @@ class SizeDetailAPI(APIView):
         """
         Delete size
         """
-        size = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        size = self.get_object(pk, admin_user)
 
         if not size:
             return JsonResponse({
@@ -1677,9 +1724,9 @@ class SizeDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class SizeGroupListCreateAPI(APIView):
+class SizeGroupListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -1687,7 +1734,10 @@ class SizeGroupListCreateAPI(APIView):
         List all size groups
         """
         try:
-            size_groups = SizeGroupMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            size_groups = SizeGroupMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(size_groups, request)
@@ -1710,6 +1760,9 @@ class SizeGroupListCreateAPI(APIView):
         Create new size group
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = SizeGroupSerializer(data=data)
@@ -1758,14 +1811,14 @@ class SizeGroupListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class SizeGroupDetailAPI(APIView):
+class SizeGroupDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return SizeGroupMas.objects.get(pk=pk)
+            return SizeGroupMas.objects.get(pk=pk, company_id= admin_user.company_id)
         except SizeGroupMas.DoesNotExist:
             return None
 
@@ -1773,7 +1826,10 @@ class SizeGroupDetailAPI(APIView):
         """
         Retrieve size group
         """
-        size_group = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        size_group = self.get_object(pk, admin_user)
 
         if not size_group:
             return JsonResponse({
@@ -1798,7 +1854,10 @@ class SizeGroupDetailAPI(APIView):
         """
         Update size group
         """
-        size_group = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        size_group = self.get_object(pk, admin_user)
 
         if not size_group:
             return JsonResponse({
@@ -1855,7 +1914,10 @@ class SizeGroupDetailAPI(APIView):
         """
         Delete size group
         """
-        size_group = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        size_group = self.get_object(pk, admin_user)
 
         if not size_group:
             return JsonResponse({
@@ -1878,9 +1940,9 @@ class SizeGroupDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class PartyListCreateAPI(APIView):
+class PartyListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -1888,7 +1950,10 @@ class PartyListCreateAPI(APIView):
         List all parties
         """
         try:
-            parties = PartyMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            parties = PartyMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(parties, request)
@@ -1911,6 +1976,9 @@ class PartyListCreateAPI(APIView):
         Create new party
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = PartySerializer(data=data)
@@ -1959,14 +2027,14 @@ class PartyListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class PartyDetailAPI(APIView):
+class PartyDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return PartyMas.objects.get(pk=pk)
+            return PartyMas.objects.get(pk=pk, company_id=admin_user.company_id)
         except PartyMas.DoesNotExist:
             return None
 
@@ -1974,7 +2042,10 @@ class PartyDetailAPI(APIView):
         """
         Retrieve party
         """
-        party = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        party = self.get_object(pk, admin_user)
 
         if not party:
             return JsonResponse({
@@ -1999,7 +2070,10 @@ class PartyDetailAPI(APIView):
         """
         Update party
         """
-        party = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        party = self.get_object(pk, admin_user)
 
         if not party:
             return JsonResponse({
@@ -2056,7 +2130,11 @@ class PartyDetailAPI(APIView):
         """
         Delete party
         """
-        party = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        
+        party = self.get_object(pk,admin_user)
 
         if not party:
             return JsonResponse({
@@ -2079,9 +2157,9 @@ class PartyDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class CurrencyListCreateAPI(APIView):
+class CurrencyListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -2089,7 +2167,10 @@ class CurrencyListCreateAPI(APIView):
         List all currencies
         """
         try:
-            currencies = CurrencyMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            currencies = CurrencyMas.objects.filter(company_id= admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(currencies, request)
@@ -2112,6 +2193,9 @@ class CurrencyListCreateAPI(APIView):
         Create new currency
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = CurrencySerializer(data=data)
@@ -2160,12 +2244,12 @@ class CurrencyListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class CurrencyDetailAPI(APIView):
+class CurrencyDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
             return CurrencyMas.objects.get(pk=pk)
         except CurrencyMas.DoesNotExist:
@@ -2175,7 +2259,10 @@ class CurrencyDetailAPI(APIView):
         """
         Retrieve currency
         """
-        currency = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        currency = self.get_object(pk,admin_user)
 
         if not currency:
             return JsonResponse({
@@ -2200,7 +2287,10 @@ class CurrencyDetailAPI(APIView):
         """
         Update currency
         """
-        currency = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        currency = self.get_object(pk, admin_user)
 
         if not currency:
             return JsonResponse({
@@ -2257,7 +2347,10 @@ class CurrencyDetailAPI(APIView):
         """
         Delete currency
         """
-        currency = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        currency = self.get_object(pk, admin_user)
 
         if not currency:
             return JsonResponse({
@@ -2280,9 +2373,9 @@ class CurrencyDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class HsnListCreateAPI(APIView):
+class HsnListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -2290,7 +2383,10 @@ class HsnListCreateAPI(APIView):
         List all HSNs
         """
         try:
-            hsns = HsnMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            hsns = HsnMas.objects.filter(company_id= admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(hsns, request)
@@ -2313,6 +2409,9 @@ class HsnListCreateAPI(APIView):
         Create new HSN
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = HsnSerializer(data=data)
@@ -2359,9 +2458,9 @@ class HsnListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class HsnDetailAPI(APIView):
+class HsnDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get_object(self, pk):
@@ -2374,7 +2473,10 @@ class HsnDetailAPI(APIView):
         """
         Retrieve HSN
         """
-        hsn = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        hsn = self.get_object(pk,admin_user)
 
         if not hsn:
             return JsonResponse({
@@ -2399,7 +2501,10 @@ class HsnDetailAPI(APIView):
         """
         Update HSN
         """
-        hsn = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        hsn = self.get_object(pk,admin_user)
 
         if not hsn:
             return JsonResponse({
@@ -2456,7 +2561,10 @@ class HsnDetailAPI(APIView):
         """
         Delete HSN
         """
-        hsn = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        hsn = self.get_object(pk, admin_user)
 
         if not hsn:
             return JsonResponse({
@@ -2479,9 +2587,9 @@ class HsnDetailAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class UomListCreateAPI(APIView):
+class UomListCreateAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
     def get(self, request):
@@ -2489,7 +2597,10 @@ class UomListCreateAPI(APIView):
         List all UOMs
         """
         try:
-            uoms = UomMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
+            uoms = UomMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(uoms, request)
@@ -2512,6 +2623,9 @@ class UomListCreateAPI(APIView):
         Create new UOM
         """
         try:
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
             data = parse_request_data(request)
 
             serializer = UomSerializer(data=data)
@@ -2560,14 +2674,14 @@ class UomListCreateAPI(APIView):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class UomDetailAPI(APIView):
+class UomDetailAPI(APIView, UserMixin):
 
-    permission_classes = [AllowAny]
+    permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self, pk, admin_user):
         try:
-            return UomMas.objects.get(pk=pk)
+            return UomMas.objects.get(pk=pk, company_id = admin_user.company_id)
         except UomMas.DoesNotExist:
             return None
 
@@ -2575,7 +2689,10 @@ class UomDetailAPI(APIView):
         """
         Retrieve UOM
         """
-        uom = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        uom = self.get_object(pk, admin_user)
 
         if not uom:
             return JsonResponse({
@@ -2600,7 +2717,10 @@ class UomDetailAPI(APIView):
         """
         Update UOM
         """
-        uom = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        uom = self.get_object(pk, admin_user)
 
         if not uom:
             return JsonResponse({
@@ -2657,7 +2777,10 @@ class UomDetailAPI(APIView):
         """
         Delete UOM
         """
-        uom = self.get_object(pk)
+        admin_user, error = self.get_user_or_error(request)
+        if error:
+            return error
+        uom = self.get_object(pk, admin_user)
 
         if not uom:
             return JsonResponse({

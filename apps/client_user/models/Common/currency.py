@@ -1,6 +1,7 @@
 from django.db import models
 
 class CurrencyMas(models.Model):
+
     name = models.CharField(max_length=191)
 
     status = models.BooleanField(default=True)
