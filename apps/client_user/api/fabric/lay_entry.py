@@ -2,28 +2,23 @@ from django.db import connection, transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Q
-
 from core.services.api_response import api_response
-from core.mixins.user_mixin import UserMixin
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from apps.client_user.services.raw_query_service import RawQueryService
 
-from apps.client_user.models.fabric.fab_issue import (
-    FabIssueMas,
-    FabIssueChild,
-    MesLayEntry
-)
+from apps.client_user.models.fabric.fab_issue import FabIssueMas, FabIssueChild, MesLayEntry
+from core.mixins.user_mixin import UserMixin
 
 import json
-
 
 # =====================================================
 # 1. REQUEST DROPDOWN API
 # =====================================================
-class getLotPlanNoSB(APIView, UserMixin):
 
+class getLotPlanNoSB(APIView, UserMixin):
+     
     def post(self, request, style_id):
 
         tenant_id, error = self.get_user_tenat_id(request)
@@ -32,7 +27,7 @@ class getLotPlanNoSB(APIView, UserMixin):
             return error
 
         Query = """
-            SELECT
+            SELECT 
                 id AS value,
                 id AS name
             FROM mes_cutting_lot_plan_mas
@@ -57,7 +52,7 @@ class getLotPlanNoSB(APIView, UserMixin):
 
 
 class getLotPlanLayNoSB(APIView, UserMixin):
-
+     
     def post(self, request, lot_plan_mas_id):
 
         tenant_id, error = self.get_user_tenat_id(request)
@@ -66,7 +61,7 @@ class getLotPlanLayNoSB(APIView, UserMixin):
             return error
 
         Query = """
-            SELECT
+            SELECT 
                 id AS value,
                 id AS name
             FROM mes_cutting_lot_plan_marker_layers
@@ -96,8 +91,9 @@ class getLotPlanLayNoSB(APIView, UserMixin):
 
 
 # =====================================================
-# 2. LOT PLAN DETAILS
+# 2. Lot Plan DETAILS (ROLL LIST FETCH)
 # =====================================================
+
 class get_lot_plan_details(APIView, UserMixin):
 
     def get(self, request, lot_plan_layer_id):
@@ -111,6 +107,7 @@ class get_lot_plan_details(APIView, UserMixin):
 
             cursor.execute("""
                 SELECT 
+
                     layer.id AS layer_id,
                     layer.lay_no,
                     layer.planned_plies,
@@ -168,10 +165,7 @@ class get_lot_plan_details(APIView, UserMixin):
                 tenant_id
             ])
 
-            columns = [
-                col[0]
-                for col in cursor.description
-            ]
+            columns = [col[0] for col in cursor.description]
 
             rows = [
                 dict(zip(columns, row))
@@ -187,6 +181,7 @@ class get_lot_plan_details(APIView, UserMixin):
         first = rows[0]
 
         response = {
+
             "layer_id": first["layer_id"],
             "lay_no": first["lay_no"],
             "planned_plies": first["planned_plies"],
@@ -224,9 +219,7 @@ class get_lot_plan_details(APIView, UserMixin):
                     "planned_plys": row["planned_plys"],
                     "utlized_id": row["utlized_id"],
                     "used_bit": row["used_bit"],
-                    "unused_bit": str(row["unused_bit"])
-                    if row["unused_bit"]
-                    else None,
+                    "unused_bit": str(row["unused_bit"]) if row["unused_bit"] else None,
                     "shade": row["shade"],
                     "selected": False
                 })
@@ -235,8 +228,18 @@ class get_lot_plan_details(APIView, UserMixin):
 
 
 # =====================================================
-# 3. LAY ENTRY LIST API
+# 3. SAVE API
 # =====================================================
+
+import uuid
+from django.db import connection, transaction
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+from django.http import JsonResponse
+import json
+from datetime import date
+
+
 class LayEntryListAPI(APIView, UserMixin):
 
     def post(self, request):
@@ -257,17 +260,17 @@ class LayEntryListAPI(APIView, UserMixin):
                         total_issue,
                         total_no_of_ply,
                         total_used_bit,
-                        total_unused_bit,
-
+                        total_unused_bit,              
+                               
                         s.style_no AS style_no,
                         lay.lay_no AS lay_no,
                         p.plan_no AS plan_no,
                         gmt_c.name AS gmt_color,
                         fab.name AS fabric_name,
-                        fab_c.name AS fabric_color
-
+                        fab_c.name AS fabric_color                   
+                                      
                     FROM mes_cutting_lay_entry_mas mas
-
+                               
                     LEFT JOIN mes_style_mas s
                         ON s.id = mas.style_id
 
@@ -281,20 +284,17 @@ class LayEntryListAPI(APIView, UserMixin):
                         ON fab.id = mas.fabric_id
 
                     LEFT JOIN color_mas fab_c
-                        ON fab_c.id = mas.fabric_color_id
+                        ON fab_c.id = mas.fabric_color_id        
 
                     LEFT JOIN mes_cutting_lot_plan_marker_layers lay
                         ON lay.id = mas.lot_plan_lay_id
 
                     WHERE mas.tenant_id = %s
-
+                                          
                     ORDER BY mas.id DESC
                 """, [tenant_id])
 
-                cols = [
-                    c[0]
-                    for c in cursor.description
-                ]
+                cols = [c[0] for c in cursor.description]
 
                 rows = [
                     dict(zip(cols, r))
@@ -314,9 +314,6 @@ class LayEntryListAPI(APIView, UserMixin):
             })
 
 
-# =====================================================
-# 4. LAY ENTRY SAVE API
-# =====================================================
 class LayEntrySaveAPI(APIView, UserMixin):
 
     @transaction.atomic
@@ -329,27 +326,14 @@ class LayEntrySaveAPI(APIView, UserMixin):
 
         try:
 
-            data = json.loads(
-                request.data.get('value')
-            )
+            data = json.loads(request.data.get('value'))
 
             roll_list = data.get('roll_list', [])
 
-            total_issue = float(
-                data.get('total_issue', 0)
-            )
-
-            total_no_of_ply = float(
-                data.get('total_no_of_ply', 0)
-            )
-
-            total_used_bit = float(
-                data.get('total_used_bit', 0)
-            )
-
-            total_unused_bit = float(
-                data.get('total_unused_bit', 0)
-            )
+            total_issue = float(data.get('total_issue', 0))
+            total_no_of_ply = float(data.get('total_no_of_ply', 0))
+            total_used_bit = float(data.get('total_used_bit', 0))
+            total_unused_bit = float(data.get('total_unused_bit', 0))
 
             with connection.cursor() as cursor:
 
@@ -415,7 +399,6 @@ class LayEntrySaveAPI(APIView, UserMixin):
                     stk_row = cursor.fetchone()
 
                     if not stk_row:
-
                         raise Exception(
                             f"Stock not found for roll_id: {r['roll_id']}"
                         )
@@ -473,6 +456,188 @@ class LayEntrySaveAPI(APIView, UserMixin):
             return JsonResponse({
                 'status': 'success',
                 'lay_id': lay_id
+            })
+
+        except Exception as e:
+
+            return JsonResponse({
+                'status': 'error',
+                'message': str(e)
+            })
+
+
+class LayEntryEditGetAPI(APIView, UserMixin):
+
+    def get(self, request, lay_id):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        try:
+
+            with connection.cursor() as cursor:
+
+                cursor.execute("""
+                    SELECT *
+                    FROM mes_cutting_lay_entry_mas
+                    WHERE id = %s
+                    AND tenant_id = %s
+                """, [
+                    lay_id,
+                    tenant_id
+                ])
+
+                row = cursor.fetchone()
+
+                if not row:
+
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Lay Entry not found'
+                    })
+
+                cols = [c[0] for c in cursor.description]
+
+                master = dict(zip(cols, row))
+
+                cursor.execute("""
+                    SELECT 
+                        det.id,
+                        det.roll_id,
+                        det.roll_no,
+                        det.lot_no,
+                        det.shade,
+                        det.roll_wt,
+                        det.no_of_ply,
+                        det.used_end_bit,
+                        det.unused_end_bit
+
+                    FROM mes_cutting_lay_entry_det det
+
+                    INNER JOIN mes_cutting_lay_entry_mas mas
+                        ON mas.id = det.lay_entry_id
+
+                    WHERE det.lay_entry_id = %s
+                    AND mas.tenant_id = %s
+                """, [
+                    lay_id,
+                    tenant_id
+                ])
+
+                dcols = [c[0] for c in cursor.description]
+
+                rolls = [
+                    dict(zip(dcols, r))
+                    for r in cursor.fetchall()
+                ]
+
+            return JsonResponse({
+                'status': 'success',
+                'master': master,
+                'roll_list': rolls
+            })
+
+        except Exception as e:
+
+            return JsonResponse({
+                'status': 'error',
+                'message': str(e)
+            })
+        
+class LayEntryUpdateAPI(APIView, UserMixin):
+
+    @transaction.atomic
+    def put(self, request, lay_id):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        try:
+
+            data = json.loads(request.data.get('value'))
+
+            roll_list = data.get('roll_list', [])
+
+            total_issue = float(
+                data.get('total_issue', 0)
+            )
+
+            total_no_of_ply = float(
+                data.get('total_no_of_ply', 0)
+            )
+
+            total_used_bit = float(
+                data.get('total_used_bit', 0)
+            )
+
+            total_unused_bit = float(
+                data.get('total_unused_bit', 0)
+            )
+
+            with connection.cursor() as cursor:
+
+                cursor.execute("""
+                    UPDATE mes_cutting_lay_entry_mas
+                    SET total_issue = %s,
+                        total_no_of_ply = %s,
+                        total_used_bit = %s,
+                        total_unused_bit = %s,
+                        updated_at = NOW()
+                    WHERE id = %s
+                    AND tenant_id = %s
+                """, [
+                    total_issue,
+                    total_no_of_ply,
+                    total_used_bit,
+                    total_unused_bit,
+                    lay_id,
+                    tenant_id
+                ])
+
+                for r in roll_list:
+
+                    if not r.get('id'):
+                        continue
+
+                    cursor.execute("""
+                        UPDATE mes_cutting_lay_entry_det
+                        SET no_of_ply = %s,
+                            used_end_bit = %s,
+                            unused_end_bit = %s
+                        WHERE id = %s
+                    """, [
+                        r.get('no_of_ply', 0),
+                        r.get('used_end_bit', 0),
+                        r.get('unused_end_bit', 0),
+                        r['id']
+                    ])
+
+                    if not r.get('roll_id'):
+                        continue
+
+                    cursor.execute("""
+                        UPDATE mes_cutting_fabric_roll_stk
+                        SET utlized_id = %s,
+                            used_bit = %s,
+                            unused_bit = %s,
+                            updated_at = NOW()
+                        WHERE roll_id = %s
+                        AND tenant_id = %s
+                    """, [
+                        lay_id,
+                        r.get('used_end_bit', 0),
+                        r.get('unused_end_bit', 0),
+                        r['roll_id'],
+                        tenant_id
+                    ])
+
+            return JsonResponse({
+                'status': 'success',
+                'message': 'Updated successfully'
             })
 
         except Exception as e:

@@ -1,6 +1,5 @@
-from core.services.api_response import api_response
+from core.services.api_response  import api_response
 from rest_framework.views import APIView
-from core.mixins.user_mixin import UserMixin
 
 from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
 from apps.client_user.models.fabric.roll_inspection_entry import RollInspectionEntryMas
@@ -16,19 +15,11 @@ from rest_framework.decorators import authentication_classes, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from core.models.auth.session_authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
-
 import json
-
-from django.db.models import (
-    Q,
-    Count,
-    OuterRef,
-    Subquery,
-    Value,
-    CharField
-)
-
+from django.db.models import Q, Count
+from django.db.models import Count, Q, OuterRef, Subquery, Value, CharField
 from django.db.models.functions import Coalesce
+from core.mixins.user_mixin import UserMixin
 
 
 class getFabGrnListApi(APIView, UserMixin):
@@ -38,14 +29,7 @@ class getFabGrnListApi(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return api_response(
-                'false',
-                1,
-                'error',
-                'Tenant identification failed',
-                '',
-                ''
-            )
+            return error
 
         queryset = MesFabricGrnMas.objects.select_related(
             'style_id',
@@ -303,6 +287,11 @@ class getGrnRolls(APIView, UserMixin):
         )
 
 
+import json
+from django.db import transaction, connection
+from rest_framework.views import APIView
+
+
 class saveRackAllocation(APIView, UserMixin):
 
     def post(self, request):
@@ -420,7 +409,7 @@ class saveRackAllocation(APIView, UserMixin):
 
                             cursor.execute("""
                                 UPDATE mes_rack_line_details
-                                SET
+                                SET 
                                     allotted = %s,
                                     balance = %s
                                 WHERE id = %s
@@ -471,6 +460,179 @@ class saveRackAllocation(APIView, UserMixin):
                 'error',
                 '',
                 'Invalid Data',
+                '',
+                500
+            )
+
+
+class CreateGrn(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        postdata = request.data
+
+        postdata['tenant_id'] = tenant_id
+
+        if postdata.get('id'):
+
+            instance = MesFabricGrnMas.objects.get(
+                id=postdata.get('id'),
+                tenant_id=tenant_id
+            )
+
+            serializer = MesFabricGrnMasSerializer(
+                instance,
+                data=postdata
+            )
+
+        else:
+
+            serializer = MesFabricGrnMasSerializer(
+                data=postdata
+            )
+
+        if serializer.is_valid():
+
+            serializer.save(
+                tenant_id=tenant_id
+            )
+
+            return api_response(
+                'false',
+                '',
+                'success',
+                '',
+                'GRN Saved',
+                '',
+                200
+            )
+
+        else:
+
+            return api_response(
+                'false',
+                '',
+                'error',
+                '',
+                serializer.errors,
+                '',
+                500
+            )
+
+
+class getGrn(APIView, UserMixin):
+
+    def get(self, request, grn_id):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        obj = MesFabricGrnMas.objects.prefetch_related(
+            'roll_list'
+        ).get(
+            id=grn_id,
+            tenant_id=tenant_id
+        )
+
+        serializer = MesFabricGrnMasSerializer(obj)
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            serializer.data,
+            '',
+            200
+        )
+
+
+class GetRollDetailByQR(APIView, UserMixin):
+
+    def get(self, request, pk):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        try:
+
+            obj = MesFabricGrnDet.objects.select_related(
+                'grn',
+                'grn__fab_id',
+                'grn__fab_color_id'
+            ).get(
+                id=pk,
+                tenant_id=tenant_id
+            )
+
+            already_allocated = MesRackAllocation.objects.filter(
+                roll_id=obj.id,
+                tenant_id=tenant_id
+            ).exists()
+
+            if already_allocated:
+
+                return api_response(
+                    'false',
+                    '',
+                    'error',
+                    '',
+                    'Roll already allocated to a rack',
+                    '',
+                    400
+                )
+
+            data = {
+                "id": obj.id,
+                "roll_no": obj.roll_no,
+                "roll_wt": float(obj.roll_wt),
+                "grn_id": obj.grn_id,
+                "than_no": obj.than_no,
+                "fab_name": obj.grn.fab_id.name
+                if obj.grn and obj.grn.fab_id else '',
+                "fab_color": obj.grn.fab_color_id.name
+                if obj.grn and obj.grn.fab_color_id else '',
+            }
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                '',
+                data,
+                '',
+                200
+            )
+
+        except MesFabricGrnDet.DoesNotExist:
+
+            return api_response(
+                'false',
+                '',
+                'error',
+                '',
+                'Roll not found',
+                '',
+                404
+            )
+
+        except Exception as e:
+
+            return api_response(
+                'false',
+                '',
+                'error',
+                '',
+                str(e),
                 '',
                 500
             )

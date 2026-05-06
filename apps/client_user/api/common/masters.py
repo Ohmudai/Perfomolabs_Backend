@@ -2803,142 +2803,392 @@ class UomDetailAPI(APIView, UserMixin):
 
 
     
-
-
 # COMMON MASTERS SELECTBOX DATA
 # COMMON MASTERS SELECTBOX DATA
 
-class getPartySB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value, name from party_mas where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)
-
-class getCompanySB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value, name from company_mas where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)
-
-class getMonthSB(APIView):
+class getPartySB(APIView, UserMixin):
      
     def post(self, request):
 
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
         Query = """
-                SELECT 
-                    concat(year(MIN(date)),'-',DATE_FORMAT(MIN(date),'%%m'),'-','01') as value,
-                    concat(SUBSTRING(monthname(MIN(date)),1,3),' - ', year(MIN(date))) as name
-                FROM (
-                    SELECT * FROM (
-                        SELECT adddate('2025-01-01', t4.i*10000 + t3.i*1000 + t2.i*100 + t1.i*10 + t0.i) date
-                        FROM 
-                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t0,
-                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t1,
-                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t2,
-                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t3,
-                            (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t4
-                    ) v
-                    WHERE date BETWEEN '2026-01-01' AND '2027-12-01'
-                ) x
-                GROUP BY year(date), month(date)
-                ORDER BY year(date), month(date);
-            """
+            SELECT 
+                id AS value,
+                name
+            FROM party_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
 
-        size_data = RawQueryService.fetch_all(Query, [])
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
-class getBuyerSB(APIView) :
+
+class getCompanySB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from buyer_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM company_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
-class getUomSB(APIView) :
+
+class getMonthSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from uom_mas where is_active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                concat(year(MIN(date)),'-',DATE_FORMAT(MIN(date),'%%m'),'-','01') as value,
+                concat(SUBSTRING(monthname(MIN(date)),1,3),' - ', year(MIN(date))) as name
+            FROM (
+                SELECT * FROM (
+                    SELECT adddate('2025-01-01', t4.i*10000 + t3.i*1000 + t2.i*100 + t1.i*10 + t0.i) date
+                    FROM 
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t0,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t1,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t2,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t3,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t4
+                ) v
+                WHERE date BETWEEN '2026-01-01' AND '2027-12-01'
+            ) x
+            GROUP BY year(date), month(date)
+            ORDER BY year(date), month(date)
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            []
+        )
         
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
+
+
+class getBuyerSB(APIView, UserMixin):
+     
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM buyer_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
+
+
+class getUomSB(APIView, UserMixin):
+     
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM uom_mas
+            WHERE is_active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+        
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
-class geColorSB(APIView) :
+
+class geColorSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from color_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM color_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
-class getFabtypeSB(APIView) :
+
+class getFabtypeSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_fabric_type where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_fabric_type
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
-class getFabSB(APIView) :
+
+class getFabSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_fabric_mas where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_fabric_mas
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
 
-class getMillSB(APIView) :
+class getMillSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_mill_mas where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
-class getProcesssSB(APIView) :
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_mill_mas
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
+
+
+class getProcesssSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_process_mas where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_process_mas
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
 
-class getEmblishSB(APIView) :
+class getEmblishSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from embellishment_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM embellishment_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
 # COMMON MASTERS SELECTBOX DATA
 # COMMON MASTERS SELECTBOX DATA

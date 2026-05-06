@@ -677,3 +677,42 @@ class FabricInsepctionDetailAPI(APIView, UserMixin):
                 "status": False,
                 "message": str(e)
             })
+
+class getRackSB(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                rld.id AS value,
+                rld.rack_name AS name,
+                rld.capacity AS capacity_qty
+            FROM mes_rack_line_details rld
+
+            LEFT JOIN mes_rack_mas rm 
+                ON rm.id = rld.rack_id
+
+            WHERE rm.status = %s
+            AND rm.tenant_id = %s
+            AND rld.tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
