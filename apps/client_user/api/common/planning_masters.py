@@ -6,10 +6,10 @@ from django.utils.decorators import method_decorator
 from django.utils import timezone
 from apps.client_user.paginators.common.pagination import MasterPagination
 import json
-from core.services.api_response  import api_response
+from core.services.api_response import api_response
 from core.services.auth_service import AuthService
+from core.mixins.user_mixin import UserMixin
 from django.shortcuts import get_object_or_404
-import json
 from apps.client_user.services.raw_query_service import RawQueryService
 
 from apps.client_user.models.Common.gray_fabric_type import GrayFabricTypeMas
@@ -46,1503 +46,1060 @@ from apps.client_user.models.Common.merchandiser_mas import MerchantMas
 from apps.client_user.serializers.common.merchandiser_serializer import MerchantMasSerializer
 
 
-## Gray Fabric Master
-## Gray Fabric Master
+## ─── Gray Fabric Type ──────────────────────────────────────────────────────────
 
-class GetGrayFabricTypeList(APIView):
-
+class GetGrayFabricTypeList(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
-
         token, error = AuthService.get_bearer_token(request)
-
         if error:
             return error
 
-        data = GrayFabricTypeMas.objects.all()
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = GrayFabricTypeMas.objects.filter(tenant_id=tenant_id)
         serializer = GrayFabricTypeSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class GrayFabricTypeMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if GrayFabricTypeMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'GrayFabricType already exists',
-                '',
-                ''
-            )
-
-        serializer = GrayFabricTypeSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'GrayFabricType Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class GrayFabricTypeMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(GrayFabricTypeMas, id=id)
-
-        serializer = GrayFabricTypeSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(GrayFabricTypeMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if GrayFabricTypeMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'GrayFabricType already exists',
-                '',
-                ''
-            )
-
-        serializer = GrayFabricTypeSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getGrayFabricTypeSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from gray_fabric_type_mas where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-    
-
-## Gray Fabric Master
-## Gray Fabric Master
-
-
-## Finish Fabric
-## Finish Fabric
-
-
-
-class GetFinishFabricList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = FinishFabricMas.objects.all()
-        serializer = FinishFabricSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class FinishFabricMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-
-      
-        if FinishFabricMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'FinishFabric already exists',
-                '',
-                ''
-            )
-
-        serializer = FinishFabricSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'FinishFabric Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class FinishFabricMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(FinishFabricMas, id=id)
-
-        serializer = FinishFabricSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(FinishFabricMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if FinishFabricMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'FinishFabric already exists',
-                '',
-                ''
-            )
-
-        serializer = FinishFabricSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getFinishFabricSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from finish_fabric_mas where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Finish Fabric
-## Finish Fabric
-## Finish Fabric
-
-
-## Fabric Type Master
-## Fabric Type Master
-
-class GetFabricTypeList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = FabricTypeMas.objects.all()
-        serializer = FabricTypeSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class FabricTypeMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if FabricTypeMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'FabricType already exists',
-                '',
-                ''
-            )
-
-        serializer = FabricTypeSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'FabricType Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class FabricTypeMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(FabricTypeMas, id=id)
-
-        serializer = FabricTypeSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(FabricTypeMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if FabricTypeMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'FabricType already exists',
-                '',
-                ''
-            )
-
-        serializer = FabricTypeSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getFabricTypeSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from fabric_type_mas where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Fabric Type
-## Fabric Type
-## Fabric Type
-
-
-## Currency Master
-## Currency Master
-
-class GetCurrencyList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = CurrencyMas.objects.all()
-        serializer = CurrencySerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class CurrencyMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if CurrencyMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'Currency already exists',
-                '',
-                ''
-            )
-
-        serializer = CurrencySerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Currency Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class CurrencyMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(CurrencyMas, id=id)
-
-        serializer = CurrencySerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(CurrencyMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if CurrencyMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'Currency already exists',
-                '',
-                ''
-            )
-
-        serializer = CurrencySerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getCurrencySB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from currency_mas where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Currency
-## Currency
-## Currency
-
-
-## Order Style No Master
-## Order Style No Master
-
-class GetOrderStyleNoList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = OrderStyleNoMas.objects.all()
-        serializer = OrderStyleNoSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class OrderStyleNoMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if OrderStyleNoMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'OrderStyleNo already exists',
-                '',
-                ''
-            )
-
-        serializer = OrderStyleNoSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'OrderStyleNo Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class OrderStyleNoMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(OrderStyleNoMas, id=id)
-
-        serializer = OrderStyleNoSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(OrderStyleNoMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if OrderStyleNoMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'OrderStyleNo already exists',
-                '',
-                ''
-            )
-
-        serializer = OrderStyleNoSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getOrderStyleNoSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from order_style_no where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Order Style No
-## Order Style No
-## Order Style No
-
-
-## Style Type Master
-## Style Type Master
-
-class GetStyleTypeList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = StyleTypeMas.objects.all()
-        serializer = StyleTypeSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class StyleTypeMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if StyleTypeMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'StyleType already exists',
-                '',
-                ''
-            )
-
-        serializer = StyleTypeSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'StyleType Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class StyleTypeMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(StyleTypeMas, id=id)
-
-        serializer = StyleTypeSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(StyleTypeMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if StyleTypeMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'StyleType already exists',
-                '',
-                ''
-            )
-
-        serializer = StyleTypeSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getStyleTypeSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from style_type where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Style Type
-## Style Type
-## Style Type
-
-
-## Season Master
-## Season Master
-
-class GetSeasonList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = SeasonMas.objects.all()
-        serializer = SeasonSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class SeasonMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if SeasonMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'Season already exists',
-                '',
-                ''
-            )
-
-        serializer = SeasonSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Season Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class SeasonMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(SeasonMas, id=id)
-
-        serializer = SeasonSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(SeasonMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if SeasonMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'Season already exists',
-                '',
-                ''
-            )
-
-        serializer = SeasonSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getSeasonSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from season where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Season
-## Season
-## Season
-
-
-## Company Accounts Master
-## Company Accounts Master
-
-class GetCompanyAccountsList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = CompanyAccountsMas.objects.all()
-        serializer = CompanyAccountsSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class CompanyAccountsMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if CompanyAccountsMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'CompanyAccounts already exists',
-                '',
-                ''
-            )
-
-        serializer = CompanyAccountsSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'CompanyAccounts Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class CompanyAccountsMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(CompanyAccountsMas, id=id)
-
-        serializer = CompanyAccountsSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(CompanyAccountsMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if CompanyAccountsMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'CompanyAccounts already exists',
-                '',
-                ''
-            )
-
-        serializer = CompanyAccountsSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getCompanyAccountsSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from company_accounts where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Company Accounts
-## Company Accounts
-## Company Accounts
-
-
-## Buyer Style No Master
-## Buyer Style No Master
-
-class GetBuyerStyleNoList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = BuyerStyleNoMas.objects.all()
-        serializer = BuyerStyleNoSerializer(data, many=True)
-
-        return api_response('true',0,'success', '', serializer.data,'')       
-                      
-    
-class BuyerStyleNoMasAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        data = request.data.copy()
-
-        data['created_by'] = 1
-        data['updated_by'] = 1
-
-        name = data.get('name')
-      
-        if BuyerStyleNoMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'BuyerStyleNo already exists',
-                '',
-                ''
-            )
-
-        serializer = BuyerStyleNoSerializer(data=data)
-
-        if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'BuyerStyleNo Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
- 
-class BuyerStyleNoMasDetailAPI(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request, id):
-
-        obj = get_object_or_404(BuyerStyleNoMas, id=id)
-
-        serializer = BuyerStyleNoSerializer(obj)
-
-        return api_response('true',0,'success','Data fetched',serializer.data,'')
-
-    def post(self, request, id):
-
-        obj = get_object_or_404(BuyerStyleNoMas, id=id)
-
-        name = request.data.get('name')
-
-      
-        if BuyerStyleNoMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'BuyerStyleNo already exists',
-                '',
-                ''
-            )
-
-        serializer = BuyerStyleNoSerializer(obj, data=request.data, partial=True)
-
-        if serializer.is_valid():
-            serializer.save(updated_time=timezone.now())
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Updated Successfully',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation Error',
-            serializer.errors,
-            ''
-        )
-    
-class getBuyerStyleNoSB(APIView) :
-     
-    def post(self,request) :
-
-        Query = "select id as value,name from buyer_style_no where status = %s;"
-
-        size_data = RawQueryService.fetch_all(Query, [1])
-        
-        return api_response('false','', 'success','',size_data,'',200)    
-
-## Buyer Style No
-## Buyer Style No
-## Buyer Style No
-
-
-
-## Marketing Manager Master
-## Marketing Manager Master
-
-class GetMarketingManagerList(APIView):
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def post(self, request):
-
-        token, error = AuthService.get_bearer_token(request)
-
-        if error:
-            return error
-
-        data = MarketingManagerMas.objects.all()
-        serializer = MarketingManagerSerializer(data, many=True)
-
         return api_response('true', 0, 'success', '', serializer.data, '')
 
 
-class MarketingManagerMasAPI(APIView):
-
+class GrayFabricTypeMasAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         data = request.data.copy()
-
         data['created_by'] = 1
         data['updated_by'] = 1
-
-        if 'users_id' in data:
-           data['users'] = data.pop('users_id')
+        data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
-        if MarketingManagerMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'MarketingManager already exists',
-                '',
-                ''
-            )
+        if GrayFabricTypeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'GrayFabricType already exists', '', '')
 
-        serializer = MarketingManagerSerializer(data=data)
-
+        serializer = GrayFabricTypeSerializer(data=data)
         if serializer.is_valid():
             serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'GrayFabricType Added', serializer.data, '')
 
-            return api_response(
-                'true',
-                0,
-                'success',
-                'MarketingManager Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
 
 
-class MarketingManagerMasDetailAPI(APIView):
-
+class GrayFabricTypeMasDetailAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        obj = get_object_or_404(MarketingManagerMas, id=id)
-
-        serializer = MarketingManagerSerializer(obj)
-
+        obj = get_object_or_404(GrayFabricTypeMas, id=id, tenant_id=tenant_id)
+        serializer = GrayFabricTypeSerializer(obj)
         return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
 
     def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        obj = get_object_or_404(MarketingManagerMas, id=id)
+        obj = get_object_or_404(GrayFabricTypeMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
 
-        data = request.data.copy()  
+        if GrayFabricTypeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'GrayFabricType already exists', '', '')
 
-        # Remove empty id if sent from frontend
-        if 'id' in data and data['id'] == '':
-            data.pop('id')
-
-        # Rename users_id to users for ForeignKey
-        if 'users_id' in data:
-            data['users'] = data.pop('users_id')
-
-        name = data.get('name')
-
-        if MarketingManagerMas.objects.filter(name__iexact=name).exclude(id=id).exists():
-            return api_response('true', 1, 'warning', 'MarketingManager already exists', '', '')
-
-        serializer = MarketingManagerSerializer(obj, data=data, partial=True)  
-
+        serializer = GrayFabricTypeSerializer(obj, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save(updated_time=timezone.now())
-
             return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
 
-class GetMarketingManagerSB(APIView):
+
+class getGrayFabricTypeSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
 
     def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "select id as value,name from marketing_manager_mas where status = %s;"
-
-        data = RawQueryService.fetch_all(Query, [1])
-
-        return api_response('false', '', 'success', '', data, '', 200)
-
-
-## Marketing Manager Master
-## Marketing Manager Master
+        Query = "SELECT id AS value, name FROM gray_fabric_type_mas WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
 
 
-## Merchandiser Master
-## Merchandiser Master
+## ─── Finish Fabric ─────────────────────────────────────────────────────────────
 
-class GetMerchandiserList(APIView):
-
+class GetFinishFabricList(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
-
         token, error = AuthService.get_bearer_token(request)
-
         if error:
             return error
 
-        data = MerchantMas.objects.all()
-        serializer = MerchantMasSerializer(data, many=True)
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
+        data = FinishFabricMas.objects.filter(tenant_id=tenant_id)
+        serializer = FinishFabricSerializer(data, many=True)
         return api_response('true', 0, 'success', '', serializer.data, '')
 
 
-class MerchantMasAPI(APIView):
-
+class FinishFabricMasAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         data = request.data.copy()
-
         data['created_by'] = 1
         data['updated_by'] = 1
-
-        if 'users_id' in data:
-           data['users'] = data.pop('users_id')
+        data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
-        if MerchantMas.objects.filter(name__iexact=name).exists():
-            return api_response(
-                'true',
-                1,
-                'warning',
-                'Merchandiser already exists',
-                '',
-                ''
-            )
+        if FinishFabricMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'FinishFabric already exists', '', '')
 
-        serializer = MerchantMasSerializer(data=data)
-
+        serializer = FinishFabricSerializer(data=data)
         if serializer.is_valid():
             serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'FinishFabric Added', serializer.data, '')
 
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Merchandiser Added',
-                serializer.data,
-                ''
-            )
-
-        return api_response(
-            'false',
-            1,
-            'error',
-            'Validation error',
-            serializer.errors,
-            ''
-        )
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
 
 
-class MerchantMasDetailAPI(APIView):
-
+class FinishFabricMasDetailAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        obj = get_object_or_404(MerchantMas, id=id)
-
-        serializer = MerchantMasSerializer(obj)
-
+        obj = get_object_or_404(FinishFabricMas, id=id, tenant_id=tenant_id)
+        serializer = FinishFabricSerializer(obj)
         return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
 
     def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        obj = get_object_or_404(MerchantMas, id=id)
+        obj = get_object_or_404(FinishFabricMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if FinishFabricMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'FinishFabric already exists', '', '')
+
+        serializer = FinishFabricSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getFinishFabricSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM finish_fabric_mas WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Fabric Type ───────────────────────────────────────────────────────────────
+
+class GetFabricTypeList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = FabricTypeMas.objects.filter(tenant_id=tenant_id)
+        serializer = FabricTypeSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class FabricTypeMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
 
-        # Remove empty id if sent from frontend
-        if 'id' in data and data['id'] == '':
-            data.pop('id')
+        name = data.get('name')
 
-        # Rename users_id to users for ForeignKey
+        if FabricTypeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'FabricType already exists', '', '')
+
+        serializer = FabricTypeSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'FabricType Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class FabricTypeMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(FabricTypeMas, id=id, tenant_id=tenant_id)
+        serializer = FabricTypeSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(FabricTypeMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if FabricTypeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'FabricType already exists', '', '')
+
+        serializer = FabricTypeSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getFabricTypeSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM fabric_type_mas WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Currency ──────────────────────────────────────────────────────────────────
+
+class GetCurrencyList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = CurrencyMas.objects.filter(tenant_id=tenant_id)
+        serializer = CurrencySerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class CurrencyMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        name = data.get('name')
+
+        if CurrencyMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Currency already exists', '', '')
+
+        serializer = CurrencySerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Currency Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class CurrencyMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(CurrencyMas, id=id, tenant_id=tenant_id)
+        serializer = CurrencySerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(CurrencyMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if CurrencyMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Currency already exists', '', '')
+
+        serializer = CurrencySerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getCurrencySB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM currency_mas WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Order Style No ────────────────────────────────────────────────────────────
+
+class GetOrderStyleNoList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = OrderStyleNoMas.objects.filter(tenant_id=tenant_id)
+        serializer = OrderStyleNoSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class OrderStyleNoMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        name = data.get('name')
+
+        if OrderStyleNoMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'OrderStyleNo already exists', '', '')
+
+        serializer = OrderStyleNoSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'OrderStyleNo Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class OrderStyleNoMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(OrderStyleNoMas, id=id, tenant_id=tenant_id)
+        serializer = OrderStyleNoSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(OrderStyleNoMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if OrderStyleNoMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'OrderStyleNo already exists', '', '')
+
+        serializer = OrderStyleNoSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getOrderStyleNoSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM order_style_no WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Style Type ────────────────────────────────────────────────────────────────
+
+class GetStyleTypeList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = StyleTypeMas.objects.filter(tenant_id=tenant_id)
+        serializer = StyleTypeSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class StyleTypeMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        name = data.get('name')
+
+        if StyleTypeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'StyleType already exists', '', '')
+
+        serializer = StyleTypeSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'StyleType Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class StyleTypeMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(StyleTypeMas, id=id, tenant_id=tenant_id)
+        serializer = StyleTypeSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(StyleTypeMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if StyleTypeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'StyleType already exists', '', '')
+
+        serializer = StyleTypeSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getStyleTypeSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM style_type WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Season ────────────────────────────────────────────────────────────────────
+
+class GetSeasonList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = SeasonMas.objects.filter(tenant_id=tenant_id)
+        serializer = SeasonSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class SeasonMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        name = data.get('name')
+
+        if SeasonMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Season already exists', '', '')
+
+        serializer = SeasonSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Season Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class SeasonMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(SeasonMas, id=id, tenant_id=tenant_id)
+        serializer = SeasonSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(SeasonMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if SeasonMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Season already exists', '', '')
+
+        serializer = SeasonSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getSeasonSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM season WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Company Accounts ──────────────────────────────────────────────────────────
+
+class GetCompanyAccountsList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = CompanyAccountsMas.objects.filter(tenant_id=tenant_id)
+        serializer = CompanyAccountsSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class CompanyAccountsMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        name = data.get('name')
+
+        if CompanyAccountsMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'CompanyAccounts already exists', '', '')
+
+        serializer = CompanyAccountsSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'CompanyAccounts Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class CompanyAccountsMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(CompanyAccountsMas, id=id, tenant_id=tenant_id)
+        serializer = CompanyAccountsSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(CompanyAccountsMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if CompanyAccountsMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'CompanyAccounts already exists', '', '')
+
+        serializer = CompanyAccountsSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getCompanyAccountsSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM company_accounts WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Buyer Style No ────────────────────────────────────────────────────────────
+
+class GetBuyerStyleNoList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = BuyerStyleNoMas.objects.filter(tenant_id=tenant_id)
+        serializer = BuyerStyleNoSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class BuyerStyleNoMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        name = data.get('name')
+
+        if BuyerStyleNoMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'BuyerStyleNo already exists', '', '')
+
+        serializer = BuyerStyleNoSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'BuyerStyleNo Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class BuyerStyleNoMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(BuyerStyleNoMas, id=id, tenant_id=tenant_id)
+        serializer = BuyerStyleNoSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(BuyerStyleNoMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if BuyerStyleNoMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'BuyerStyleNo already exists', '', '')
+
+        serializer = BuyerStyleNoSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class getBuyerStyleNoSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM buyer_style_no WHERE status = %s AND tenant_id = %s;"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', size_data, '', 200)
+
+
+## ─── Marketing Manager ─────────────────────────────────────────────────────────
+
+class GetMarketingManagerList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = MarketingManagerMas.objects.filter(tenant_id=tenant_id)
+        serializer = MarketingManagerSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class MarketingManagerMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
         if 'users_id' in data:
             data['users'] = data.pop('users_id')
 
         name = data.get('name')
 
-        if MerchantMas.objects.filter(name__iexact=name).exclude(id=id).exists():
+        if MarketingManagerMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'MarketingManager already exists', '', '')
+
+        serializer = MarketingManagerSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'MarketingManager Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class MarketingManagerMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(MarketingManagerMas, id=id, tenant_id=tenant_id)
+        serializer = MarketingManagerSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(MarketingManagerMas, id=id, tenant_id=tenant_id)
+
+        data = request.data.copy()
+        if 'id' in data and data['id'] == '':
+            data.pop('id')
+        if 'users_id' in data:
+            data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MarketingManagerMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'MarketingManager already exists', '', '')
+
+        serializer = MarketingManagerSerializer(obj, data=data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetMarketingManagerSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        Query = "SELECT id AS value, name FROM marketing_manager_mas WHERE status = %s AND tenant_id = %s;"
+        data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)
+
+
+## ─── Merchandiser ──────────────────────────────────────────────────────────────
+
+class GetMerchandiserList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token, error = AuthService.get_bearer_token(request)
+        if error:
+            return error
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = MerchantMas.objects.filter(tenant_id=tenant_id)
+        serializer = MerchantMasSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class MerchantMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+        data['tenant_id'] = tenant_id
+
+        if 'users_id' in data:
+            data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MerchantMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Merchandiser already exists', '', '')
+
+        serializer = MerchantMasSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Merchandiser Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class MerchantMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(MerchantMas, id=id, tenant_id=tenant_id)
+        serializer = MerchantMasSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj = get_object_or_404(MerchantMas, id=id, tenant_id=tenant_id)
+
+        data = request.data.copy()
+        if 'id' in data and data['id'] == '':
+            data.pop('id')
+        if 'users_id' in data:
+            data['users'] = data.pop('users_id')
+
+        name = data.get('name')
+
+        if MerchantMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
             return api_response('true', 1, 'warning', 'Merchandiser already exists', '', '')
 
         serializer = MerchantMasSerializer(obj, data=data, partial=True)
-
         if serializer.is_valid():
             serializer.save(updated_time=timezone.now())
-
             return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
 
 
-class GetMerchandiserSB(APIView):
+class GetMerchandiserSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
 
     def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "select id as value,name from merchandiser_mas where status = %s;"
-
-        data = RawQueryService.fetch_all(Query, [1])
-
+        Query = "SELECT id AS value, name FROM merchandiser_mas WHERE status = %s AND tenant_id = %s;"
+        data = RawQueryService.fetch_all(Query, [1, tenant_id])
         return api_response('false', '', 'success', '', data, '', 200)
 
 
-## Merchandiser Master
-## Merchandiser Master
+## ─── User SB ───────────────────────────────────────────────────────────────────
 
-
-##User SB
-##User SB
-
-class GetUserSB(APIView):
+class GetUserSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
 
     def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "select user_id as value,username as name from users;"
-
-        data = RawQueryService.fetch_all(Query, [])
-
+        Query = "SELECT user_id AS value, username AS name FROM users WHERE tenant_id = %s;"
+        data = RawQueryService.fetch_all(Query, [tenant_id])
         return api_response('false', '', 'success', '', data, '', 200)
-
-##User SB
-##User SB
