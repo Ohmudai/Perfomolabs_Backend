@@ -1,5 +1,6 @@
 from django.db import models
-
+from core.models.tenant import Tenant
+from core.models.company import Company
 
 class GrayFabricTypeMas(models.Model):
     name = models.CharField(max_length=60)

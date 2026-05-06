@@ -1,6 +1,9 @@
 from django.db import models
-
+from core.models.tenant import Tenant
+from core.models.company import Company
 class HsnMas(models.Model):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE)
     name = models.CharField(max_length=60)
     hsn_code = models.CharField(max_length=191)
 

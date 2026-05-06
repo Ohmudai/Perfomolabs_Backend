@@ -144,7 +144,7 @@ class UserAuthService:
                 "username": str(user.username) if user.username else None,
                 "logo": str(user.company.logo) if user.company else None,
                 "favicon": str(user.company.favicon) if user.company else None,
-                "role": "user"
+                "role": str(user.role.name).lower() if user.role else None,
             }
         }, None
 
