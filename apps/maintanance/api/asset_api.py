@@ -793,6 +793,7 @@ class UserMasterListCreateAPI(APIView):
             }, status=400)
         try:
             data = parse_request_data(request)
+            print(data)
 
             tenant = Tenant.objects.filter(id=tenant_id).first()
             if not tenant:
@@ -841,28 +842,52 @@ class UserMasterListCreateAPI(APIView):
             tenant_id = data.get("tenant_id")
             department_id = data.get("department_id")
             status_id = data.get("status_id")
+
+
+            username=(data.get('username') or '').strip()
+
+            if not username:
+                 username = f"{data.get('first_name', '').strip()}.{data.get('last_name', '').strip()}".strip('.').lower()
+
+            base_username = username
+            counter=1
+            max_attempts =100
+            was_modified=False
+
+            while User.objects.filter(username=username).exists():
+                if counter >max_attempts:
+                    raise Exception("unable to generate unique username")
+                
+                username=f"{base_username}{counter}"
+                counter+=1
+                was_modified =True
+            
+            
             user = User.objects.create(
-                username= data.get('username', '').strip(),
+                username=username,
                 tenant_id=tenant_id,
                 company_id=company_id,
                 role=user_role,
                 department_id=department_id,
                 password_hash=hashed_password,
                 first_name=data['first_name'].strip(),
-                last_name=data.get('last_name', '').strip(),
+                last_name=(data.get('last_name')or '').strip() or None,
                 email=data['email'].strip(),
-                phone_number=data.get('phone_number', '').strip() or None,
+                phone_number=(data.get('phone_number') or '').strip() or None,
                 status_id=status_id,
-                designation=data.get('designation', '').strip() or None,
-                employee_id=data.get('employee_id', '').strip() or None,
+                designation=(data.get('designation' ) or '').strip() or None,
+                employee_id=(data.get('employee_id') or '').strip() or None,
             )
             # user.set_password(password)
             # user.save()
             serializer = UserSerializer(user)
+            message="User created Succefully"
+            if was_modified:
+               message = "Username already existed, so it was auto-adjusted"
             return JsonResponse({
                 'result': serializer.data,
                 'status': True,
-                'message': 'User created successfully',
+                'message': message,
                 'toast': 'true', 'type': 'success'
             }, status=201)
 

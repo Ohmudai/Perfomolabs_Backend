@@ -101,6 +101,7 @@ class DepartmentAPI(APIView):
 
             return Response(
                 {
+                   
                     "status": "success",
                     "data": DepartmentSerializer(department).data
                 },
@@ -109,7 +110,7 @@ class DepartmentAPI(APIView):
 
         return Response(serializer.errors, status=400)
 
-    def put(self, request, department_id):
+    def put(self, request,department_id):
         _, error = self.get_admin_user(request)
         if error:
             return error
@@ -131,30 +132,38 @@ class DepartmentAPI(APIView):
 
         return Response({"status": "success", "message": "Department updated"})
 
-    def delete(self, request, department_id):
+    def delete(self, request):
         _, error = self.get_admin_user(request)
         if error:
             return error
-
-        department = Department.objects.filter(
-            id=department_id,
-            deleted_at__isnull=True
-        ).first()
-
-        if not department:
-            return Response({"error": "Department not found"}, status=404)
         
-        if User.objects.filter(department=department, is_active=True).exists():
+        department_ids = request.data.get("department_ids",[])
+        print(request.data, type(request.data.get("department_ids")))
+
+        if department_ids is None:
+         return Response({"error": "department_ids is required"}, status=400)
+
+        if not isinstance(department_ids, list):
+            return Response({"error": "department_ids must be a list"}, status=400)
+
+        if len(department_ids) == 0:
+            return Response({"error": "department_ids cannot be empty"}, status=400)
+
+        departments = Department.objects.filter(id__in=department_ids, deleted_at__isnull= True)
+
+        if not departments.exists():
             return Response(
-                {"error": "Cannot delete department with active users"},
+                {"error":"No valid departments found"},
                 status=400
             )
+        
+        count = departments.count()
 
-
-        department.deleted_at = timezone.now()
-        department.save()
+        departments.update(deleted_at = timezone.now())
 
         return Response({
-            "status": "success",
-            "message": "Department deleted (soft delete)"
+            "status":"success",
+            "message":f"{count} departments deleted succefully",
         })
+
+
