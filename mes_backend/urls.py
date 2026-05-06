@@ -63,7 +63,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
 
@@ -420,6 +420,21 @@ urlpatterns = [
     path("api/cutting/save_lot_plan/",SaveLotPlan.as_view()), 
     path("api/cutting/list_lot_plan/",getLotPlanList.as_view()), 
     path("api/cutting/get_lot_plan/<int:pk>/",getLotPlan.as_view()), 
+
+    # bundling & numbering
+    # bundling & numbering
+    
+    path("api/cutting/list_lay/",getLayList.as_view()), 
+    path("api/cutting/list_lay_sm/",getLayListForRecSm.as_view()), 
+    path("api/cutting/save_bundlling/",saveBundling.as_view()), 
+    path("api/cutting/get_lay_entry/<int:pk>/",getLayEntry.as_view()),     
+    path("api/get_bundles/<int:lay_id>/", getBundleList.as_view()),
+
+
+    path("api/cutting/mark_bundle/<int:barcode_id>/", SaveBundleData.as_view()),    
+    path("api/cutting/get_re_sm/<int:pk>/",getSuperMarkerketRec.as_view()), 
+    # bundling & numbering
+    # bundling & numbering
     
     # select box
     # select box

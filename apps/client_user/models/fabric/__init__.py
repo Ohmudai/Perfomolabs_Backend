@@ -50,4 +50,5 @@ from apps.client_user.models.fabric.mes_cutting_lay_entry_det import MesCuttingL
 
 
 from apps.client_user.models.fabric.order_entry import CbrEntry,CbrEntryEmblishDet
+from apps.client_user.models.fabric.mes_cut_bundle_piece_stk import MesCutBundlePieceStkModel
 

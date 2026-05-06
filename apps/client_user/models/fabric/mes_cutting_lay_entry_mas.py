@@ -71,6 +71,9 @@ class MesCuttingLayEntryMasModel(models.Model):
     total_used_bit = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     total_unused_bit = models.DecimalField(max_digits=12, decimal_places=3, default=0)
 
+    piece_per_bundle = models.IntegerField(null=True, blank=True)
+    bundling_completed = models.BooleanField(blank=False,default=False)
+
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
