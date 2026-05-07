@@ -554,3 +554,308 @@ def _add_allotted_capacity(month, emblish_mas_id, order_tot_qty, tenant_id):
               AND emblish_mas_id    = %s
               AND tenant_id         = %s
         """, [order_tot_qty, order_tot_qty, entry.id, emblish_mas_id, tenant_id])
+
+
+class UpdatePOEntryAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @transaction.atomic
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        try:
+            post_data        = request.data
+            cbr_id           = post_data.get('cbr_id')
+            po_qty           = post_data.get('po_qty')
+            po_items         = post_data.get('po_items', [])
+            removed_po_items = post_data.get('removed_po_items', [])
+            user             = request.user.username
+            now              = datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+
+            with connection.cursor() as cursor:
+
+                # ── Save PO Items ──────────────────────────────────────
+                for item in po_items:
+                    item_id = item.get('id')
+
+                    if item_id:
+                        cursor.execute("""
+                            UPDATE cbr_po_details SET
+                                buyer_ord_no=%s, buyer_ord_dt=%s, buyer_ex_fac_dt=%s,
+                                po_no=%s, po_ex_fac_dt=%s, buyer_name=%s, buyer_id=%s,
+                                style_no=%s, style_id=%s, style_type=%s,
+                                total_ord_qty=%s, updated_time=%s, updated_by=%s
+                            WHERE id=%s AND tenant_id=%s
+                        """, [
+                            item.get('buyer_ord_no', ''), item.get('buyer_ord_dt', ''),
+                            item.get('buyer_ex_fac_dt', ''), item.get('po_no', ''),
+                            item.get('po_ex_fac_dt', ''), item.get('buyer_name', ''),
+                            item.get('buyer_id', 0), item.get('style_no', ''),
+                            item.get('style_id', 0), item.get('style_type', ''),
+                            item.get('total_ord_qty', 0), now, user,
+                            item_id, tenant_id
+                        ])
+                        po_id = item_id
+                    else:
+                        cursor.execute("""
+                            INSERT INTO cbr_po_details (
+                                cbr_id, buyer_ord_no, buyer_ord_dt, buyer_ex_fac_dt,
+                                po_no, po_ex_fac_dt, buyer_name, buyer_id,
+                                style_no, style_id, style_type, total_ord_qty,
+                                tenant_id, created_time, updated_time, created_by, updated_by
+                            ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        """, [
+                            cbr_id,
+                            item.get('buyer_ord_no', ''), item.get('buyer_ord_dt', ''),
+                            item.get('buyer_ex_fac_dt', ''), item.get('po_no', ''),
+                            item.get('po_ex_fac_dt', ''), item.get('buyer_name', ''),
+                            item.get('buyer_id', 0), item.get('style_no', ''),
+                            item.get('style_id', 0), item.get('style_type', ''),
+                            item.get('total_ord_qty', 0),
+                            tenant_id, now, now, user, user
+                        ])
+                        po_id = cursor.lastrowid
+
+                    # ── Save Colors ────────────────────────────────────
+                    for color in item.get('colors', []):
+                        clr_id = color.get('id')
+
+                        if clr_id:
+                            cursor.execute("""
+                                UPDATE cbr_po_clrwise SET
+                                    color_id=%s, qty=%s, cut_ord_qty=%s,
+                                    updated_time=%s, updated_by=%s
+                                WHERE id=%s AND tenant_id=%s
+                            """, [
+                                color.get('color_id', 0), color.get('qty', 0),
+                                color.get('cut_ord_qty', 0), now, user,
+                                clr_id, tenant_id
+                            ])
+                            po_clrwise_id = clr_id
+                        else:
+                            cursor.execute("""
+                                INSERT INTO cbr_po_clrwise (
+                                    po_id, color_id, qty, cut_ord_qty,
+                                    tenant_id, created_time, updated_time, created_by, updated_by
+                                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                            """, [
+                                po_id, color.get('color_id', 0),
+                                color.get('qty', 0), color.get('cut_ord_qty', 0),
+                                tenant_id, now, now, user, user
+                            ])
+                            po_clrwise_id = cursor.lastrowid
+
+                        # ── Save Sizes ─────────────────────────────────
+                        for size in color.get('sizes', []):
+                            size_id = size.get('id')
+
+                            if size_id:
+                                cursor.execute("""
+                                    UPDATE cbr_po_sizewise SET
+                                        size_id=%s, qty=%s, cut_ord_qty=%s,
+                                        updated_time=%s, updated_by=%s
+                                    WHERE id=%s AND tenant_id=%s
+                                """, [
+                                    size.get('size_id', 0), size.get('qty', 0),
+                                    size.get('cut_ord_qty', 0), now, user,
+                                    size_id, tenant_id
+                                ])
+                            else:
+                                cursor.execute("""
+                                    INSERT INTO cbr_po_sizewise (
+                                        po_id, po_clrwise_id, color_id, size_id,
+                                        qty, cut_ord_qty,
+                                        tenant_id, created_time, updated_time, created_by, updated_by
+                                    ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                                """, [
+                                    po_id, po_clrwise_id, color.get('color_id', 0),
+                                    size.get('size_id', 0), size.get('qty', 0),
+                                    size.get('cut_ord_qty', 0),
+                                    tenant_id, now, now, user, user
+                                ])
+
+                        # ── Delete removed sizes ───────────────────────
+                        for rs in color.get('removed_sizes', []):
+                            cursor.execute(
+                                "DELETE FROM cbr_po_sizewise WHERE id=%s AND tenant_id=%s",
+                                [rs, tenant_id]
+                            )
+
+                    # ── Delete removed colors (+ their sizes) ──────────
+                    for crs in item.get('removed_colors', []):
+                        cursor.execute(
+                            "DELETE FROM cbr_po_sizewise WHERE po_clrwise_id=%s AND tenant_id=%s",
+                            [crs, tenant_id]
+                        )
+                        cursor.execute(
+                            "DELETE FROM cbr_po_clrwise WHERE id=%s AND tenant_id=%s",
+                            [crs, tenant_id]
+                        )
+
+                # ── Delete removed PO items ────────────────────────────
+                for ri in removed_po_items:
+                    cursor.execute(
+                        "DELETE FROM cbr_po_sizewise WHERE po_id=%s AND tenant_id=%s",
+                        [ri, tenant_id]
+                    )
+                    cursor.execute(
+                        "DELETE FROM cbr_po_clrwise WHERE po_id=%s AND tenant_id=%s",
+                        [ri, tenant_id]
+                    )
+                    cursor.execute(
+                        "DELETE FROM cbr_po_details WHERE id=%s AND tenant_id=%s",
+                        [ri, tenant_id]
+                    )
+
+                # ── Update PO qty on CBR ───────────────────────────────
+                cursor.execute(
+                    "UPDATE cbr_entry SET po_qty=%s WHERE id=%s AND tenant_id=%s",
+                    [po_qty, cbr_id, tenant_id]
+                )
+
+            return api_response('true', 0, 'success', 'PO Entry Saved', '', '')
+
+        except Exception as e:
+            import traceback; print(traceback.format_exc())
+            return api_response('false', 1, 'error', str(e), '', '')
+
+
+class GetPOEntryAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, cbr_id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        try:
+            with connection.cursor() as cursor:
+
+                # ── CBR Header ─────────────────────────────────────────
+                cursor.execute("""
+                    SELECT
+                        ce.id, ce.cbr_no, ce.mm_id, ce.merchant_id, ce.ord_rec_date,
+                        ce.buyer_id, ce.buyer_dept_id, ce.month, ce.style_id,
+                        ce.style_type_id, ce.desc, ce.season_id, ce.fabric_type_id,
+                        ce.emplishment_id,  ce.currency_id,
+                        ce.order_qty, ce.price, ce.order_value, ce.po_qty,
+                        ce.buyer_style_id,
+                        ex_factory_date,
+                        mm.name  AS mm_name,
+                        b.name   AS buyer,
+                        bs.name  AS buyer_style_no,
+                        mer.name AS merchant,
+                        st.name  AS style,
+                        cur.name AS currency
+                    FROM cbr_entry ce
+                    LEFT JOIN marketing_manager_mas mm  ON mm.id  = ce.mm_id
+                    LEFT JOIN buyer_mas b               ON b.id   = ce.buyer_id
+                    LEFT JOIN buyer_style_no bs        ON bs.id  = ce.buyer_style_id
+                    LEFT JOIN merchandiser_mas mer      ON mer.id = ce.merchant_id
+                    LEFT JOIN order_style_no st              ON st.id  = ce.style_id
+                    LEFT JOIN currency_mas cur          ON cur.id = ce.currency_id
+                    WHERE ce.id = %s AND ce.tenant_id = %s
+                """, [cbr_id, tenant_id])
+
+                row = cursor.fetchone()
+                if not row:
+                    return api_response('false', 1, 'error', 'CBR not found', '', '')
+
+                cols = [col[0] for col in cursor.description]
+                data = dict(zip(cols, row))
+                data['display_cbr_no'] = f"{data.get('style', '')} / {data.get('cbr_no', '')}"
+
+                # ── PO Items ───────────────────────────────────────────
+                cursor.execute("""
+                    SELECT * FROM cbr_po_details
+                    WHERE cbr_id = %s AND tenant_id = %s
+                """, [cbr_id, tenant_id])
+
+                po_cols  = [col[0] for col in cursor.description]
+                po_items = [dict(zip(po_cols, r)) for r in cursor.fetchall()]
+
+                for item in po_items:
+                    po_id = item['id']
+
+                    # Colors
+                    cursor.execute("""
+                        SELECT * FROM cbr_po_clrwise
+                        WHERE po_id = %s AND tenant_id = %s
+                    """, [po_id, tenant_id])
+                    clr_cols = [col[0] for col in cursor.description]
+                    colors   = [dict(zip(clr_cols, r)) for r in cursor.fetchall()]
+
+                    for color in colors:
+                        # Sizes
+                        cursor.execute("""
+                            SELECT ps.*, sm.name AS size_name
+                            FROM cbr_po_sizewise ps
+                            LEFT JOIN size_mas sm ON sm.id = ps.size_id
+                            WHERE ps.po_id = %s AND ps.po_clrwise_id = %s
+                            AND ps.tenant_id = %s
+                        """, [po_id, color['id'], tenant_id])
+
+                        sz_cols = [col[0] for col in cursor.description]
+                        sizes   = [dict(zip(sz_cols, r)) for r in cursor.fetchall()]
+
+                        for s in sizes:
+                            s['qty'] = float(s['qty'])
+
+                        color['sizes']         = sizes
+                        color['removed_sizes'] = []
+
+                    item['colors']         = colors
+                    item['removed_colors'] = []
+
+                data['po_items']         = po_items
+                data['removed_po_items'] = []
+
+            return api_response('false', 0, '', '', data, data)
+            
+
+        except Exception as e:
+            import traceback; print(traceback.format_exc())
+            return api_response('false', 1, 'error', str(e), '', '')
+
+
+class GetPOSizesAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, size_group_id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        try:
+            with connection.cursor() as cursor:
+
+                cursor.execute("""
+                    SELECT size_id FROM size_group_mas
+                    WHERE id = %s AND tenant_id = %s
+                """, [size_group_id, tenant_id])
+
+                row = cursor.fetchone()
+                if not row:
+                    return api_response('false', 1, 'error', 'Size group not found', '', '')
+
+                size_ids = [s.strip() for s in row[0].split(',') if s.strip()]
+                data     = []
+
+                for sid in size_ids:
+                    cursor.execute("""
+                        SELECT id AS value, name FROM size_mas WHERE id = %s
+                    """, [sid])
+                    sm = cursor.fetchone()
+                    if sm:
+                        data.append({'value': sm[0], 'name': sm[1]})
+
+            return api_response('false', 0, '', '', '', data)
+
+        except Exception as e:
+            import traceback; print(traceback.format_exc())
+            return api_response('false', 1, 'error', str(e), '', '')
