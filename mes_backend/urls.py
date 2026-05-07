@@ -115,6 +115,9 @@ from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 
 
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu
+
+
 
 
 
@@ -579,6 +582,26 @@ urlpatterns = [
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
     path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
     path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
+
+
+    # menu config
+    # menu config
+
+
+    path("api/admin/save_menugroup/", SaveMenuGroup.as_view()),
+    path("api/admin/menu_gp_list/", getMenuGroupList.as_view()),
+    path("api/admin/menu_gp_get/<int:pk>/", getMenuGroup.as_view()),
+
+    path("api/admin/menu_sub_gp_list/", getMenuSubGroupList.as_view()),
+    path("api/admin/menu_sgp_get/<int:pk>/", getMenuSubGroup.as_view()),
+    path("api/admin/save_menusub_group/", SaveMenuSubGroup.as_view()),
+
+    
+    path("api/admin/menu_list/", getMenuList.as_view()),
+    path("api/admin/save_menu/", SaveMenu.as_view()),
+    path("api/admin/get_menu/<int:pk>/", getMenu.as_view()),
+    # menu config
+    # menu config
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
