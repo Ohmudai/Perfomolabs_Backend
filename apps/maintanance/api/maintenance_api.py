@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 
 from core.models import Tenant
-from apps.maintanance.rbac import get_request_tenant
+
 from apps.maintanance.models import (
     Asset, MaintenanceRequest, Technician, MaintenanceLog,
     MaintenanceAttachment, SparePart, MaintenancePartsUsage,
@@ -37,7 +37,9 @@ from apps.maintanance.serializers.maintenance_serializers import (
 
 def _get_tenant(request):
     """Return the Tenant object for the current request."""
-    return get_request_tenant(request)
+    if request.user and request.user.is_authenticated and hasattr(request.user, 'tenant'):
+        return request.user.tenant
+    return None
 
 
 def _log_activity(tenant, user_label, action, module, record_id, description):
@@ -301,7 +303,7 @@ class MaintenanceRequestLogsAPI(APIView):
         except MaintenanceRequest.DoesNotExist:
             return _err('Work order not found', status=404)
 
-        tenant = _get_tenant()
+        tenant = _get_tenant(request)
         data = _parse_body(request)
         data['request'] = mr.id
 
@@ -353,7 +355,7 @@ class MaintenanceAttachmentAPI(APIView):
         except MaintenanceRequest.DoesNotExist:
             return _err('Work order not found', status=404)
 
-        tenant = _get_tenant()
+        tenant = _get_tenant(request)
         data = request.POST.copy()
         data['request'] = mr.id
 
@@ -400,7 +402,7 @@ class MaintenancePartsUsageAPI(APIView):
         except MaintenanceRequest.DoesNotExist:
             return _err('Work order not found', status=404)
 
-        tenant = _get_tenant()
+        tenant = _get_tenant(request)
         data = _parse_body(request)
         data['request'] = mr.id
 
@@ -451,7 +453,7 @@ class MaintenanceRequestCloseAPI(APIView):
         if not resolution_summary:
             return _err('resolution_summary is required to close a work order')
 
-        tenant = _get_tenant()
+        tenant = _get_tenant(request)
 
         # Create/update resolution record
         MaintenanceResolution.objects.update_or_create(

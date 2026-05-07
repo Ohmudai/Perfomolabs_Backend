@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('client_user', '0019_cbrpodetails_mespriorityplanmas_and_more'),
+        ('client_user', '0017_bundleinspectiondefect_bundleinspectionentry_and_more'),
     ]
 
     operations = [

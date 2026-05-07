@@ -30,7 +30,6 @@ from apps.maintanance.serializers.asset_serializer import (
     AMCContractSerializer, AMCMachineMappingSerializer,
     DepreciationMasterSerializer, ActivityLogSerializer
 )
-from apps.maintanance.rbac import require_maintenance_role, get_request_tenant
 
 try:
     import openpyxl
@@ -54,7 +53,7 @@ def parse_request_data(request):
 
 def get_default_tenant_and_company(request):
     """Get tenant from request and associated company"""
-    tenant = get_request_tenant(request)
+    tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
 
     company = Company.objects.filter(tenant=tenant).first()
     if not company:
@@ -76,7 +75,7 @@ class ModelNumberMasterListCreateAPI(APIView):
     def get(self, request):
         """List all model numbers with search and pagination"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             models = AssetModel.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -111,7 +110,6 @@ class ModelNumberMasterListCreateAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         """Create a new model number"""
         try:
@@ -223,7 +221,7 @@ class ModelNumberMasterDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return AssetModel.objects.select_related(
                 'category', 'oem_vendor'
             ).get(pk=pk, tenant=tenant, deleted_at__isnull=True)
@@ -250,7 +248,6 @@ class ModelNumberMasterDetailAPI(APIView):
             'toast': 'false', 'type': 'success'
         }, status=200)
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
         """Update model number"""
         model = self.get_object(request, pk)
@@ -332,7 +329,6 @@ class ModelNumberMasterDetailAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         """Soft delete model number"""
         model = self.get_object(request, pk)
@@ -364,7 +360,7 @@ class LocationMasterListCreateAPI(APIView):
     def get(self, request):
         """List all locations with search and pagination"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             locations = Location.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -395,7 +391,6 @@ class LocationMasterListCreateAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         """Create a new location"""
         try:
@@ -455,7 +450,7 @@ class LocationMasterDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return Location.objects.select_related('company').get(
                 pk=pk, tenant=tenant, deleted_at__isnull=True
             )
@@ -482,7 +477,6 @@ class LocationMasterDetailAPI(APIView):
             'toast': 'false', 'type': 'success'
         }, status=200)
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
         """Update location"""
         location = self.get_object(request, pk)
@@ -526,7 +520,6 @@ class LocationMasterDetailAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         """Soft delete location"""
         location = self.get_object(request, pk)
@@ -558,7 +551,7 @@ class DepartmentMasterListCreateAPI(APIView):
     def get(self, request):
         """List all departments with search and pagination"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             departments = Department.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -586,7 +579,6 @@ class DepartmentMasterListCreateAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         """Create a new department"""
         try:
@@ -647,7 +639,7 @@ class DepartmentMasterDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return Department.objects.select_related('company').get(
                 pk=pk, tenant=tenant, deleted_at__isnull=True
             )
@@ -671,7 +663,6 @@ class DepartmentMasterDetailAPI(APIView):
         }, status=200)
      
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
         dept = self.get_object(request, pk)
         if not dept:
@@ -711,7 +702,6 @@ class DepartmentMasterDetailAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         dept = self.get_object(request, pk)
         if not dept:
@@ -1028,7 +1018,7 @@ class AMCContractListCreateAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             contracts = AMCContract.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -1054,7 +1044,6 @@ class AMCContractListCreateAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         try:
             data = parse_request_data(request)
@@ -1111,20 +1100,19 @@ class AMCContractDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return AMCContract.objects.select_related('vendor').get(pk=pk, tenant=tenant, deleted_at__isnull=True)
         except AMCContract.DoesNotExist:
             return None
 
     def get(self, request, pk):
-        obj = self.get_object(pk)
+        obj = self.get_object(request, pk)
         if not obj:
             return JsonResponse({'result': None, 'status': False, 'message': 'AMC Contract not found', 'toast': 'true', 'type': 'error'}, status=404)
         return JsonResponse({'result': AMCContractSerializer(obj).data, 'status': True, 'message': 'AMC Contract retrieved', 'toast': 'false', 'type': 'success'}, status=200)
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
-        obj = self.get_object(pk)
+        obj = self.get_object(request, pk)
         if not obj:
             return JsonResponse({'result': None, 'status': False, 'message': 'AMC Contract not found', 'toast': 'true', 'type': 'error'}, status=404)
         try:
@@ -1145,9 +1133,8 @@ class AMCContractDetailAPI(APIView):
         except Exception as e:
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
-        obj = self.get_object(pk)
+        obj = self.get_object(request, pk)
         if not obj:
             return JsonResponse({'result': None, 'status': False, 'message': 'AMC Contract not found', 'toast': 'true', 'type': 'error'}, status=404)
         log_activity(obj.tenant, 'admin', 'DELETE', 'AMC Contract', obj.id,
@@ -1166,7 +1153,7 @@ class AMCMachineMappingListCreateAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             mappings = AMCMachineMapping.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -1192,7 +1179,6 @@ class AMCMachineMappingListCreateAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         try:
             data = parse_request_data(request)
@@ -1249,7 +1235,6 @@ class AMCMachineMappingListCreateAPI(APIView):
 class AMCMachineMappingDetailAPI(APIView):
     permission_classes = [IsAuthenticated]
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         try:
             obj = AMCMachineMapping.objects.get(pk=pk, deleted_at__isnull=True)
@@ -1300,7 +1285,7 @@ class DepreciationMasterListCreateAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             items = DepreciationMaster.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -1320,7 +1305,6 @@ class DepreciationMasterListCreateAPI(APIView):
         except Exception as e:
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         try:
             data = parse_request_data(request)
@@ -1355,7 +1339,7 @@ class DepreciationMasterDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return DepreciationMaster.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
         except DepreciationMaster.DoesNotExist:
             return None
@@ -1366,7 +1350,6 @@ class DepreciationMasterDetailAPI(APIView):
             return JsonResponse({'result': None, 'status': False, 'message': 'Not found', 'toast': 'true', 'type': 'error'}, status=404)
         return JsonResponse({'result': DepreciationMasterSerializer(obj).data, 'status': True, 'message': 'Retrieved', 'toast': 'false', 'type': 'success'}, status=200)
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
         obj = self.get_object(request, pk)
         if not obj:
@@ -1389,7 +1372,6 @@ class DepreciationMasterDetailAPI(APIView):
         except Exception as e:
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         obj = self.get_object(request, pk)
         if not obj:
@@ -1409,7 +1391,7 @@ class CategoryMasterListCreateAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             categories = AssetCategory.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -1443,7 +1425,6 @@ class CategoryMasterListCreateAPI(APIView):
         except Exception as e:
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         try:
             data = parse_request_data(request)
@@ -1515,7 +1496,7 @@ class CategoryMasterDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return AssetCategory.objects.select_related('parent').get(pk=pk, tenant=tenant, deleted_at__isnull=True)
         except AssetCategory.DoesNotExist:
             return None
@@ -1529,7 +1510,6 @@ class CategoryMasterDetailAPI(APIView):
         data['parent_code'] = obj.parent.code if obj.parent else None
         return JsonResponse({'result': data, 'status': True, 'message': 'Retrieved', 'toast': 'false', 'type': 'success'}, status=200)
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
         obj = self.get_object(request, pk)
         if not obj:
@@ -1589,7 +1569,6 @@ class CategoryMasterDetailAPI(APIView):
         except Exception as e:
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         obj = self.get_object(request, pk)
         if not obj:
@@ -1608,7 +1587,7 @@ class ActivityLogListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             logs = ActivityLog.objects.filter(tenant=tenant).order_by('-timestamp')
 
             search = request.GET.get('search', '').strip()

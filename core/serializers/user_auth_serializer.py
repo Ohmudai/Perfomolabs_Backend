@@ -57,8 +57,8 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'user_id', 'first_name', 'last_name', 'email',
             'phone_number', 'full_name', 'status', 'status_id',
-            'employee_code', 'maintenance_role', 'maintenance_permission', 'location',
-            'location_name', 'full_details'
+            'employee_code', 'location', 'location_name', 'full_details',
+            'tenant', 'company', 'department', 'role'
         ]
         read_only_fields = ['employee_code']
 

@@ -18,7 +18,6 @@ from rest_framework.permissions import IsAuthenticated
 
 from apps.client_user.models.Common import company
 from apps.client_user.paginators.common.pagination import MasterPagination
-from apps.maintanance.rbac import require_maintenance_role, get_maintenance_auth, has_permission, ROLE_ADMIN, get_request_user, get_request_tenant
 from core.models import ( Department, Company, Tenant )
 from core.models.user.users import User
 
@@ -252,7 +251,7 @@ class AssetListCreateAPI(APIView):
     def get(self, request):
         """List all assets with search and filters"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             assets = Asset.objects.filter(
                 tenant=tenant,
                 deleted_at__isnull=True
@@ -261,12 +260,6 @@ class AssetListCreateAPI(APIView):
                 'department', 'assigned_user'
             ).order_by('-id')
 
-            # User Location filtering
-            from apps.maintanance.rbac import get_request_user, ROLE_ADMIN
-            user = get_request_user(request)
-            if user and user.maintenance_role != ROLE_ADMIN:
-                if user.location_id:
-                    assets = assets.filter(location_id=user.location_id)
 
             # Search
             search = request.GET.get('search', '').strip()
@@ -314,13 +307,12 @@ class AssetListCreateAPI(APIView):
                 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('create')
     def post(self, request):
         """Create a new asset"""
         try:
             data = parse_request_data(request)
 
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             if not tenant:
                 return JsonResponse({
                     'result': None, 'status': False,
@@ -416,7 +408,7 @@ class AssetDetailAPI(APIView):
 
     def get_object(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return Asset.objects.select_related(
                 'category', 'model', 'vendor', 'location',
                 'department', 'assigned_user'
@@ -448,7 +440,6 @@ class AssetDetailAPI(APIView):
         'type': 'success'
     }, status=200)
 
-    @require_maintenance_role('update')
     def put(self, request, pk):
         """Update asset"""
         asset = self.get_object(request, pk)
@@ -471,7 +462,7 @@ class AssetDetailAPI(APIView):
                     data[key] = None
 
             
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             if not tenant:
                 return JsonResponse({
                     'result': None, 'status': False,
@@ -544,7 +535,6 @@ class AssetDetailAPI(APIView):
                 'type': 'error'
             }, status=400)
 
-    @require_maintenance_role('delete')
     def delete(self, request, pk):
         """Soft delete asset"""
         asset = self.get_object(request, pk)
@@ -578,7 +568,7 @@ class AssetCategoryListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             categories = AssetCategory.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -612,7 +602,7 @@ class AssetModelListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             models = AssetModel.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -643,7 +633,7 @@ class VendorListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             vendors = Vendor.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -669,7 +659,7 @@ class LocationListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             locations = Location.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -700,7 +690,7 @@ class DepartmentListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             departments = Department.objects.filter(
                 tenant=tenant,
                 is_active=True, deleted_at__isnull=True
@@ -727,7 +717,7 @@ class UserListAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             users = User.objects.filter(
                 tenant=tenant,
                 deleted_at__isnull=True
@@ -747,333 +737,38 @@ class UserListAPI(APIView):
             }, status=400)
 
 
-
-# ================= USER MASTER CRUD =================
-
 @method_decorator(csrf_exempt, name='dispatch')
-class UserMasterListCreateAPI(APIView):
-    """
-    Full CRUD for User Master.
-    GET  api/user-master/        → list all users (paginated + searchable)
-    POST api/user-master/        → create new user
-    """
+class UserDetailAPI(APIView):
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
+    def get(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
-            users = User.objects.filter(
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
+            user = User.objects.filter(
+                user_id=pk,
                 tenant=tenant,
                 deleted_at__isnull=True
-            ).select_related('location', 'department').order_by('first_name', 'last_name')
-
-            search = request.GET.get('search', '').strip()
-            if search:
-                from django.db.models import Q
-                users = users.filter(
-                    Q(first_name__icontains=search) |
-                    Q(last_name__icontains=search) |
-                    Q(email__icontains=search) |
-                    Q(employee_code__icontains=search)
-                )
-
-            from apps.client_user.paginators.common.pagination import MasterPagination
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(users, request)
-            serializer = UserSerializer(result_page, many=True)
-
-            # Augment each record with department info (not in core serializer)
-            data = []
-            for user_obj, user_data in zip(result_page, serializer.data):
-                item = dict(user_data)
-                item['department'] = user_obj.department_id
-                item['department_name'] = user_obj.department.name if user_obj.department else None
-                data.append(item)
-
-            return paginator.get_paginated_response(
-                data, message='Users fetched successfully'
-            )
-        except Exception as e:
-            return JsonResponse({
-                'result': None, 'status': False,
-                'message': str(e), 'toast': 'true', 'type': 'error'
-            }, status=400)
-
-    def post(self, request):
-        """Create a new user. Admin role required. Requires: first_name, email, maintenance_role."""
-        try:
-            # Only Admin can create users
-            role, _ = get_maintenance_auth(request)
-            if role != ROLE_ADMIN:
+            ).first()
+            if not user:
                 return JsonResponse({
                     'result': None, 'status': False,
-                    'message': 'Only Admin users can create new users.',
+                    'message': 'User not found',
                     'toast': 'true', 'type': 'error'
-                }, status=403)
-
-            data = parse_request_data(request)
-
-            tenant = Tenant.objects.first()
-            if not tenant:
-                tenant = Tenant.objects.create(name="Default Tenant", subdomain="default")
-
-            # Validate required fields
-            if not data.get('first_name', '').strip():
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'First Name is required', 'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            if not data.get('email', '').strip():
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'Email is required', 'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            # Validate maintenance_role is mandatory
-            maintenance_role = (data.get('maintenance_role') or '').strip()
-            if not maintenance_role:
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'Role is required', 'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            valid_roles = ['Admin', 'GM', 'Maintenance Manager', 'Staff User', 'New User']
-            if maintenance_role not in valid_roles:
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': f'Invalid role. Must be one of: {valid_roles}',
-                    'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            # maintenance_permission is a list of one or more of: View, Create, Edit
-            valid_perms = {'View', 'Create', 'Edit'}
-            raw_perm = data.get('maintenance_permission') or ['View']
-            if isinstance(raw_perm, str):
-                raw_perm = ['View', 'Create', 'Edit'] if raw_perm == 'Edit' else ['View']
-            maintenance_permission = [p for p in raw_perm if p in valid_perms] or ['View']
-            data['maintenance_permission'] = maintenance_permission
-
-            if User.objects.filter(email=data['email'].strip()).exists():
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'A user with this email already exists',
-                    'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            # Defaults for system-required fields
-            if not data.get('last_name'):
-                data['last_name'] = ''
-
-            # Hash password if provided, else use a default placeholder
-            from django.contrib.auth.hashers import make_password
-            raw_password = data.get('password', '').strip()
-            if raw_password:
-                data['password_hash'] = make_password(raw_password)
-            elif not data.get('password_hash'):
-                data['password_hash'] = make_password('changeme')
-
-            first_name = (data.get('first_name') or '').strip()
-            last_name = (data.get('last_name') or '').strip()
-            email = (data.get('email') or '').strip()
-            username = data.get('username', '').strip() if data.get('username') else email
-
-            is_active = (data.get('status') == 'Active') if data.get('status') else True
-
-            # Auto-generate employee code
-            employee_code = User.generate_employee_code(first_name)
-
-            # Resolve location FK
-            location_id = data.get('location') or None
-            if location_id:
-                try:
-                    location_id = int(location_id)
-                except (ValueError, TypeError):
-                    location_id = None
-
-            # Resolve department FK
-            department_id = data.get('department') or None
-            if department_id:
-                try:
-                    department_id = int(department_id)
-                except (ValueError, TypeError):
-                    department_id = None
-
-            user = User.objects.create(
-                tenant=tenant,
-                username=username,
-                first_name=first_name,
-                last_name=last_name,
-                email=email,
-                phone_number=(data.get('phone_number') or '').strip() or None,
-                password_hash=data.get('password_hash') or 'changeme',
-                is_active=is_active,
-                employee_code=employee_code,
-                maintenance_role=maintenance_role,
-                maintenance_permission=maintenance_permission,
-                location_id=location_id,
-                department_id=department_id
-            )
-
+                }, status=404)
+                
             serializer = UserSerializer(user)
             return JsonResponse({
                 'result': serializer.data,
                 'status': True,
-                'message': 'User created successfully',
-                'toast': 'true', 'type': 'success'
-            }, status=201)
-
+                'message': 'User fetched successfully',
+                'toast': 'false',
+                'type': 'success'
+            })
         except Exception as e:
             return JsonResponse({
                 'result': None, 'status': False,
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
-
-
-@method_decorator(csrf_exempt, name='dispatch')
-class UserMasterDetailAPI(APIView):
-    """
-    GET    api/user-master/<pk>/  → retrieve
-    PUT    api/user-master/<pk>/  → update
-    DELETE api/user-master/<pk>/  → soft delete
-    """
-    permission_classes = [IsAuthenticated]
-
-    def get_object(self, request, pk):
-        try:
-            tenant = get_request_tenant(request)
-            return User.objects.select_related('location', 'department').get(pk=pk, tenant=tenant, deleted_at__isnull=True)
-        except User.DoesNotExist:
-            return None
-
-    def get(self, request, pk):
-        user = self.get_object(request, pk)
-        if not user:
-            return JsonResponse({
-                'result': None, 'status': False,
-                'message': 'User not found', 'toast': 'true', 'type': 'error'
-            }, status=404)
-        result = dict(UserSerializer(user).data)
-        result['department'] = user.department_id
-        result['department_name'] = user.department.name if user.department else None
-        return JsonResponse({
-            'result': result,
-            'status': True, 'message': 'User retrieved', 'toast': 'false', 'type': 'success'
-        }, status=200)
-
-    def put(self, request, pk):
-        user = self.get_object(request, pk)
-        if not user:
-            return JsonResponse({
-                'result': None, 'status': False,
-                'message': 'User not found', 'toast': 'true', 'type': 'error'
-            }, status=404)
-        try:
-            from apps.maintanance.rbac import get_maintenance_auth, ROLE_ADMIN
-            acting_role, _ = get_maintenance_auth(request)
-            is_admin = (acting_role == ROLE_ADMIN)
-
-            data = parse_request_data(request)
-
-            # employee_code is immutable — reject any attempt to change it
-            if 'employee_code' in data and data['employee_code'] != user.employee_code:
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'Employee Code cannot be changed after creation',
-                    'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            # Check email uniqueness on update
-            new_email = data.get('email', '').strip()
-            if new_email and User.objects.filter(email=new_email).exclude(pk=pk).exists():
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'Email already in use by another user',
-                    'toast': 'true', 'type': 'error'
-                }, status=400)
-
-            if 'first_name' in data:
-                user.first_name = data['first_name'].strip()
-            if 'last_name' in data:
-                user.last_name = data['last_name'].strip()
-            if 'email' in data and new_email:
-                user.email = new_email
-            if 'phone_number' in data:
-                user.phone_number = data['phone_number'].strip() or None
-            if 'status' in data:
-                user.is_active = (data['status'] == 'Active')
-
-            # Only Admin can update role and permissions
-            if is_admin:
-                if 'maintenance_role' in data:
-                    role_val = (data['maintenance_role'] or '').strip()
-                    valid_roles = ['Admin', 'GM', 'Maintenance Manager', 'Staff User', 'New User']
-                    if role_val and role_val in valid_roles:
-                        user.maintenance_role = role_val
-
-                if 'maintenance_permission' in data:
-                    valid_perms = {'View', 'Create', 'Edit'}
-                    raw_perm = data['maintenance_permission'] or ['View']
-                    if isinstance(raw_perm, str):
-                        raw_perm = ['View', 'Create', 'Edit'] if raw_perm == 'Edit' else ['View']
-                    user.maintenance_permission = [p for p in raw_perm if p in valid_perms] or ['View']
-
-            # Update password if provided
-            if data.get('password', '').strip():
-                from django.contrib.auth.hashers import make_password
-                user.password_hash = make_password(data['password'].strip())
-
-            # Update location
-            if 'location' in data:
-                loc_id = data['location']
-                if loc_id:
-                    try:
-                        user.location_id = int(loc_id)
-                    except (ValueError, TypeError):
-                        user.location_id = None
-                else:
-                    user.location_id = None
-
-            # Update department
-            if 'department' in data:
-                dept_id = data['department']
-                if dept_id:
-                    try:
-                        user.department_id = int(dept_id)
-                    except (ValueError, TypeError):
-                        user.department_id = None
-                else:
-                    user.department_id = None
-
-            user.save()
-
-            return JsonResponse({
-                'result': UserSerializer(user).data,
-                'status': True, 'message': 'User updated successfully',
-                'toast': 'true', 'type': 'success'
-            }, status=200)
-
-        except Exception as e:
-            return JsonResponse({
-                'result': None, 'status': False,
-                'message': str(e), 'toast': 'true', 'type': 'error'
-            }, status=400)
-
-    def delete(self, request, pk):
-        user = self.get_object(request, pk)
-        if not user:
-            return JsonResponse({
-                'result': None, 'status': False,
-                'message': 'User not found', 'toast': 'true', 'type': 'error'
-            }, status=404)
-        from django.utils import timezone as tz
-        user.deleted_at = tz.now()
-        user.is_active = False
-        user.save(update_fields=['deleted_at', 'is_active'])
-        return JsonResponse({
-            'result': None, 'status': True,
-            'message': 'User deleted successfully', 'toast': 'true', 'type': 'success'
-        }, status=200)
 
 
 # ================= UTILITY APIs =================
@@ -1085,7 +780,7 @@ class GenerateAssetTagAPI(APIView):
     def get(self, request):
         """Preview next asset tag without incrementing"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             category_id = request.GET.get('category')
             category_code = 'GEN'
 
@@ -1126,7 +821,7 @@ class GenerateQRCodeAPI(APIView):
     def post(self, request, pk):
         """Generate/regenerate QR code for an asset"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
             qr_path = AssetListCreateAPI()._generate_qr_code(asset)
 
@@ -1160,7 +855,7 @@ class FetchQRCodeAPI(APIView):
     def get(self, request, pk):
         """Fetch QR code image for an asset"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
 
             return JsonResponse({
@@ -1189,7 +884,7 @@ class AssetDocumentUploadAPI(APIView):
     def post(self, request, pk):
         """Upload document for an asset"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
             files = request.FILES.getlist('files')
 
@@ -1271,7 +966,7 @@ class AssetDocumentDeleteAPI(APIView):
     def delete(self, request, pk, doc_id):
         """Delete a document"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             doc = AssetDocument.objects.get(pk=doc_id, asset_id=pk, tenant=tenant)
             doc.delete()
 
@@ -1298,7 +993,7 @@ class CalculateDepreciationAPI(APIView):
     def post(self, request, pk):
         """Calculate and store depreciation for an asset"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
 
             if not asset.purchase_price or not asset.purchase_date:
@@ -1394,7 +1089,7 @@ class DepreciationHistoryAPI(APIView):
     def get(self, request, pk):
         """Get depreciation history for an asset"""
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             records = DepreciationRecord.objects.filter(
                 asset_id=pk, tenant=tenant, deleted_at__isnull=True
             ).order_by('period_start')
@@ -1506,7 +1201,6 @@ class AssetBulkUploadAPI(APIView):
         response['Content-Disposition'] = 'attachment; filename=asset_bulk_upload_sample.xlsx'
         return response
 
-    @require_maintenance_role('mass_upload')
     def post(self, request):
         """Bulk upload assets from Excel/CSV with strict validation. Admin only."""
         try:
@@ -1554,7 +1248,7 @@ class AssetBulkUploadAPI(APIView):
                 return JsonResponse({'status': False, 'message': 'No data found'}, status=400)
 
             # 2. System context
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             if not tenant:
                 return JsonResponse({'status': False, 'message': 'Tenant not found'}, status=400)
             company_obj = Company.objects.filter(tenant=tenant).first()
@@ -1737,7 +1431,7 @@ class AssetRequisitionAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             requisitions = AssetRequisition.objects.filter(tenant=tenant).order_by('-request_date')
             serializer = AssetRequisitionSerializer(requisitions, many=True)
             return JsonResponse({
@@ -1750,7 +1444,7 @@ class AssetRequisitionAPI(APIView):
         from django.db import transaction
         try:
             data = json.loads(request.body)
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             
             # User and Department lookups
             requested_by = None
@@ -2295,12 +1989,6 @@ class AvailableAssetListAPI(APIView):
                 status__in=['In Stock', 'Available', 'Working', 'Active', 'Unallocated']
             ).select_related('category', 'model', 'location')
 
-            # User Location filtering
-            from apps.maintanance.rbac import get_request_user, ROLE_ADMIN
-            user = get_request_user(request)
-            if user and user.maintenance_role != ROLE_ADMIN:
-                if user.location_id:
-                    assets = assets.filter(location_id=user.location_id)
 
             if requisition_id:
                 try:
@@ -2424,9 +2112,7 @@ class AssetTransferApprovalAPI(APIView):
                     'status': False, 'toast': 'true', 'type': 'error'
                 }, status=400)
 
-            # Get approving user
-            from apps.maintanance.rbac import get_request_user
-            approver = get_request_user(request)
+            approver = request.user
 
             with transaction.atomic():
                 transfers = AssetMovement.objects.filter(id__in=transfer_ids, status__in=['Pending', 'Pending Allocation'])
@@ -2507,38 +2193,6 @@ class AssetTransferApprovalAPI(APIView):
 
 
 
-# ================= USER ROLE INFO API =================
-
-@method_decorator(csrf_exempt, name='dispatch')
-class UserRoleInfoAPI(APIView):
-    """
-    Returns the current user's maintenance role and permissions.
-    """
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        try:
-            user = request.user
-            role, permissions = get_maintenance_auth(request)
-            
-            return JsonResponse({
-                'result': {
-                    'role': role,
-                    'permissions': permissions,
-                    'is_admin': role == 'Admin',
-                    'can_create': has_permission(role, permissions, 'create'),
-                    'can_edit': has_permission(role, permissions, 'update'),
-                    'can_delete': has_permission(role, permissions, 'delete'),
-                    'can_view': has_permission(role, permissions, 'read'),
-                    'can_mass_upload': has_permission(role, permissions, 'mass_upload'),
-                    'can_approve': has_permission(role, permissions, 'requisition_approve'),
-                    'can_allocate': has_permission(role, permissions, 'allocate'),
-                },
-                'status': True
-            })
-        except Exception as e:
-            return JsonResponse({'message': str(e), 'status': False}, status=400)
-
 # ================= REQUISITION APPROVAL API =================
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionApprovalAPI(APIView):
@@ -2549,7 +2203,6 @@ class AssetRequisitionApprovalAPI(APIView):
     """
     permission_classes = [IsAuthenticated]
 
-    @require_maintenance_role('requisition_approve', 'read')
     def get(self, request):
         """Fetch requisitions pending approval"""
         try:
@@ -2574,7 +2227,6 @@ class AssetRequisitionApprovalAPI(APIView):
         except Exception as e:
             return JsonResponse({'message': str(e), 'status': False}, status=400)
 
-    @require_maintenance_role('requisition_approve')
     def post(self, request):
         """Approve or reject a requisition"""
         from django.db import transaction
@@ -2584,7 +2236,6 @@ class AssetRequisitionApprovalAPI(APIView):
             action = data.get('action')  # 'Approve' or 'Reject'
             comment = data.get('comment', '').strip()
 
-            role = request.maintenance_role
 
             if not requisition_id:
                 return JsonResponse({'message': 'Requisition ID is required', 'status': False}, status=400)
@@ -2598,22 +2249,18 @@ class AssetRequisitionApprovalAPI(APIView):
                     'status': False, 'toast': 'true', 'type': 'error'
                 }, status=400)
 
-            from apps.maintanance.rbac import get_request_user, ROLE_MAINTENANCE_MANAGER, ROLE_GM, ROLE_ADMIN
-            approver = get_request_user(request)
+            approver = request.user
 
             with transaction.atomic():
                 req = AssetRequisition.objects.select_for_update().get(pk=requisition_id)
 
                 if action == 'Approve':
                     if req.approval_step == 1 and req.status == 'Pending':
-                        # Step 1: MM Approval
-                        if role not in [ROLE_MAINTENANCE_MANAGER, ROLE_ADMIN]:
-                            return JsonResponse({'message': f'Access denied. Role {role} cannot perform Step 1 approval.', 'status': False}, status=403)
-
+                        # Step 1 Approval
                         req.status = 'MM_Approved'
                         req.approval_step = 2
                         req.approved_by = approver
-                        req.approval_comment = comment or 'Approved by MM'
+                        req.approval_comment = comment or 'Approved'
                         req.save()
 
                         ActivityLog.objects.create(
@@ -2622,14 +2269,11 @@ class AssetRequisitionApprovalAPI(APIView):
                             action='REQUISITION_MM_APPROVE',
                             module='Asset',
                             record_id=req.id,
-                            description=f'Requisition {req.requisition_no} approved by MM'
+                            description=f'Requisition {req.requisition_no} approved'
                         )
 
                     elif req.approval_step == 2 and req.status == 'MM_Approved':
-                        # Step 2: Global Approval (GM or Admin)
-                        if role not in [ROLE_GM, ROLE_ADMIN]:
-                            return JsonResponse({'message': f'Access denied. Role {role} cannot perform Step 2 approval.', 'status': False}, status=403)
-
+                        # Step 2: Full Approval
                         req.status = 'Approved'
                         req.approval_step = 3
                         req.approved_by = approver
@@ -3502,7 +3146,7 @@ class InventoryStockAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             stocks = InventoryStock.objects.filter(
                 tenant=tenant
             ).select_related('grn_item__grn__purchase_order')
@@ -3539,7 +3183,7 @@ class GoodsIssueListCreateAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             issues = GoodsIssue.objects.filter(
                 tenant=tenant, deleted_at__isnull=True
             ).select_related('grn_item__grn').order_by('-created_at')
@@ -3653,7 +3297,7 @@ class PurchaseRequisitionListCreateAPI(APIView):
 
     def get(self, request):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             prs = PurchaseRequisition.objects.filter(
                 tenant=tenant, deleted_at__isnull=True
             ).select_related('department', 'asset', 'asset_type', 'preferred_vendor').order_by('-created_at')
@@ -3729,7 +3373,7 @@ class PurchaseRequisitionListCreateAPI(APIView):
         from django.db import transaction
         try:
             data = json.loads(request.body)
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             if not tenant:
                 return JsonResponse({'status': False, 'message': 'Tenant not found'}, status=400)
 
@@ -3827,7 +3471,7 @@ class PurchaseRequisitionDetailAPI(APIView):
 
     def _get_pr(self, request, pk):
         try:
-            tenant = get_request_tenant(request)
+            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return PurchaseRequisition.objects.select_related(
                 'department', 'asset', 'asset_type', 'preferred_vendor'
             ).get(pk=pk, tenant=tenant, deleted_at__isnull=True)

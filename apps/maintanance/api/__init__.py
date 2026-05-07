@@ -6,8 +6,6 @@ from .asset_api import (
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
-    UserMasterListCreateAPI, UserMasterDetailAPI,
-    UserRoleInfoAPI,
     # Inventory Workflow
     POApproveAPI,
     GRNListCreateAPI, GRNDetailAPI,

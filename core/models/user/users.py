@@ -7,20 +7,6 @@ from django.contrib.auth.hashers import make_password, check_password
 
 class User(models.Model):
 
-    MAINTENANCE_ROLE_CHOICES = [
-        ('Admin', 'Admin'),
-        ('GM', 'GM'),
-        ('Maintenance Manager', 'Maintenance Manager'),
-        ('Staff User', 'Staff User'),
-        ('New User', 'New User'),
-    ]
-
-    MAINTENANCE_PERMISSION_CHOICES = [
-        ('View', 'View'),
-        ('Create', 'Create'),
-        ('Edit', 'Edit'),
-    ]
-
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = [] 
 
@@ -40,19 +26,7 @@ class User(models.Model):
     employee_id = models.CharField(max_length=100, null=True, blank=True)
     employee_code = models.CharField(max_length=50, unique=True, null=True, blank=True, db_index=True)
     designation = models.CharField(max_length=150, null=True, blank=True)
-    maintenance_role = models.CharField(
-        max_length=30,
-        choices=MAINTENANCE_ROLE_CHOICES,
-        default='New User',
-        null=True,
-        blank=True
-    )
-    maintenance_permission = models.JSONField(
-        default=list,
-        null=True,
-        blank=True,
-        help_text="List of granted permissions: View, Create, Edit"
-    )
+
     location = models.ForeignKey(
         'maintanance.Location',
         on_delete=models.SET_NULL,

@@ -69,17 +69,15 @@ from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
     AssetCategoryListAPI, AssetModelListAPI, VendorListAPI,
-    LocationListAPI, DepartmentListAPI, UserListAPI,
+    LocationListAPI, DepartmentListAPI, UserListAPI, UserDetailAPI,
     GenerateAssetTagAPI, GenerateQRCodeAPI, FetchQRCodeAPI,
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
-    UserMasterListCreateAPI, UserMasterDetailAPI,
     AssetTransferAPI, AssetTransferDetailAPI,
     AssetRequisitionAPI, AssetRequisitionDetailAPI,
     AvailableAssetListAPI, AssetAllocationAPI, AssetTransferApprovalAPI,
 
-    UserRoleInfoAPI,
     AssetRequisitionApprovalAPI,
     PurchaseOrderListCreateAPI, PurchaseOrderDetailAPI, GeneratePONumberAPI,
 
@@ -290,10 +288,8 @@ urlpatterns = [
     path("api/asset-locations/", LocationListAPI.as_view(), name="asset-location-list"),
     path("api/asset-departments/", DepartmentListAPI.as_view(), name="asset-department-list"),
     path("api/asset-users/", UserListAPI.as_view(), name="asset-user-list"),
-
-    # User Master CRUD
-    path("api/user-master/", UserMasterListCreateAPI.as_view(), name="user-master-list-create"),
-    path("api/user-master/<int:pk>/", UserMasterDetailAPI.as_view(), name="user-master-detail"),
+    path("api/asset-users/<int:pk>/", UserDetailAPI.as_view(), name="asset-user-detail"),
+    path("api/user-master/<int:pk>/", UserDetailAPI.as_view(), name="user-master-detail"),
 
     # Utility APIs
     path("api/assets/generate-tag/", GenerateAssetTagAPI.as_view(), name="asset-generate-tag"),
@@ -315,45 +311,7 @@ urlpatterns = [
     # Asset Reports
     path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
 
-    
-    # Asset CRUD
-    path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
-    path("api/assets/<int:pk>/", AssetDetailAPI.as_view(), name="asset-detail"),
 
-    # Supporting APIs
-    path("api/asset-categories/", AssetCategoryListAPI.as_view(), name="asset-category-list"),
-    path("api/asset-models/", AssetModelListAPI.as_view(), name="asset-model-list"),
-    path("api/asset-vendors/", VendorListAPI.as_view(), name="asset-vendor-list"),
-    path("api/asset-locations/", LocationListAPI.as_view(), name="asset-location-list"),
-    path("api/asset-departments/", DepartmentListAPI.as_view(), name="asset-department-list"),
-    path("api/asset-users/", UserListAPI.as_view(), name="asset-user-list"),
-
-    # User Master CRUD
-    path("api/user-master/", UserMasterListCreateAPI.as_view(), name="user-master-list-create"),
-    path("api/user-master/<int:pk>/", UserMasterDetailAPI.as_view(), name="user-master-detail"),
-
-    # Utility APIs
-    path("api/assets/generate-tag/", GenerateAssetTagAPI.as_view(), name="asset-generate-tag"),
-    path("api/assets/<int:pk>/generate-qr/", GenerateQRCodeAPI.as_view(), name="asset-generate-qr"),
-    path("api/assets/<int:pk>/qr-code/", FetchQRCodeAPI.as_view(), name="asset-fetch-qr"),
-    path("api/assets/<int:pk>/documents/", AssetDocumentUploadAPI.as_view(), name="asset-document-upload"),
-    path("api/assets/<int:pk>/documents/<int:doc_id>/", AssetDocumentDeleteAPI.as_view(), name="asset-document-delete"),
-
-    # Depreciation APIs
-    path("api/assets/<int:pk>/depreciation/calculate/", CalculateDepreciationAPI.as_view(), name="asset-depreciation-calculate"),
-    path("api/assets/<int:pk>/depreciation/history/", DepreciationHistoryAPI.as_view(), name="asset-depreciation-history"),
-
-    # PO Validation
-    path("api/assets/validate-po/", ValidatePurchaseOrderAPI.as_view(), name="asset-validate-po"),
-
-    # Bulk Upload
-    path("api/assets/bulk-upload/", AssetBulkUploadAPI.as_view(), name="asset-bulk-upload"),
-
-    # Asset Reports
-    path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
-
-    # User Role Info (RBAC)
-    path("api/user-role-info/", UserRoleInfoAPI.as_view(), name="user-role-info"),
 
     # Asset Transfer
     path("api/transfers/", AssetTransferAPI.as_view(), name="asset-transfer"),
