@@ -40,6 +40,10 @@ from core.models.menu_group import MenuGroupModel
 from core.models.menu_sub_group import MenuSubGroupModel
 from core.models.menu import MenuModel
 
+from core.models.user_menu_group import UserMenuGroupModel
+from core.models.user_menu_sub_group import UserMenuSubGroupModel
+from core.models.user_menu import UserMenuModel
+
 
 # Menu permission
 # Menu permission

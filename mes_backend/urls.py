@@ -117,7 +117,7 @@ from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 
 
-from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
 
 
@@ -615,10 +615,12 @@ urlpatterns = [
     path("api/admin/save_menu/", SaveMenu.as_view()),
     path("api/admin/get_menu/<int:pk>/", getMenu.as_view()),
 
+    path("api/admin/get_menu_config/<int:role_id>/", getMenuConfig.as_view()),    
+    path("api/admin/save_menu_config/",saveMenuConfig.as_view()), 
     # menu config
     # menu config
 
-    
+
     path('api/party/bulk-upload/', PartyBulkUploadAPI.as_view()),
     path('api/currency/bulk-upload/', CurrencyBulkUploadAPI.as_view()),
     path("api/hsn/bulk-upload/", HsnBulkUploadAPI.as_view()),

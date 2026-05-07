@@ -11,7 +11,10 @@ class MenuSubGroupModel(models.Model):
     unique_id = models.CharField(max_length=100)    
     s_no = models.IntegerField()
     name = models.CharField(max_length=100)        
-    status = models.BooleanField(default=True) 
+    status = models.BooleanField(default=True)    
+    icon = models.CharField(max_length=100)     
+
+    type = models.CharField(max_length=100, default='collapse')       
 
     created_time = models.DateTimeField(auto_now_add=True)
     updated_time = models.DateTimeField(auto_now=True)
@@ -20,3 +23,4 @@ class MenuSubGroupModel(models.Model):
 
     class Meta:
         db_table = "core_menu_sub_group"
+        ordering = ['s_no']

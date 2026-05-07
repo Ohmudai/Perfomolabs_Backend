@@ -10,10 +10,12 @@ from core.models.menu_sub_group import MenuSubGroupModel
 from core.models.menu import MenuModel
 
 from core.serializers.menu import MenuGroupSerializer, MenuSubGroupSerializer, MenuSerializer
+from core.serializers.menu_config import MenuGroupSaveSerializer
 
 
 from rest_framework.pagination import PageNumberPagination
 from django.db.models import Q
+import json
 
 
 
@@ -260,3 +262,62 @@ class getMenu(APIView):
         serializer = MenuSerializer(instance)
 
         return api_response('false',0,'','', serializer.data, 200)  
+    
+
+class getMenuConfig(APIView):
+
+    def post(self, request, role_id):
+
+        return_data = {}
+
+        GroupQ  = "select x.*, ifnull(y.id, '') as id from (select name, id as group_id, unique_id, s_no from core_menu_group where status = %s)x left join (select id, group_id from core_user_menu_group where role_id = %s)y on x.group_id = y.group_id group by group_id;"
+ 
+        return_data['group_list'] = list(RawQueryService.fetch_all(GroupQ, [1, role_id]))
+
+        for group in return_data['group_list'] :
+            
+            group['checked'] = True if group['id'] != '' else False
+
+            SubGroupQ = "select x.*, ifnull(y.id, '') as id,s_no from (select id as sub_group_id, unique_id, name , s_no from core_menu_sub_group where menu_group_id ='%s' order by s_no)x left join (select id, role_id, group_id, sub_group_id from core_user_menu_sub_group where role_id = %s and group_id =' %s')y on x.sub_group_id = y.sub_group_id group by sub_group_id Order by s_no;"
+
+            group['sub_group_list'] = list(RawQueryService.fetch_all(SubGroupQ, [group['group_id'], role_id, group['group_id']] ))
+
+            for sgp in group['sub_group_list'] :
+                
+                sgp['checked'] = True if sgp['id'] != '' else False
+
+                MenuQ = "select x.*, ifnull(y.id, '') as id , ifnull(y.add_rights, false) as add_rights, ifnull(y.edit_rights, false) as edit_rights, ifnull(y.delete_rights, false) as delete_rights, ifnull(y.view_rights, false) as view_rights, ifnull(y.homepage, false) as homepage from (select id as menu_id, menu_group_id, menu_sub_group_id, unique_id, name, url from core_menu where menu_group_id = '%s' and menu_sub_group_id = '%s')x left join (select id, role_id, group_id, sub_group_id, menu_id, add_rights, edit_rights, delete_rights, view_rights, homepage from core_user_menu where role_id  = %s and group_id = '%s' and sub_group_id  = '%s')y on x.menu_id = y.menu_id"
+
+                sgp['menu_list'] = list(RawQueryService.fetch_all(MenuQ, [group['group_id'], sgp['sub_group_id'], role_id, group['group_id'], sgp['sub_group_id']] ))
+
+                for menu in sgp['menu_list'] :
+                    
+                    menu['checked'] = True if menu['id'] != '' else False
+
+
+        return api_response('false',0,'','', return_data, 200)  
+    
+
+
+class saveMenuConfig(APIView) :
+    
+    def post(self, request) :     
+
+        data = request.data
+
+        if isinstance(data, dict) or hasattr(data, 'get'):
+            json_string = data.get('value') 
+
+            if isinstance(json_string, list):
+                json_string = json_string[0]
+
+            ndata = json.loads(json_string)
+
+            serializer = MenuGroupSaveSerializer(data=ndata)
+
+            if serializer.is_valid():
+                    serializer.save()        
+                    return api_response('true', '', 'success','Plies updated', '' ,'',200)
+                            
+            else :                
+                return api_response('false','', 'error','', serializer.errors,'',500) 

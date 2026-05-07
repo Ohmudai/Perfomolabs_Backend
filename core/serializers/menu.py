@@ -18,7 +18,7 @@ class MenuSubGroupSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MenuSubGroupModel
-        fields = ['id', 's_no', 'name', 'status','menu_group_id','unique_id']
+        fields = ['id', 's_no', 'name', 'status','menu_group_id','unique_id','icon']
 
 
 class MenuSerializer(serializers.ModelSerializer): 
@@ -28,4 +28,4 @@ class MenuSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MenuModel
-        fields = ['id', 'unique_id', 's_no', 'name', 'url', 'status',  'menu_group_id', 'menu_sub_group_id']
+        fields = ['id', 'unique_id', 's_no', 'name', 'url', 'status',  'menu_group_id', 'menu_sub_group_id','icon']

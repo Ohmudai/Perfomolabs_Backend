@@ -14,7 +14,10 @@ class MenuModel(models.Model):
     s_no = models.IntegerField()
     name = models.CharField(max_length=100)        
     url = models.CharField(max_length=100)        
-    status = models.BooleanField(default=True) 
+    status = models.BooleanField(default=True)    
+    icon = models.CharField(max_length=100)     
+
+    type = models.CharField(max_length=100, default='item')   
 
     created_time = models.DateTimeField(auto_now_add=True)
     updated_time = models.DateTimeField(auto_now=True)
@@ -23,3 +26,4 @@ class MenuModel(models.Model):
 
     class Meta:
         db_table = "core_menu"
+        ordering = ['s_no']
