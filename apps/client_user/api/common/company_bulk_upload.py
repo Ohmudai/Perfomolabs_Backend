@@ -67,138 +67,150 @@ class CompanyBulkUploadAPI(APIView):
         ext = os.path.splitext(file.name)[1].lower()
         data = []
 
-        if ext == ".csv":
-            decoded = file.read().decode("utf-8")
-            reader = csv.DictReader(io.StringIO(decoded))
-            for row in reader:
-                data.append({k.strip().lower(): v for k, v in row.items()})
+        try:
+            if ext == ".csv":
+                decoded = file.read().decode("utf-8")
+                reader = csv.DictReader(io.StringIO(decoded))
+                for row in reader:
+                    data.append({k.strip().lower(): v for k, v in row.items()})
 
-        else:
-            wb = openpyxl.load_workbook(file)
-            sheet = wb.active
+            elif ext in [".xls", ".xlsx"]:
+                wb = openpyxl.load_workbook(file)
+                sheet = wb.active
 
-            headers = [str(c.value).strip().lower() for c in sheet[1]]
+                headers = [str(c.value).strip().lower() for c in sheet[1]]
 
-            for row in sheet.iter_rows(min_row=2, values_only=True):
-                data.append(dict(zip(headers, row)))
+                for row in sheet.iter_rows(min_row=2, values_only=True):
+                    data.append(dict(zip(headers, row)))
+
+        except Exception as e:
+            raise Exception(f"File reading failed: {str(e)}")
 
         return data
 
     def _save_error_file(self, errors):
-        folder = os.path.join(settings.BASE_DIR, "bulkUploadError")
-        os.makedirs(folder, exist_ok=True)
+        try:
+            folder = os.path.join(settings.BASE_DIR, "bulkUploadError")
+            os.makedirs(folder, exist_ok=True)
 
-        filename = f"company_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        path = os.path.join(folder, filename)
+            filename = f"company_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+            path = os.path.join(folder, filename)
 
-        with open(path, "w", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow(["row", "error"])
-            for err in errors:
-                writer.writerow([err["row"], err["error"]])
+            with open(path, "w", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(["row_number", "error"])
+                for err in errors:
+                    writer.writerow([err["row"], err["error"]])
+
+        except Exception as e:
+            print("Error saving error file:", str(e))
 
     def post(self, request):
-        file = request.FILES.get("file")
-
-        if not file:
-            return Response({"error": "File required"}, status=400)
-
-        if not file.name.lower().endswith(self.ALLOWED_EXTENSIONS):
-            return Response({"error": "Invalid file type"}, status=400)
-
         try:
+            file = request.FILES.get("file")
+
+            if not file:
+                return Response({"error": "File required"}, status=400)
+
+            if not file.name.lower().endswith(self.ALLOWED_EXTENSIONS):
+                return Response({"error": "Invalid file type"}, status=400)
+
             rows = self._read_file(file)
+
+            if not rows:
+                return Response({"error": "Empty file"}, status=400)
+
+            headers = list(rows[0].keys())
+            expected_columns = ["name", "phone_no", "address1", "address2", "city", "state", "country", "gst_in", "status"]
+            if not all(col in headers for col in expected_columns):
+                return Response({"error": "Invalid file format. Required columns: name, phone_no, address1, address2, city, state, country, gst_in, status"}, status=400)
+
+            user_email, err = self._get_request_user(request)
+            if err:
+                return Response({"error": err}, status=401)
+
+            now = timezone.now()
+            success = 0
+            errors = []
+
+            for i, row in enumerate(rows, start=1):
+                try:
+                    name = str(row.get("name", "")).strip()
+                    phone = str(row.get("phone_no", "")).strip()
+                    address1 = str(row.get("address1", "")).strip()
+                    address2 = str(row.get("address2", "")).strip()
+                    city = str(row.get("city", "")).strip()
+                    state = str(row.get("state", "")).strip()
+                    country = str(row.get("country", "")).strip()
+                    pan = str(row.get("pan_no", "")).strip() or None
+                    gst = str(row.get("gst_in", "")).strip()
+                    status_val = self._parse_status(row.get("status"))
+
+                    if not all([name, phone, address1, address2, city, state, country, gst]):
+                        raise Exception("Missing required fields")
+
+                    if status_val is None:
+                        raise Exception("Invalid status")
+
+                    obj = CompanyMas.objects.filter(
+                        Q(name__iexact=name) | Q(gst_in__iexact=gst)
+                    ).first()
+
+                    if obj:
+                        if obj.status == 1:
+                            raise Exception("Company already exists")
+
+                        # UPDATE
+                        obj.name = name
+                        obj.phone_no = phone
+                        obj.address1 = address1
+                        obj.address2 = address2
+                        obj.city = city
+                        obj.state = state
+                        obj.country = country
+                        obj.pan_no = pan
+                        obj.gst_in = gst
+                        obj.status = status_val
+                        obj.updated_time = now
+                        obj.updated_by = user_email
+                        obj.save()
+
+                    else:
+                        # CREATE
+                        CompanyMas.objects.create(
+                            name=name,
+                            phone_no=phone,
+                            address1=address1,
+                            address2=address2,
+                            city=city,
+                            state=state,
+                            country=country,
+                            pan_no=pan,
+                            gst_in=gst,
+                            status=status_val,
+                            created_time=now,
+                            updated_time=now,
+                            created_by=user_email,
+                            updated_by=user_email,
+                        )
+
+                    success += 1
+
+                except Exception as e:
+                    errors.append({"row": i, "error": str(e)})
+
+            if errors:
+                self._save_error_file(errors)
+
+            return Response({
+                "total_rows": len(rows),
+                "success_count": success,
+                "error_count": len(errors),
+                "errors": errors
+            })
+
         except Exception as e:
-            return Response({"error": str(e)}, status=400)
-
-        if not rows:
-            return Response({"error": "Empty file"}, status=400)
-
-        user_email, err = self._get_request_user(request)
-        if err:
-            return Response({"error": err}, status=401)
-
-        now = timezone.now()
-        success = 0
-        errors = []
-
-        for i, row in enumerate(rows, start=1):
-            try:
-                name = str(row.get("name", "")).strip()
-                phone = str(row.get("phone_no", "")).strip()
-                address1 = str(row.get("address1", "")).strip()
-                address2 = str(row.get("address2", "")).strip()
-                city = str(row.get("city", "")).strip()
-                state = str(row.get("state", "")).strip()
-                country = str(row.get("country", "")).strip()
-                pan = str(row.get("pan_no", "")).strip() or None
-                gst = str(row.get("gst_in", "")).strip()
-                status_val = self._parse_status(row.get("status"))
-
-                # -------- VALIDATION -------- #
-                if not all([name, phone, address1, address2, city, state, country, gst]):
-                    raise Exception("Missing required fields")
-
-                if status_val is None:
-                    raise Exception("Invalid status")
-
-                # -------- CHECK EXIST -------- #
-                obj = CompanyMas.objects.filter(
-                    Q(name__iexact=name) | Q(gst_in__iexact=gst)
-                ).first()
-
-                if obj:
-                    if obj.status == 1:
-                        raise Exception("Company already exists")
-
-                    # UPDATE
-                    obj.name = name
-                    obj.phone_no = phone
-                    obj.address1 = address1
-                    obj.address2 = address2
-                    obj.city = city
-                    obj.state = state
-                    obj.country = country
-                    obj.pan_no = pan
-                    obj.gst_in = gst
-                    obj.status = status_val
-                    obj.updated_time = now
-                    obj.updated_by = user_email
-                    obj.save()
-
-                else:
-                    # CREATE
-                    CompanyMas.objects.create(
-                        name=name,
-                        phone_no=phone,
-                        address1=address1,
-                        address2=address2,
-                        city=city,
-                        state=state,
-                        country=country,
-                        pan_no=pan,
-                        gst_in=gst,
-                        status=status_val,
-                        created_time=now,
-                        updated_time=now,
-                        created_by=user_email,
-                        updated_by=user_email,
-                    )
-
-                success += 1
-
-            except Exception as e:
-                errors.append({"row": i, "error": str(e)})
-
-        if errors:
-            self._save_error_file(errors)
-
-        return Response({
-            "total": len(rows),
-            "success": success,
-            "failed": len(errors),
-            "errors": errors
-        })
+            return Response({"error": "Bulk upload failed", "details": str(e)}, status=500)
 
     def get(self, request):
         objs = CompanyMas.objects.all().order_by("-id")

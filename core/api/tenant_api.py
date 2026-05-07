@@ -122,16 +122,49 @@ class TenantAPI(APIView):
 
         return Response({"status": "success", "message": "Tenant updated"})
 
-    def delete(self, request, tenant_id):
+    # def delete(self, request, tenant_id):
+    #     _, error = self.get_admin_user(request)
+    #     if error:
+    #         return error
+
+    #     tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
+    #     if not tenant:
+    #         return Response({"error": "Tenant not found"}, status=404)
+
+    #     tenant.deleted_at = timezone.now()
+    #     tenant.save()
+
+    #     return Response({"status": "success", "message": "Tenant deleted"})
+    
+    def delete(self, request):
         _, error = self.get_admin_user(request)
         if error:
             return error
 
-        tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).first()
-        if not tenant:
-            return Response({"error": "Tenant not found"}, status=404)
+        tenant_ids = request.data.get("tenant_ids", [])
 
-        tenant.deleted_at = timezone.now()
-        tenant.save()
+        if not isinstance(tenant_ids, list) or not tenant_ids:
+            return Response(
+                {"error": "tenant_ids must be a non-empty list"},
+                status=400
+            )
 
-        return Response({"status": "success", "message": "Tenant deleted"})
+        tenants = Tenant.objects.filter(
+            id__in=tenant_ids,
+            deleted_at__isnull=True
+        )
+
+        if not tenants.exists():
+            return Response(
+                {"error": "No valid tenants found"},
+                status=404
+            )
+
+        count = tenants.count()
+
+        tenants.update(deleted_at=timezone.now())
+
+        return Response({
+            "status": "success",
+            "message": f"{count} tenants deleted successfully"
+        })

@@ -60,7 +60,9 @@ CORS_ALLOWED_ORIGINS = [
     "https://dev.mes.performolabs.in",
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
-    "http://localhost:56647"
+    "http://localhost:65080",
+    "http://localhost:63763"
+    
 ]
 
 CORS_ALLOW_HEADERS = list(default_headers) + [

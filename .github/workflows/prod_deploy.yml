@@ -25,10 +25,14 @@ on:
         required: true
         default: false
         type: boolean
-      image_tag:
-        description: "Docker image tag (defaults to timestamp)"
+      fake_migration:
+        description: "Optional: AppName.MigrationName to fake migrate (e.g. core.0005_add_field)"
         required: false
         default: ""
+      # image_tag:
+      #   description: "Docker image tag (defaults to timestamp)"
+      #   required: false
+      #   default: ""
       run_seeders:
         description: "Run seeder files (should be run only once for new database)?"
         required: true
@@ -357,6 +361,40 @@ jobs:
 
             # Create backend directories
             sudo mkdir -p /var/docker/mes-prod-backend/{logs,static,media,cache}
+
+            # Run fake migration if provided
+            if [ -n "${{ github.event.inputs.fake_migration }}" ]; then
+              echo "Running fake migration: ${{ github.event.inputs.fake_migration }}"
+              INPUT="${{ github.event.inputs.fake_migration }}"
+              APP_NAME="${INPUT%%.*}"
+              MIGRATION_NAME="${INPUT#*.}"
+              # APP_NAME=$(echo "${{ github.event.inputs.fake_migration }}" | cut -d '.' -f 1)
+              # MIGRATION_NAME=$(echo "${{ github.event.inputs.fake_migration }}" | cut -d '.' -f 2)
+             docker run --rm \
+                --network $NETWORK_NAME \
+                -e DB_NAME="${{ secrets.MYSQL_DATABASE_PROD }}" \
+                -e DB_USER="${{ secrets.MYSQL_USER_PROD }}" \
+                -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_PROD }}" \
+                -e DB_HOST="$MYSQL_CONTAINER" \
+                -e DB_PORT="3306" \
+                $IMAGE_NAME \
+                python manage.py showmigrations $APP_NAME | grep $MIGRATION_NAME || {
+                  echo "ERROR: Migration $APP_NAME.$MIGRATION_NAME not found"
+                  exit 1
+              }
+              echo "Applying fake migration..."
+            docker run --rm \
+              --network $NETWORK_NAME \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_PROD }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_PROD }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_PROD }}" \
+              -e DB_HOST="$MYSQL_CONTAINER" \
+              -e DB_PORT="3306" \
+              $IMAGE_NAME \
+              python manage.py migrate $APP_NAME $MIGRATION_NAME --fake
+
+            echo "FAKE MIGRATION APPLIED: $APP_NAME.$MIGRATION_NAME at $(date)"
+            fi
 
             # Run migrations
             echo "Running migrations..."
