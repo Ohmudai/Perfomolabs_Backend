@@ -1,5 +1,6 @@
 from django.db import models
 
+from apps.client_user.models.Common.company import CompanyMas
 from apps.client_user.models.Common.gray_fabric_type import GrayFabricTypeMas
 from apps.client_user.models.Common.finish_fabric import FinishFabricMas
 from apps.client_user.models.Common.fabric_type import FabricTypeMas
@@ -66,6 +67,12 @@ class CbrEntry(models.Model):
     remarks = models.CharField(max_length=255, blank=True)
     revised_ex_factory_date = models.DateField(null=True, blank=True)
 
+    cmp = models.ForeignKey(
+        CompanyMas,
+        on_delete=models.CASCADE,
+        db_column='cmp_id'   # matches your existing MySQL column
+    )
+
     # ── Audit ─────────────────────────────────────────────────
     created_time = models.DateTimeField(auto_now_add=True)
     updated_time = models.DateTimeField(auto_now=True)
@@ -116,6 +123,8 @@ class CbrEntryEmblishDet(models.Model):
     created_by = models.CharField(max_length=255)
     updated_by = models.CharField(max_length=255)
     session_id = models.CharField(max_length=255)
+
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         db_table = "cbr_entry_emblish_det"

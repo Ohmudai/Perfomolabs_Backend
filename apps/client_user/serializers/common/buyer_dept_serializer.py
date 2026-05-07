@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.client_user.models.Common.fabric_type import BuyerDeptMas
+from apps.client_user.models.Common.buyer_dept import BuyerDeptMas
 
 class BuyerDeptSerializer(serializers.ModelSerializer):
     class Meta:
@@ -15,7 +15,7 @@ class BuyerDeptSerializer(serializers.ModelSerializer):
         instance = self.instance
         errors = {}
 
-        # Check duplicate Fabric Type Name
+        # Check duplicate Buyer Dept Name
         name = data.get('name', '').strip() if data.get('name') else ''
         if name:
             query = BuyerDeptMas.objects.filter(name__iexact=name)

@@ -45,6 +45,9 @@ from apps.client_user.serializers.common.marketing_manager_serializer import Mar
 from apps.client_user.models.Common.merchandiser_mas import MerchantMas
 from apps.client_user.serializers.common.merchandiser_serializer import MerchantMasSerializer
 
+from apps.client_user.models.Common.buyer_dept import BuyerDeptMas
+from apps.client_user.serializers.common.buyer_dept_serializer import BuyerDeptSerializer
+
 
 ## ─── Gray Fabric Type ──────────────────────────────────────────────────────────
 
@@ -1102,4 +1105,114 @@ class GetUserSB(APIView, UserMixin):
 
         Query = "SELECT user_id AS value, username AS name FROM users WHERE tenant_id = %s;"
         data = RawQueryService.fetch_all(Query, [tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)
+
+
+## Buyer Department Master    
+## Buyer Department Master    
+
+class GetBuyerDeptList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data       = BuyerDeptMas.objects.filter(tenant_id=tenant_id)
+        serializer = BuyerDeptSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class BuyerDeptMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data             = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+
+        if BuyerDeptMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Buyer Department already exists', '', '')
+
+        serializer = BuyerDeptSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(
+                tenant_id=tenant_id,
+                created_time=timezone.now(),
+                updated_time=timezone.now()
+            )
+            return api_response('true', 0, 'success', 'Buyer Department Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class BuyerDeptMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj        = get_object_or_404(BuyerDeptMas, id=id, tenant_id=tenant_id)
+        serializer = BuyerDeptSerializer(obj)
+        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj  = get_object_or_404(BuyerDeptMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if BuyerDeptMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Buyer Department already exists', '', '')
+
+        serializer = BuyerDeptSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetBuyerDeptSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        query     = "SELECT id AS value, name FROM buyer_dept_mas WHERE status = %s AND tenant_id = %s;"
+        data      = RawQueryService.fetch_all(query, [1, tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)
+    
+## Buyer Department Master    
+## Buyer Department Master    
+
+
+class GetSizeGroupSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        query     = "SELECT id AS value, name FROM size_group_mas WHERE status = %s AND tenant_id = %s;"
+        data      = RawQueryService.fetch_all(query, [1, tenant_id])
         return api_response('false', '', 'success', '', data, '', 200)

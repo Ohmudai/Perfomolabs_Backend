@@ -271,7 +271,7 @@ class TenantListCreateAPI(APIView, UserMixin):
 
         try:
             tenants = Tenant.objects.filter(
-                company_id=admin_user.company_id,
+                tenant_id= admin_user.tenant_id,
                 deleted_at__isnull=True
             ).order_by('-id')
 
@@ -302,7 +302,7 @@ class TenantListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            # company_id = admin_user.company_id
+            # tenant_id= admin_user.tenant_id
             data = parse_request_data(request)
 
             serializer = TenantSerializer(data=data)
@@ -357,7 +357,7 @@ class TenantDetailAPI(APIView,UserMixin):
         try:
             return Tenant.objects.get(
                 pk=pk,
-                company_id=admin_user.company_id,
+                tenant_id= admin_user.tenant_id,
                 deleted_at__isnull=True
             )
         except Tenant.DoesNotExist:
@@ -479,7 +479,7 @@ class ColorListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            colors = ColorMas.objects.filter(company_id=admin_user.company_id ).order_by('-id')
+            colors = ColorMas.objects.filter(tenant_id= admin_user.tenant_id ).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(colors, request)
@@ -560,7 +560,7 @@ class ColorDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return ColorMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return ColorMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except ColorMas.DoesNotExist:
             return None
 
@@ -688,7 +688,7 @@ class FabricTypeListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            fabric_types = FabricTypeMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            fabric_types = FabricTypeMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(fabric_types, request)
@@ -769,7 +769,7 @@ class FabricTypeDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return FabricTypeMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return FabricTypeMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except FabricTypeMas.DoesNotExist:
             return None
 
@@ -897,7 +897,7 @@ class FinishFabricListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            finish_fabrics = FinishFabricMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            finish_fabrics = FinishFabricMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(finish_fabrics, request)
@@ -978,7 +978,7 @@ class FinishFabricDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return FinishFabricMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return FinishFabricMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except FinishFabricMas.DoesNotExist:
             return None
 
@@ -1184,7 +1184,7 @@ class GrayFabricTypeDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return GrayFabricTypeMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return GrayFabricTypeMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except GrayFabricTypeMas.DoesNotExist:
             return None
 
@@ -1394,7 +1394,7 @@ class BuyerDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return BuyerMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return BuyerMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except BuyerMas.DoesNotExist:
             return None
 
@@ -1522,7 +1522,7 @@ class SizeListCreateAPI(APIView,UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            sizes = SizeMas.objects.filter(company_id = admin_user.company_id).order_by('-id')
+            sizes = SizeMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(sizes, request)
@@ -1603,7 +1603,7 @@ class SizeDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return SizeMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return SizeMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except SizeMas.DoesNotExist:
             return None
 
@@ -1738,7 +1738,7 @@ class SizeGroupListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            size_groups = SizeGroupMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            size_groups = SizeGroupMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(size_groups, request)
@@ -1819,7 +1819,7 @@ class SizeGroupDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return SizeGroupMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return SizeGroupMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except SizeGroupMas.DoesNotExist:
             return None
 
@@ -1954,7 +1954,7 @@ class PartyListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            parties = PartyMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            parties = PartyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(parties, request)
@@ -2035,7 +2035,7 @@ class PartyDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return PartyMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return PartyMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except PartyMas.DoesNotExist:
             return None
 
@@ -2171,7 +2171,7 @@ class CurrencyListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            currencies = CurrencyMas.objects.filter(company_id= admin_user.company_id).order_by('-id')
+            currencies = CurrencyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(currencies, request)
@@ -2387,7 +2387,7 @@ class HsnListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            hsns = HsnMas.objects.filter(company_id= admin_user.company_id).order_by('-id')
+            hsns = HsnMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(hsns, request)
@@ -2601,7 +2601,7 @@ class UomListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            uoms = UomMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            uoms = UomMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(uoms, request)
@@ -2682,7 +2682,7 @@ class UomDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return UomMas.objects.get(pk=pk, company_id = admin_user.company_id)
+            return UomMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except UomMas.DoesNotExist:
             return None
 

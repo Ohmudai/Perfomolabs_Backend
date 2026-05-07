@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.db import connection, transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -31,27 +33,47 @@ class OrderEntrySaveAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         try:
-            data    = json.loads(request.data.get('value')) if request.data.get('value') else request.data
-            save_id = data.get('id') or None
+            raw_data = request.data.get('value')
+            data     = json.loads(raw_data) if raw_data else dict(request.data)
+            save_id  = data.get('id') or None
+
+            # ── Clean nullable FK fields ──────────────────────────────────
+            nullable_fk_fields = [
+                'style_type_id', 'season_id', 'buyer_style_id',
+                'gray_fabric_type_id', 'sustain_fab_id', 'booking_acc_id',
+                'buyer_dept_id', 'revised_ex_factory_date',
+            ]
+            for field in nullable_fk_fields:
+                if data.get(field) in ('', 'null', 0, '0', None):
+                    data[field] = None
+
+            # ── Clean multi-select fields ─────────────────────────────────
+            for field in ['emplishment_id', 'fabric_type_id']:
+                val = data.get(field)
+                if isinstance(val, list):
+                    data[field] = ','.join(str(v) for v in val)
+                elif val is None:
+                    data[field] = ''
+
+            data['created_by'] = '1'
+            data['updated_by'] = '1'
+            data['session_id'] = '1'
 
             # ── UPDATE ────────────────────────────────────────────────────
             if save_id:
                 try:
-                    instance = CbrEntry.objects.using(tenant_id).get(id=save_id)
+                    # ✅ filter by tenant_id field — no .using()
+                    instance = CbrEntry.objects.get(id=save_id, tenant_id=tenant_id)
                 except CbrEntry.DoesNotExist:
                     return api_response('false', 1, 'error', 'CBR Entry not found', '', '')
 
                 cbr_img_url = data.get('cbr_img_url', '')
                 if cbr_img_url:
-                    img_data = _save_cbr_image('cbr_entry', data.get('cbr_no'), cbr_img_url)
+                    img_data         = _save_cbr_image('cbr_entry', data.get('cbr_no'), cbr_img_url)
                     data['cbr_img_url'] = img_data.get('url') or cbr_img_url
 
                 if str(instance.revised_ex_factory_date) != str(data.get('revised_ex_factory_date', '')):
                     data['plan_revised'] = 0
-
-                data['created_by'] = 1
-                data['updated_by'] = 1
-                data['session_id'] = 1
 
                 serializer = CbrEntrySerializer(instance, data=data, partial=True)
                 if not serializer.is_valid():
@@ -64,7 +86,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                     month         = data.get('month')
                     pre_month     = data.get('pre_month')
                     cmp_id        = data.get('cmp_id')
-                    order_qty     = int(data.get('order_qty', 0))
+                    order_qty     = int(data.get('order_qty',     0))
                     pre_order_qty = int(data.get('pre_order_qty', 0))
 
                     if month != pre_month or order_qty != pre_order_qty:
@@ -81,7 +103,6 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                     [month, cmp_id, tenant_id]
                                 )
                                 cnt = cursor.fetchone()[0]
-
                                 if cnt > 0:
                                     cursor.execute(
                                         "UPDATE tr_capacity_entry SET allotted_pcs = allotted_pcs + %s "
@@ -106,69 +127,91 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 # ── Embellishment details ─────────────────────────────────
                 emblish_list = data.get('emblish_list', [])
                 for item in emblish_list:
-                    item['cbr_entry'] = cbr_entry.id
-                    item['created_by'] = 1
-                    item['updated_by'] = 1
-                    item['session_id'] = 1
+                    emb_data = {
+                        'cbr_entry':      cbr_entry.id,
+                        'emblish_mas_id': item.get('emblish_mas_id'),
+                        'per_garment':    item.get('per_garment',   0),
+                        'order_tot_qty':  item.get('order_tot_qty', 0),
+                        'created_by':     '1',
+                        'updated_by':     '1',
+                        'session_id':     '1',
+                    }
                     item_id = item.get('id') or None
-
                     if item_id:
                         try:
-                            emb_instance = CbrEntryEmblishDet.objects.using(tenant_id).get(id=item_id)
-                            emb_ser = CbrEntryEmblishDetSerializer(emb_instance, data=item, partial=True)
+                            emb_instance = CbrEntryEmblishDet.objects.get(id=item_id)
+                            emb_ser      = CbrEntryEmblishDetSerializer(emb_instance, data=emb_data, partial=True)
                         except CbrEntryEmblishDet.DoesNotExist:
-                            emb_ser = CbrEntryEmblishDetSerializer(data=item)
+                            emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
                     else:
-                        emb_ser = CbrEntryEmblishDetSerializer(data=item)
+                        emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
 
                     if not emb_ser.is_valid():
                         return api_response('false', 1, 'error', 'Embellishment validation failed', emb_ser.errors, '')
-
                     emb_ser.save()
 
-                    pre_qty   = int(item.get('pre_order_tot_qty', 0))
-                    order_qty = int(item.get('order_tot_qty', 0))
-                    diff_qty  = order_qty - pre_qty
+                    diff_qty = int(item.get('order_tot_qty', 0)) - int(item.get('pre_order_tot_qty', 0))
                     _add_allotted_capacity(data.get('month'), item.get('emblish_mas_id'), diff_qty, tenant_id)
 
                 return api_response('true', 0, 'success', 'CBR ENTRY Updated!', '', '')
 
             # ── CREATE ────────────────────────────────────────────────────
             else:
-                if CbrEntry.objects.using(tenant_id).filter(style_id=data.get('style_id')).exists():
+                # ✅ filter by tenant_id field — no .using()
+                if CbrEntry.objects.filter(style_id=data.get('style_id'), tenant_id=tenant_id).exists():
                     return api_response('true', 1, 'error', 'Style No Already Exists In Order Entry!', '', '')
 
-                max_cbr = CbrEntry.objects.using(tenant_id).aggregate(max_no=Max('cbr_no'))['max_no'] or 0
+                max_cbr        = CbrEntry.objects.filter(tenant_id=tenant_id).aggregate(
+                                     max_no=Max('cbr_no')
+                                 )['max_no'] or 0
                 data['cbr_no'] = max_cbr + 1
 
                 cbr_img_url = data.get('cbr_img_url', '')
                 if cbr_img_url:
-                    img_data = _save_cbr_image('cbr_entry', data['cbr_no'], cbr_img_url)
+                    img_data         = _save_cbr_image('cbr_entry', data['cbr_no'], cbr_img_url)
                     data['cbr_img_url'] = img_data.get('url') or cbr_img_url
 
                 serializer = CbrEntrySerializer(data=data)
                 if not serializer.is_valid():
                     return api_response('false', 1, 'error', 'Validation failed', serializer.errors, '')
 
-                cbr_entry = serializer.save()
+                # ✅ Pass tenant_id to save() — same pattern as FabricTypeMasAPI
+                cbr_entry = serializer.save(
+                    tenant_id=tenant_id,
+                    created_time=timezone.now(),
+                    updated_time=timezone.now()
+                )
 
+                # ── Embellishment details ─────────────────────────────────
                 emblish_list = data.get('emblish_list', [])
                 for item in emblish_list:
-                    item['cbr_entry'] = cbr_entry.id
-                    item['created_by'] = 1
-                    item['updated_by'] = 1
-                    item['session_id'] = 1
-                    emb_ser = CbrEntryEmblishDetSerializer(data=item)
+                    emb_data = {
+                        'cbr_entry':      cbr_entry.id,
+                        'emblish_mas_id': item.get('emblish_mas_id'),
+                        'per_garment':    item.get('per_garment',   0),
+                        'order_tot_qty':  item.get('order_tot_qty', 0),
+                        'created_by':     '1',
+                        'updated_by':     '1',
+                        'session_id':     '1',
+                    }
+                    emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
                     if not emb_ser.is_valid():
                         return api_response('false', 1, 'error', 'Embellishment validation failed', emb_ser.errors, '')
                     emb_ser.save()
-                    _add_allotted_capacity(data.get('month'), item.get('emblish_mas_id'), item.get('order_tot_qty', 0), tenant_id)
+                    _add_allotted_capacity(
+                        data.get('month'),
+                        item.get('emblish_mas_id'),
+                        item.get('order_tot_qty', 0),
+                        tenant_id
+                    )
 
                 return api_response('true', 0, 'success', 'CBR ENTRY Saved!', data['cbr_no'], '')
 
         except Exception as e:
             import traceback; print(traceback.format_exc())
             return api_response('false', 1, 'error', str(e), '', '')
+   
+
 
 
 # =====================================================
@@ -572,14 +615,40 @@ class UpdatePOEntryAPI(APIView, UserMixin):
             po_qty           = post_data.get('po_qty')
             po_items         = post_data.get('po_items', [])
             removed_po_items = post_data.get('removed_po_items', [])
-            user             = request.user.username
+            user             = str(request.user)
             now              = datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+
+            # ✅ Helper — converts '' / None / 'null' → None for date fields
+            def clean_date(val):
+                if not val or str(val).strip() in ('', 'null', 'None', '0000-00-00'):
+                    return None
+                return val
+
+            # ✅ Helper — converts '' / None to None for int FK fields  
+            def clean_int(val, default=0):
+                try:
+                    return int(val) if val not in ('', None, 'null') else default
+                except (ValueError, TypeError):
+                    return default
 
             with connection.cursor() as cursor:
 
-                # ── Save PO Items ──────────────────────────────────────
+                # ── Save PO Items ──────────────────────────────────────────
                 for item in po_items:
                     item_id = item.get('id')
+
+                    # ✅ Clean all date and int fields from item
+                    buyer_ord_no   = item.get('buyer_ord_no',   '')
+                    buyer_ord_dt   = '2025-12-01'
+                    buyer_ex_fac_dt= '2025-12-01'
+                    po_no          = item.get('po_no',          '')
+                    po_ex_fac_dt   = clean_date(item.get('po_ex_fac_dt')   or item.get('delivery_date'))
+                    buyer_name     = item.get('buyer_name',     '')
+                    buyer_id       = clean_int(item.get('buyer_id'))
+                    style_no       = item.get('style_no',       '')
+                    style_id       = clean_int(item.get('style_id'))
+                    style_type     = item.get('style_type',     '')
+                    total_ord_qty  = clean_int(item.get('total_ord_qty') or item.get('qty'))
 
                     if item_id:
                         cursor.execute("""
@@ -590,12 +659,10 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                                 total_ord_qty=%s, updated_time=%s, updated_by=%s
                             WHERE id=%s AND tenant_id=%s
                         """, [
-                            item.get('buyer_ord_no', ''), item.get('buyer_ord_dt', ''),
-                            item.get('buyer_ex_fac_dt', ''), item.get('po_no', ''),
-                            item.get('po_ex_fac_dt', ''), item.get('buyer_name', ''),
-                            item.get('buyer_id', 0), item.get('style_no', ''),
-                            item.get('style_id', 0), item.get('style_type', ''),
-                            item.get('total_ord_qty', 0), now, user,
+                            buyer_ord_no, buyer_ord_dt, buyer_ex_fac_dt,
+                            po_no, po_ex_fac_dt, buyer_name, buyer_id,
+                            style_no, style_id, style_type,
+                            total_ord_qty, now, user,
                             item_id, tenant_id
                         ])
                         po_id = item_id
@@ -609,19 +676,20 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                             ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                         """, [
                             cbr_id,
-                            item.get('buyer_ord_no', ''), item.get('buyer_ord_dt', ''),
-                            item.get('buyer_ex_fac_dt', ''), item.get('po_no', ''),
-                            item.get('po_ex_fac_dt', ''), item.get('buyer_name', ''),
-                            item.get('buyer_id', 0), item.get('style_no', ''),
-                            item.get('style_id', 0), item.get('style_type', ''),
-                            item.get('total_ord_qty', 0),
+                            buyer_ord_no, buyer_ord_dt, buyer_ex_fac_dt,
+                            po_no, po_ex_fac_dt, buyer_name, buyer_id,
+                            style_no, style_id, style_type, total_ord_qty,
                             tenant_id, now, now, user, user
                         ])
                         po_id = cursor.lastrowid
 
-                    # ── Save Colors ────────────────────────────────────
+                    # ── Save Colors ────────────────────────────────────────
                     for color in item.get('colors', []):
                         clr_id = color.get('id')
+
+                        color_id    = clean_int(color.get('color_id'))
+                        qty         = clean_int(color.get('qty'))
+                        cut_ord_qty = clean_int(color.get('cut_ord_qty'))
 
                         if clr_id:
                             cursor.execute("""
@@ -629,11 +697,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                                     color_id=%s, qty=%s, cut_ord_qty=%s,
                                     updated_time=%s, updated_by=%s
                                 WHERE id=%s AND tenant_id=%s
-                            """, [
-                                color.get('color_id', 0), color.get('qty', 0),
-                                color.get('cut_ord_qty', 0), now, user,
-                                clr_id, tenant_id
-                            ])
+                            """, [color_id, qty, cut_ord_qty, now, user, clr_id, tenant_id])
                             po_clrwise_id = clr_id
                         else:
                             cursor.execute("""
@@ -641,16 +705,15 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                                     po_id, color_id, qty, cut_ord_qty,
                                     tenant_id, created_time, updated_time, created_by, updated_by
                                 ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                            """, [
-                                po_id, color.get('color_id', 0),
-                                color.get('qty', 0), color.get('cut_ord_qty', 0),
-                                tenant_id, now, now, user, user
-                            ])
+                            """, [po_id, color_id, qty, cut_ord_qty, tenant_id, now, now, user, user])
                             po_clrwise_id = cursor.lastrowid
 
-                        # ── Save Sizes ─────────────────────────────────
+                        # ── Save Sizes ─────────────────────────────────────
                         for size in color.get('sizes', []):
-                            size_id = size.get('id')
+                            size_id     = size.get('id')
+                            s_size_id   = clean_int(size.get('size_id'))
+                            s_qty       = clean_int(size.get('qty'))
+                            s_cut_qty   = clean_int(size.get('cut_ord_qty'))
 
                             if size_id:
                                 cursor.execute("""
@@ -658,11 +721,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                                         size_id=%s, qty=%s, cut_ord_qty=%s,
                                         updated_time=%s, updated_by=%s
                                     WHERE id=%s AND tenant_id=%s
-                                """, [
-                                    size.get('size_id', 0), size.get('qty', 0),
-                                    size.get('cut_ord_qty', 0), now, user,
-                                    size_id, tenant_id
-                                ])
+                                """, [s_size_id, s_qty, s_cut_qty, now, user, size_id, tenant_id])
                             else:
                                 cursor.execute("""
                                     INSERT INTO cbr_po_sizewise (
@@ -671,20 +730,19 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                                         tenant_id, created_time, updated_time, created_by, updated_by
                                     ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                                 """, [
-                                    po_id, po_clrwise_id, color.get('color_id', 0),
-                                    size.get('size_id', 0), size.get('qty', 0),
-                                    size.get('cut_ord_qty', 0),
+                                    po_id, po_clrwise_id, color_id,
+                                    s_size_id, s_qty, s_cut_qty,
                                     tenant_id, now, now, user, user
                                 ])
 
-                        # ── Delete removed sizes ───────────────────────
+                        # ── Delete removed sizes ───────────────────────────
                         for rs in color.get('removed_sizes', []):
                             cursor.execute(
                                 "DELETE FROM cbr_po_sizewise WHERE id=%s AND tenant_id=%s",
                                 [rs, tenant_id]
                             )
 
-                    # ── Delete removed colors (+ their sizes) ──────────
+                    # ── Delete removed colors (+ their sizes) ──────────────
                     for crs in item.get('removed_colors', []):
                         cursor.execute(
                             "DELETE FROM cbr_po_sizewise WHERE po_clrwise_id=%s AND tenant_id=%s",
@@ -695,7 +753,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                             [crs, tenant_id]
                         )
 
-                # ── Delete removed PO items ────────────────────────────
+                # ── Delete removed PO items ────────────────────────────────
                 for ri in removed_po_items:
                     cursor.execute(
                         "DELETE FROM cbr_po_sizewise WHERE po_id=%s AND tenant_id=%s",
@@ -710,7 +768,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                         [ri, tenant_id]
                     )
 
-                # ── Update PO qty on CBR ───────────────────────────────
+                # ── Update PO qty on CBR ───────────────────────────────────
                 cursor.execute(
                     "UPDATE cbr_entry SET po_qty=%s WHERE id=%s AND tenant_id=%s",
                     [po_qty, cbr_id, tenant_id]
@@ -826,7 +884,7 @@ class GetPOSizesAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def get(self, request, size_group_id):
+    def post(self, request, size_group_id):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
@@ -854,7 +912,7 @@ class GetPOSizesAPI(APIView, UserMixin):
                     if sm:
                         data.append({'value': sm[0], 'name': sm[1]})
 
-            return api_response('false', 0, '', '', '', data)
+            return api_response('false', 0, '', '', data,'' )
 
         except Exception as e:
             import traceback; print(traceback.format_exc())
