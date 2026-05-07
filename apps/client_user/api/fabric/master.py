@@ -51,7 +51,7 @@ class FabricGodownMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        data['tenant'] = tenant_id
 
         name = data.get('name')
         if MesFabricGodownMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
@@ -118,7 +118,7 @@ class DefectCategoryMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        data['tenant'] = tenant_id
 
         name = data.get('name')
         if MesDefectCategoryMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
@@ -185,7 +185,7 @@ class DefectMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        data['tenant'] = tenant_id
 
         name = data.get('name')
         if MesDefectMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
@@ -252,7 +252,7 @@ class EmbellishmentMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        data['tenant'] = tenant_id
 
         name = data.get('name')
         if MesEmbellishmentMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
@@ -319,7 +319,7 @@ class RackMasAPI(APIView, UserMixin):
         data = json.loads(request.data.get('value'))
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        data['tenant'] = tenant_id
 
         name = data.get('name')
         if MesRackMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
