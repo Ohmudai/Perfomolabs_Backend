@@ -5,7 +5,6 @@ from core.models.company import Company
 
 class SizeGroupMas(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-    company = models.ForeignKey(Company, on_delete=models.CASCADE)
     name = models.CharField(max_length=191)
     size_id = models.CharField(max_length=191)
     status = models.BooleanField()

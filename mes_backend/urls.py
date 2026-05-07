@@ -129,7 +129,7 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishCapacityDataByMonthAPI,
 )
 
-from apps.client_user.api.fabric.order_entry import ( OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI, UnitCapacityDetailAPI, UpdateUnitAllocationAPI
+from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI, UnitCapacityDetailAPI, UpdatePOEntryAPI, UpdateUnitAllocationAPI,GetPOEntryAPI
   
 )
 
@@ -802,6 +802,17 @@ urlpatterns = [
 
     ## Issue TO Line
     ## Issue TO Line
+
+    ##Po entry
+    ##Po entry
+
+    path('api/po-entry/update/',                        UpdatePOEntryAPI.as_view(),  name='update_po_entry'),
+    path('api/po-entry/get/<int:cbr_id>/',              GetPOEntryAPI.as_view(),     name='get_po_entry'),
+    path('api/po-entry/sizes/<int:size_group_id>/',     GetPOSizesAPI.as_view(),     name='get_po_sizes'),
+    ##Po entry
+    ##Po entry
+    ##Po entry
+    
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

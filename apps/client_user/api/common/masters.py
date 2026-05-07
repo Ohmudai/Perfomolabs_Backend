@@ -1312,7 +1312,7 @@ class BuyerListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            buyers = BuyerMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            buyers = BuyerMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(buyers, request)
@@ -1345,6 +1345,7 @@ class BuyerListCreateAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 buyer = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),

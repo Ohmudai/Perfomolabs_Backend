@@ -78,7 +78,7 @@ class GrayFabricTypeMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -87,7 +87,7 @@ class GrayFabricTypeMasAPI(APIView, UserMixin):
 
         serializer = GrayFabricTypeSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'GrayFabricType Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -171,7 +171,7 @@ class FinishFabricMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -180,7 +180,7 @@ class FinishFabricMasAPI(APIView, UserMixin):
 
         serializer = FinishFabricSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'FinishFabric Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -264,7 +264,7 @@ class FabricTypeMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -273,7 +273,7 @@ class FabricTypeMasAPI(APIView, UserMixin):
 
         serializer = FabricTypeSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'FabricType Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -357,7 +357,7 @@ class CurrencyMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -366,7 +366,7 @@ class CurrencyMasAPI(APIView, UserMixin):
 
         serializer = CurrencySerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'Currency Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -450,7 +450,7 @@ class OrderStyleNoMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -459,7 +459,7 @@ class OrderStyleNoMasAPI(APIView, UserMixin):
 
         serializer = OrderStyleNoSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'OrderStyleNo Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -543,7 +543,7 @@ class StyleTypeMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -552,7 +552,7 @@ class StyleTypeMasAPI(APIView, UserMixin):
 
         serializer = StyleTypeSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'StyleType Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -636,7 +636,7 @@ class SeasonMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -645,7 +645,7 @@ class SeasonMasAPI(APIView, UserMixin):
 
         serializer = SeasonSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'Season Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -729,7 +729,7 @@ class CompanyAccountsMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -738,7 +738,7 @@ class CompanyAccountsMasAPI(APIView, UserMixin):
 
         serializer = CompanyAccountsSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'CompanyAccounts Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -822,7 +822,7 @@ class BuyerStyleNoMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # # data['tenant_id'] = tenant_id
 
         name = data.get('name')
 
@@ -831,7 +831,7 @@ class BuyerStyleNoMasAPI(APIView, UserMixin):
 
         serializer = BuyerStyleNoSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'BuyerStyleNo Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -915,7 +915,7 @@ class MarketingManagerMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # # data['tenant_id'] = tenant_id
 
         if 'users_id' in data:
             data['users'] = data.pop('users_id')
@@ -927,7 +927,7 @@ class MarketingManagerMasAPI(APIView, UserMixin):
 
         serializer = MarketingManagerSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'MarketingManager Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
@@ -1018,7 +1018,7 @@ class MerchantMasAPI(APIView, UserMixin):
         data = request.data.copy()
         data['created_by'] = 1
         data['updated_by'] = 1
-        data['tenant_id'] = tenant_id
+        # data['tenant_id'] = tenant_id
 
         if 'users_id' in data:
             data['users'] = data.pop('users_id')
@@ -1030,7 +1030,7 @@ class MerchantMasAPI(APIView, UserMixin):
 
         serializer = MerchantMasSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(created_time=timezone.now(), updated_time=timezone.now())
+            serializer.save(tenant_id=tenant_id,created_time=timezone.now(), updated_time=timezone.now())
             return api_response('true', 0, 'success', 'Merchandiser Added', serializer.data, '')
 
         return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
