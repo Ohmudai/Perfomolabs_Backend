@@ -36,3 +36,12 @@ from .maintenance_api import (
     TechnicianListAPI,
     SparePartListAPI,
 )
+
+from .scheduler_api import (
+    MaintenanceScheduleListCreateAPI,
+    MaintenanceScheduleDetailAPI,
+    ScheduleLogsAPI,
+    AllScheduleLogsAPI,
+    RunSchedulerNowAPI,
+    ScheduleAlertAPI,
+)

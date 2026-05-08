@@ -148,6 +148,15 @@ from apps.maintanance.api.maintenance_api import (
     SparePartListAPI,
 )
 
+from apps.maintanance.api.scheduler_api import (
+    MaintenanceScheduleListCreateAPI,
+    MaintenanceScheduleDetailAPI,
+    ScheduleLogsAPI,
+    AllScheduleLogsAPI,
+    RunSchedulerNowAPI,
+    ScheduleAlertAPI,
+)
+
 urlpatterns = [
     # Django Admin Panel
     path("django-admin/", admin.site.urls),
@@ -621,6 +630,16 @@ urlpatterns = [
     path("api/spare-parts/",                              SparePartListAPI.as_view(),                name="spare-part-list"),
     # Asset Maintenance History
     path("api/assets/<int:asset_id>/maintenance-history/", MaintenanceHistoryAPI.as_view(),          name="maintenance-history"),
+
+    # ── Maintenance Scheduler ────────────────────────────────────────────────
+    # Schedule CRUD
+    path("api/schedules/",                          MaintenanceScheduleListCreateAPI.as_view(), name="schedule-list-create"),
+    path("api/schedules/alerts/",                   ScheduleAlertAPI.as_view(),                 name="schedule-alerts"),
+    path("api/schedules/run-now/",                  RunSchedulerNowAPI.as_view(),               name="schedule-run-now"),
+    path("api/schedules/<int:pk>/",                 MaintenanceScheduleDetailAPI.as_view(),     name="schedule-detail"),
+    path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
+    # All schedule execution logs (cross-schedule)
+    path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
