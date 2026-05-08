@@ -1,4 +1,7 @@
 from .fabric_godown_mas_serializer import FabricGodownMasSerializer
 from .defect_category_mas_serializer import DefectCategoryMasSerializer
 from .defect_mas_serializer import DefectMasSerializer
+from .embellishment_mas_serializer import EmbellishmentMasSerializer
+from .emblish_capacity_entry_serializer import EmblishCapacityEntrySerializer
+from .emblish_capacity_entry_det_serializer import EmblishCapacityEntryDetSerializer
 from .rack_mas_serializer import RackMasSerializer,RackLineDetailsSerializer

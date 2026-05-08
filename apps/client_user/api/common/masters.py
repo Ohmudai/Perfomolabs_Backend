@@ -271,7 +271,7 @@ class TenantListCreateAPI(APIView, UserMixin):
 
         try:
             tenants = Tenant.objects.filter(
-                company_id=admin_user.company_id,
+                tenant_id= admin_user.tenant_id,
                 deleted_at__isnull=True
             ).order_by('-id')
 
@@ -302,7 +302,7 @@ class TenantListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            # company_id = admin_user.company_id
+            # tenant_id= admin_user.tenant_id
             data = parse_request_data(request)
 
             serializer = TenantSerializer(data=data)
@@ -357,7 +357,7 @@ class TenantDetailAPI(APIView,UserMixin):
         try:
             return Tenant.objects.get(
                 pk=pk,
-                company_id=admin_user.company_id,
+                tenant_id= admin_user.tenant_id,
                 deleted_at__isnull=True
             )
         except Tenant.DoesNotExist:
@@ -479,7 +479,7 @@ class ColorListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            colors = ColorMas.objects.filter(company_id=admin_user.company_id ).order_by('-id')
+            colors = ColorMas.objects.filter(tenant_id= admin_user.tenant_id ).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(colors, request)
@@ -560,7 +560,7 @@ class ColorDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return ColorMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return ColorMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except ColorMas.DoesNotExist:
             return None
 
@@ -592,7 +592,7 @@ class ColorDetailAPI(APIView, UserMixin):
             'type': 'success'
         }, status=200)
 
-    def put(self, request, pk):
+    def post(self, request, pk):
         """
         Update color
         """
@@ -688,7 +688,7 @@ class FabricTypeListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            fabric_types = FabricTypeMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            fabric_types = FabricTypeMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(fabric_types, request)
@@ -769,7 +769,7 @@ class FabricTypeDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return FabricTypeMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return FabricTypeMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except FabricTypeMas.DoesNotExist:
             return None
 
@@ -897,7 +897,7 @@ class FinishFabricListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            finish_fabrics = FinishFabricMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            finish_fabrics = FinishFabricMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(finish_fabrics, request)
@@ -978,7 +978,7 @@ class FinishFabricDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return FinishFabricMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return FinishFabricMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except FinishFabricMas.DoesNotExist:
             return None
 
@@ -1184,7 +1184,7 @@ class GrayFabricTypeDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return GrayFabricTypeMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return GrayFabricTypeMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except GrayFabricTypeMas.DoesNotExist:
             return None
 
@@ -1312,7 +1312,7 @@ class BuyerListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            buyers = BuyerMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            buyers = BuyerMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(buyers, request)
@@ -1345,6 +1345,7 @@ class BuyerListCreateAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 buyer = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),
@@ -1393,7 +1394,7 @@ class BuyerDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return BuyerMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return BuyerMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except BuyerMas.DoesNotExist:
             return None
 
@@ -1521,7 +1522,7 @@ class SizeListCreateAPI(APIView,UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            sizes = SizeMas.objects.filter(company_id = admin_user.company_id).order_by('-id')
+            sizes = SizeMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(sizes, request)
@@ -1602,7 +1603,7 @@ class SizeDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return SizeMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return SizeMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except SizeMas.DoesNotExist:
             return None
 
@@ -1737,7 +1738,7 @@ class SizeGroupListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            size_groups = SizeGroupMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            size_groups = SizeGroupMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(size_groups, request)
@@ -1818,7 +1819,7 @@ class SizeGroupDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return SizeGroupMas.objects.get(pk=pk, company_id= admin_user.company_id)
+            return SizeGroupMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except SizeGroupMas.DoesNotExist:
             return None
 
@@ -1953,7 +1954,7 @@ class PartyListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            parties = PartyMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            parties = PartyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(parties, request)
@@ -2034,7 +2035,7 @@ class PartyDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return PartyMas.objects.get(pk=pk, company_id=admin_user.company_id)
+            return PartyMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except PartyMas.DoesNotExist:
             return None
 
@@ -2170,7 +2171,7 @@ class CurrencyListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            currencies = CurrencyMas.objects.filter(company_id= admin_user.company_id).order_by('-id')
+            currencies = CurrencyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(currencies, request)
@@ -2283,7 +2284,7 @@ class CurrencyDetailAPI(APIView, UserMixin):
             'type': 'success'
         }, status=200)
 
-    def put(self, request, pk):
+    def post(self, request, pk):
         """
         Update currency
         """
@@ -2386,7 +2387,7 @@ class HsnListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            hsns = HsnMas.objects.filter(company_id= admin_user.company_id).order_by('-id')
+            hsns = HsnMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(hsns, request)
@@ -2600,7 +2601,7 @@ class UomListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            uoms = UomMas.objects.filter(company_id=admin_user.company_id).order_by('-id')
+            uoms = UomMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(uoms, request)
@@ -2681,7 +2682,7 @@ class UomDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return UomMas.objects.get(pk=pk, company_id = admin_user.company_id)
+            return UomMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
         except UomMas.DoesNotExist:
             return None
 
@@ -2803,103 +2804,392 @@ class UomDetailAPI(APIView, UserMixin):
 
 
     
-
-
 # COMMON MASTERS SELECTBOX DATA
 # COMMON MASTERS SELECTBOX DATA
 
-class getPartySB(APIView) :
+class getPartySB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from party_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM party_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
-class getCompanySB(APIView) :
+
+class getCompanySB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from company_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM company_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
-class getBuyerSB(APIView) :
+
+class getMonthSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from buyer_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                concat(year(MIN(date)),'-',DATE_FORMAT(MIN(date),'%%m'),'-','01') as value,
+                concat(SUBSTRING(monthname(MIN(date)),1,3),' - ', year(MIN(date))) as name
+            FROM (
+                SELECT * FROM (
+                    SELECT adddate('2025-01-01', t4.i*10000 + t3.i*1000 + t2.i*100 + t1.i*10 + t0.i) date
+                    FROM 
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t0,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t1,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t2,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t3,
+                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t4
+                ) v
+                WHERE date BETWEEN '2026-01-01' AND '2027-12-01'
+            ) x
+            GROUP BY year(date), month(date)
+            ORDER BY year(date), month(date)
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            []
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
-class getUomSB(APIView) :
+
+class getBuyerSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from uom_mas where is_active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM buyer_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
+
+
+class getUomSB(APIView, UserMixin):
+     
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM uom_mas
+            WHERE is_active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
         
-        return api_response('false','', 'success','',size_data,'',200)
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
-class geColorSB(APIView) :
+
+class geColorSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from color_mas where status = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM color_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
-class getFabtypeSB(APIView) :
+
+class getFabtypeSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_fabric_type where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_fabric_type
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
-class getFabSB(APIView) :
+
+class getFabSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_fabric_mas where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_fabric_mas
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
     
 
-class getMillSB(APIView) :
+class getMillSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_mill_mas where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
-class getProcesssSB(APIView) :
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_mill_mas
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
+
+
+class getProcesssSB(APIView, UserMixin):
      
-    def post(self,request) :
+    def post(self, request):
 
-        Query = "select id as value, name from mes_process_mas where active = %s;"
+        tenant_id, error = self.get_user_tenat_id(request)
 
-        size_data = RawQueryService.fetch_all(Query, [1])
+        if error:
+            return error
 
-        return api_response('false','', 'success','',size_data,'',200)
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM mes_process_mas
+            WHERE active = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
+
+
+class getEmblishSB(APIView, UserMixin):
+     
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+
+        Query = """
+            SELECT 
+                id AS value,
+                name
+            FROM embellishment_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        size_data = RawQueryService.fetch_all(
+            Query,
+            [1, tenant_id]
+        )
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            size_data,
+            '',
+            200
+        )
 
 # COMMON MASTERS SELECTBOX DATA
 # COMMON MASTERS SELECTBOX DATA

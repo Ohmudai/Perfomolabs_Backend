@@ -35,6 +35,8 @@ class MesCuttingFabricRollStkModel(models.Model):
     updated_by = models.IntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
 
     class Meta:
         db_table = "mes_cutting_fabric_roll_stk"

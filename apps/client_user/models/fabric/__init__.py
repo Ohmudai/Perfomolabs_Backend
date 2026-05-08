@@ -13,12 +13,14 @@ from apps.client_user.models.fabric.mes_fab_grn_mas import MesFabricGrnMas
 from apps.client_user.models.fabric.mes_fab_grn_det import MesFabricGrnDet
 from apps.client_user.models.fabric.defect_category_mas import MesDefectCategoryMas
 from apps.client_user.models.fabric.defect_mas import MesDefectMas
+from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
+from apps.client_user.models.fabric.emblish_capacity_entry import MesEmblishCapacityEntry
+from apps.client_user.models.fabric.emblish_capacity_entry_det import MesEmblishCapacityEntryDet
 from apps.client_user.models.fabric.mes_rack_mas import MesRackMas,MesRackLineDetails
 from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
 from apps.client_user.models.fabric.mes_cutting_marker_mas import MesCuttingMarkerMas
 from apps.client_user.models.fabric.mes_cutting_marker_det import MesCuttingMarkerDet
 from apps.client_user.models.fabric.mes_cutting_marker_sizes import MesCuttingMarkerSizes
-from apps.client_user.models.fabric.cbr_entry import CbrEntry 
 from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise 
 from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails 
 from apps.client_user.models.fabric.mes_priority_plan_mas import MesPriorityPlanMasModel 
@@ -45,5 +47,8 @@ from apps.client_user.models.fabric.mes_cutting_fabric_roll_stk import MesCuttin
 from apps.client_user.models.fabric.mes_cut_bundle_stk import MesCutBundleStkModel
 from apps.client_user.models.fabric.mes_cutting_lay_entry_mas import MesCuttingLayEntryMasModel
 from apps.client_user.models.fabric.mes_cutting_lay_entry_det import MesCuttingLayEntryDetModel
+
+
+from apps.client_user.models.fabric.order_entry import CbrEntry,CbrEntryEmblishDet
 from apps.client_user.models.fabric.mes_cut_bundle_piece_stk import MesCutBundlePieceStkModel
 
