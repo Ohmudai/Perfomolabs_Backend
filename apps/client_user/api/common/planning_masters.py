@@ -946,7 +946,9 @@ class MarketingManagerMasDetailAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         obj = get_object_or_404(MarketingManagerMas, id=id, tenant_id=tenant_id)
+
         serializer = MarketingManagerSerializer(obj)
+        
         return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
 
     def post(self, request, id):
