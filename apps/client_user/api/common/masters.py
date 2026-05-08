@@ -489,13 +489,14 @@ class ColorListCreateAPI(APIView, UserMixin):
             return paginator.get_paginated_response(serializer.data, message='Colors fetched successfully')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
+            # return JsonResponse({
+            #     'result': None,
+            #     'status': False,
+            #     'message': str(e),
+            #     'toast': 'true',
+            #     'type': 'error'
+            # }, status=400)
 
     def post(self, request):
         """
@@ -512,6 +513,7 @@ class ColorListCreateAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 color = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),
@@ -534,22 +536,17 @@ class ColorListCreateAPI(APIView, UserMixin):
                     for error in errors:
                         error_messages.append(str(error))
 
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                # return JsonResponse({
+                #     'result': None,
+                #     'status': False,
+                #     'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                #     'toast': 'true',
+                #     'type': 'error'
+                # }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', ' | '.join(error_messages) if error_messages else 'Validation failed', '400')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -574,23 +571,11 @@ class ColorDetailAPI(APIView, UserMixin):
         color = self.get_object(pk, admin_user)
 
         if not color:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Color not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+           return api_response('true', 0, 'error', 'Color Not Found', '', '400')
 
         serializer = ColorSerializer(color)
 
-        return JsonResponse({
-            'result': serializer.data,
-            'status': True,
-            'message': 'Color retrieved successfully',
-            'toast': 'false',
-            'type': 'success'
-        }, status=200)
+        return api_response('false', 0, 'success', '', serializer.data, '200')
 
     def post(self, request, pk):
         """
@@ -602,13 +587,7 @@ class ColorDetailAPI(APIView, UserMixin):
         color = self.get_object(pk, admin_user)
 
         if not color:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Color not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Color not found', '', '404')
 
         try:
             data = parse_request_data(request)
@@ -618,32 +597,14 @@ class ColorDetailAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 color = serializer.save(updated_time=timezone.now())
-
-                return JsonResponse({
-                    'result': ColorSerializer(color).data,
-                    'status': True,
-                    'message': 'Color updated successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=200)
-
+                
+                return api_response('true', 0, 'success', 'Color updated successfully', ColorSerializer(color).data, '200')
+               
             else:
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': str(serializer.errors),
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', str(serializer.errors), '400')               
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400') 
 
     def delete(self, request, pk):
         """
@@ -1322,13 +1283,7 @@ class BuyerListCreateAPI(APIView, UserMixin):
             return paginator.get_paginated_response(serializer.data, message='Buyers fetched successfully')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')            
 
     def post(self, request):
         """
@@ -1352,14 +1307,8 @@ class BuyerListCreateAPI(APIView, UserMixin):
                     updated_by=data.get('updated_by', 'admin')
                 )
 
-                return JsonResponse({
-                    'result': BuyerSerializer(buyer).data,
-                    'status': True,
-                    'message': 'Buyer created successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=201)
-
+                return api_response('true', 0, 'success', 'Buyer created successfully', BuyerSerializer(buyer).data, '200')
+                
             else:
 
                 error_messages = []
@@ -1368,22 +1317,25 @@ class BuyerListCreateAPI(APIView, UserMixin):
                     for error in errors:
                         error_messages.append(str(error))
 
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', ' | '.join(error_messages) if error_messages else 'Validation failed', '400')
+                # return JsonResponse({
+                #     'result': None,
+                #     'status': False,
+                #     'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                #     'toast': 'true',
+                #     'type': 'error'
+                # }, status=400)
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
+
+            # return JsonResponse({
+            #     'result': None,
+            #     'status': False,
+            #     'message': str(e),
+            #     'toast': 'true',
+            #     'type': 'error'
+            # }, status=400)
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -1408,23 +1360,25 @@ class BuyerDetailAPI(APIView, UserMixin):
         buyer = self.get_object(pk, admin_user)
 
         if not buyer:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Buyer not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Buyer not found', '', '400')
+            # return JsonResponse({
+            #     'result': None,
+            #     'status': False,
+            #     'message': 'Buyer not found',
+            #     'toast': 'true',
+            #     'type': 'error'
+            # }, status=404)
 
         serializer = BuyerSerializer(buyer)
 
-        return JsonResponse({
-            'result': serializer.data,
-            'status': True,
-            'message': 'Buyer retrieved successfully',
-            'toast': 'false',
-            'type': 'success'
-        }, status=200)
+        return api_response('false', 0, 'success', '', serializer.data, '200')
+        # return JsonResponse({
+        #     'result': serializer.data,
+        #     'status': True,
+        #     'message': 'Buyer retrieved successfully',
+        #     'toast': 'false',
+        #     'type': 'success'
+        # }, status=200)
 
     def put(self, request, pk):
         """
@@ -1436,13 +1390,7 @@ class BuyerDetailAPI(APIView, UserMixin):
         buyer = self.get_object(pk, admin_user)
 
         if not buyer:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Buyer not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+           return api_response('true', 0, 'error', 'Buyer not found', '', '404')
 
         try:
             data = parse_request_data(request)
@@ -1453,31 +1401,27 @@ class BuyerDetailAPI(APIView, UserMixin):
 
                 buyer = serializer.save(updated_time=timezone.now())
 
-                return JsonResponse({
-                    'result': BuyerSerializer(buyer).data,
-                    'status': True,
-                    'message': 'Buyer updated successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=200)
+                # return JsonResponse({
+                #     'result': BuyerSerializer(buyer).data,
+                #     'status': True,
+                #     'message': 'Buyer updated successfully',
+                #     'toast': 'true',
+                #     'type': 'success'
+                # }, status=200)
+                return api_response('true', 0, 'success', 'Buyer updated successfully', BuyerSerializer(buyer).data, '200')
 
             else:
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': str(serializer.errors),
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', BuyerSerializer(buyer).data, '400')
+                # return JsonResponse({
+                #     'result': None,
+                #     'status': False,
+                #     'message': str(serializer.errors),
+                #     'toast': 'true',
+                #     'type': 'error'
+                # }, status=400)
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')           
 
     def delete(self, request, pk):
         """
@@ -2420,6 +2364,7 @@ class HsnListCreateAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 hsn = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_by=data.get('created_by', 'admin'),
                     updated_by=data.get('updated_by', 'admin')
                 )
@@ -2464,7 +2409,7 @@ class HsnDetailAPI(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
 
-    def get_object(self, pk):
+    def get_object(self,request, pk):
         try:
             return HsnMas.objects.get(pk=pk)
         except HsnMas.DoesNotExist:
@@ -2703,6 +2648,7 @@ class UomDetailAPI(APIView, UserMixin):
                 'toast': 'true',
                 'type': 'error'
             }, status=404)
+            
 
         serializer = UomSerializer(uom)
 
