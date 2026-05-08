@@ -3,24 +3,22 @@ import os
 import io
 import csv
 import uuid
-import bcrypt
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
-from rest_framework.response import Response
+
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.db.models import Q
 from django.conf import settings
-from rest_framework_simplejwt.tokens import AccessToken
-from core.models import User
+
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
 from apps.client_user.models.Common import company
 from apps.client_user.paginators.common.pagination import MasterPagination
-from core.models import ( Department, Company, Tenant , Role)
+from core.models import ( Department, Company, Tenant )
 from core.models.user.users import User
 
 from apps.maintanance.models import (
@@ -719,36 +717,12 @@ class UserMasterListCreateAPI(APIView):
     GET  api/user-master/        → list all users (paginated + searchable)
     POST api/user-master/        → create new user
     """
-    permission_classes = []
+    permission_classes = [AllowAny]
     authentication_classes = []
 
-    def get_admin_user(self, request):
-        auth_header = request.headers.get("Authorization")
-
-        if not auth_header:
-            return None, Response({"error": "No token"}, status=401)
-
-        try:
-            token = auth_header.split(" ")[1]
-            decoded = AccessToken(token)
-
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-
-            admin_user = User.objects.filter(user_id=user_id).first()
-
-            if not admin_user:
-                return None, Response({"error": "Forbidden"}, status=403)
-            return admin_user, None
-        except Exception:
-            return None, Response({"error": "Invalid token"}, status=401)
-        
     def get(self, request):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        tenant_id = admin_user.tenant_id
         try:
-            users = User.objects.filter( tenant_id= tenant_id,
+            users = User.objects.filter(
                 deleted_at__isnull=True
             ).order_by('first_name', 'last_name')
 
@@ -777,25 +751,10 @@ class UserMasterListCreateAPI(APIView):
 
     def post(self, request):
         """Create a new user. Requires: first_name, email. Optional: last_name, phone_number."""
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        tenant_id = admin_user.tenant_id
-        company_id = admin_user.company_id
-        
-        user_role = Role.objects.filter(name__iexact='User', tenant=tenant_id, company=company_id ).first()
-
-        if not user_role:
-            return JsonResponse({
-                'status': False,
-                'message': 'User role not found',
-                'type': 'error'
-            }, status=400)
         try:
             data = parse_request_data(request)
-            print(data)
 
-            tenant = Tenant.objects.filter(id=tenant_id).first()
+            tenant = Tenant.objects.first()
             if not tenant:
                 tenant = Tenant.objects.create(name="Default Tenant", subdomain="default")
 
@@ -812,7 +771,7 @@ class UserMasterListCreateAPI(APIView):
                     'message': 'Email is required', 'toast': 'true', 'type': 'error'
                 }, status=400)
 
-            if User.objects.filter(email=data['email'].strip(),tenant_id=tenant_id).exists():
+            if User.objects.filter(email=data['email'].strip()).exists():
                 return JsonResponse({
                     'result': None, 'status': False,
                     'message': 'A user with this email already exists',
@@ -820,75 +779,28 @@ class UserMasterListCreateAPI(APIView):
                 }, status=400)
 
             # Defaults for system-required fields
-            if not data.get('username'):
-                data['username'] = ''
             if not data.get('last_name'):
                 data['last_name'] = ''
             if not data.get('status'):
                 data['status'] = 'Active'
             if not data.get('password_hash'):
                 data['password_hash'] = 'changeme'  # placeholder until auth is implemented
-            password = data.get('password')
-            if not password:
-                return JsonResponse({
-                    'status': False,
-                    'message': 'Password is required',
-                    'type': 'error'
-                }, status=400)
-            hashed_password = bcrypt.hashpw(
-                password.encode("utf-8"),
-                bcrypt.gensalt()
-            ).decode("utf-8")
-            tenant_id = data.get("tenant_id")
-            department_id = data.get("department_id")
-            status_id = data.get("status_id")
 
-
-            username=(data.get('username') or '').strip()
-
-            if not username:
-                 username = f"{data.get('first_name', '').strip()}.{data.get('last_name', '').strip()}".strip('.').lower()
-
-            base_username = username
-            counter=1
-            max_attempts =100
-            was_modified=False
-
-            while User.objects.filter(username=username).exists():
-                if counter >max_attempts:
-                    raise Exception("unable to generate unique username")
-                
-                username=f"{base_username}{counter}"
-                counter+=1
-                was_modified =True
-            
-            
             user = User.objects.create(
-                username=username,
-                tenant_id=tenant_id,
-                company_id=company_id,
-                role=user_role,
-                department_id=department_id,
-                password_hash=hashed_password,
+                tenant=tenant,
                 first_name=data['first_name'].strip(),
-                last_name=(data.get('last_name')or '').strip() or None,
+                last_name=data.get('last_name', '').strip(),
                 email=data['email'].strip(),
-                phone_number=data.get('phone_number') or None,
-                status_id=status_id,
-                designation=data.get('designation') or None,
-                employee_id=data.get('employee_id') or None,
-                is_active=int(status_id) == 1
+                phone_number=data.get('phone_number', '').strip() or None,
+                password_hash=data.get('password_hash', 'changeme'),
+                status=data.get('status', 'Active')
             )
-            # user.set_password(password)
-            # user.save()
+
             serializer = UserSerializer(user)
-            message="User created Succefully"
-            if was_modified:
-               message = "Username already existed, so it was auto-adjusted"
             return JsonResponse({
                 'result': serializer.data,
                 'status': True,
-                'message': message,
+                'message': 'User created successfully',
                 'toast': 'true', 'type': 'success'
             }, status=201)
 
@@ -906,40 +818,17 @@ class UserMasterDetailAPI(APIView):
     PUT    api/user-master/<pk>/  → update
     DELETE api/user-master/<pk>/  → soft delete
     """
-    permission_classes = []
+    permission_classes = [AllowAny]
     authentication_classes = []
-    def get_admin_user(self, request):
-        auth_header = request.headers.get("Authorization")
 
-        if not auth_header:
-            return None, Response({"error": "No token"}, status=401)
-
+    def get_object(self, pk):
         try:
-            token = auth_header.split(" ")[1]
-            decoded = AccessToken(token)
-
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-
-            admin_user = User.objects.filter(user_id=user_id).first()
-
-            if not admin_user:
-                return None, Response({"error": "Forbidden"}, status=403)
-            return admin_user, None
-        except Exception:
-            return None, Response({"error": "Invalid token"}, status=401)
-        
-    def get_object(self, pk, tenant_id=None):
-        try:
-            return User.objects.get(pk=pk, tenant_id=tenant_id, deleted_at__isnull=True)
+            return User.objects.get(pk=pk, deleted_at__isnull=True)
         except User.DoesNotExist:
             return None
 
     def get(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        tenant_id = admin_user.tenant_id
-        user = self.get_object(pk, tenant_id)
+        user = self.get_object(pk)
         if not user:
             return JsonResponse({
                 'result': None, 'status': False,
@@ -951,14 +840,7 @@ class UserMasterDetailAPI(APIView):
         }, status=200)
 
     def put(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        tenant_id = admin_user.tenant_id
-        company_id = admin_user.company_id
-        role_id = admin_user.role_id
-        department_id = admin_user.department_id
-        user = self.get_object(pk, tenant_id)
+        user = self.get_object(pk)
         if not user:
             return JsonResponse({
                 'result': None, 'status': False,
@@ -969,7 +851,7 @@ class UserMasterDetailAPI(APIView):
 
             # Check email uniqueness on update
             new_email = data.get('email', '').strip()
-            if new_email and User.objects.filter(email=new_email, tenant_id=tenant_id).exclude(pk=pk).exists():
+            if new_email and User.objects.filter(email=new_email).exclude(pk=pk).exists():
                 return JsonResponse({
                     'result': None, 'status': False,
                     'message': 'Email already in use by another user',
@@ -980,29 +862,12 @@ class UserMasterDetailAPI(APIView):
                 user.first_name = data['first_name'].strip()
             if 'last_name' in data:
                 user.last_name = data['last_name'].strip()
-            if 'username' in data and data['username']:
-                user.username = data['username'].strip()
             if 'email' in data and new_email:
                 user.email = new_email
             if 'phone_number' in data:
                 user.phone_number = data['phone_number'].strip() or None
-            if 'status_id' in data:
-                user.status_id = data['status_id']
-                user.is_active = int(data['status_id']) == 1
-            if 'department_id' in data:
-                # user.department_id = data['department_id']
-                user.department_id = data.get('department_id')
-            if 'tenant_id' in data:
-                user.tenant_id = data.get('tenant_id')
-            if 'designation' in data:
-                user.designation = data['designation'].strip() or None
-            if 'employee_id' in data:
-                user.employee_id = data['employee_id'].strip() or None
-                
-            if 'password' in data:
-                password = data.get('password')
-                if password and password.strip():
-                    user.set_password(password.strip())
+            if 'status' in data:
+                user.status = data['status']
 
             user.save()
 
@@ -1019,28 +884,19 @@ class UserMasterDetailAPI(APIView):
             }, status=400)
 
     def delete(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-
-        tenant_id = admin_user.tenant_id
-        user = self.get_object(pk, tenant_id)
-
+        user = self.get_object(pk)
         if not user:
             return JsonResponse({
                 'result': None, 'status': False,
                 'message': 'User not found', 'toast': 'true', 'type': 'error'
             }, status=404)
-
         from django.utils import timezone as tz
         user.deleted_at = tz.now()
-        # user.status_id = '1'
-        user.save(update_fields=['deleted_at'])
-
+        user.status = 'Inactive'
+        user.save(update_fields=['deleted_at', 'status'])
         return JsonResponse({
             'result': None, 'status': True,
-            'message': 'User deleted successfully',
-            'toast': 'true', 'type': 'success'
+            'message': 'User deleted successfully', 'toast': 'true', 'type': 'success'
         }, status=200)
 
 

@@ -1,2 +1,0 @@
-row,error,name,error_data,time,bulk_file_name
-5,Invalid status,InvalidEntry,"{'name': 'InvalidEntry', 'size_id': 'S5', 'status': 'maybe'}",2026-04-28T14:35:39.782730,sizegroup_sample_upload.csv

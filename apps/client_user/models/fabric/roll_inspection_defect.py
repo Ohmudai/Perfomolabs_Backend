@@ -19,8 +19,6 @@ class RollInspectionDefect(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
-    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
-
     class Meta:
         db_table = "roll_inspection_defect"
 

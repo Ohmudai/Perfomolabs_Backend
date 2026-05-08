@@ -25,14 +25,10 @@ on:
         required: true
         default: false
         type: boolean
-      fake_migration:
-        description: "Optional: AppName.MigrationName to fake migrate (e.g. core.0005_add_field)"
+      image_tag:
+        description: "Docker image tag (defaults to timestamp)"
         required: false
         default: ""
-      # image_tag:
-      #   description: "Docker image tag (defaults to timestamp)"
-      #   required: false
-      #   default: ""
       run_seeders:
         description: "Run seeder files (should be run only once for new database)?"
         required: true
@@ -140,13 +136,13 @@ jobs:
           git checkout ${{ github.event.inputs.dev_main_branch }}
           git pull origin ${{ github.event.inputs.dev_main_branch }}
 
-          if [ ! -f "DEVCHANGELOG.md" ]; then
-            echo "# Docker Deployment Changelog (Django)" > DEVCHANGELOG.md
-            echo "" >> DEVCHANGELOG.md
-            echo "All Docker deployments to dev environment (Django backend) on Digital Ocean." >> DEVCHANGELOG.md
-            echo "" >> DEVCHANGELOG.md
-            echo "=========================================" >> DEVCHANGELOG.md
-            echo "" >> DEVCHANGELOG.md
+          if [ ! -f "CHANGELOG.md" ]; then
+            echo "# Docker Deployment Changelog (Django)" > CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "All Docker deployments to dev environment (Django backend) on Digital Ocean." >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "=========================================" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
           fi
 
           DEPLOY_TYPE="Regular"
@@ -172,10 +168,10 @@ jobs:
             echo "---"
           } > /tmp/changelog-entry.md
 
-          cat DEVCHANGELOG.md /tmp/changelog-entry.md > /tmp/combined.md
-          mv /tmp/combined.md DEVCHANGELOG.md
+          cat CHANGELOG.md /tmp/changelog-entry.md > /tmp/combined.md
+          mv /tmp/combined.md CHANGELOG.md
 
-          git add DEVCHANGELOG.md
+          git add CHANGELOG.md
           git commit -m "Update CHANGELOG: ${{ steps.version.outputs.image_tag }} Docker deployment (Django)"
           git push origin ${{ github.event.inputs.dev_main_branch }}
 
@@ -306,7 +302,7 @@ jobs:
             }
 
             NETWORK_NAME="mes-dev-net"
-            MYSQL_CONTAINER="mes-mysql-dbs"
+            MYSQL_CONTAINER="mes-dev-mysql-db"
 
             # Create network if not exists
             docker network create $NETWORK_NAME 2>/dev/null || true
@@ -361,42 +357,7 @@ jobs:
 
             # Create backend directories
             sudo mkdir -p /var/docker/mes-dev-backend/{logs,static,media,cache}
-            # Run fake migration if provided
 
-            if [ -n "${{ github.event.inputs.fake_migration }}" ]; then
-              echo "Running fake migration: ${{ github.event.inputs.fake_migration }}"
-              INPUT="${{ github.event.inputs.fake_migration }}"
-              APP_NAME="${INPUT%%.*}"
-              MIGRATION_NAME="${INPUT#*.}"
-              # APP_NAME=$(echo "${{ github.event.inputs.fake_migration }}" | cut -d '.' -f 1)
-              # MIGRATION_NAME=$(echo "${{ github.event.inputs.fake_migration }}" | cut -d '.' -f 2)
-             docker run --rm \
-                --network $NETWORK_NAME \
-                -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
-                -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
-                -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-                -e DB_HOST="$MYSQL_CONTAINER" \
-                -e DB_PORT="3306" \
-                $IMAGE_NAME \
-                python manage.py showmigrations $APP_NAME | grep $MIGRATION_NAME || {
-                  echo "ERROR: Migration $APP_NAME.$MIGRATION_NAME not found"
-                  exit 1
-              }
-
-            echo "Applying fake migration..."
-
-            docker run --rm \
-              --network $NETWORK_NAME \
-              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
-              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
-              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
-              -e DB_HOST="$MYSQL_CONTAINER" \
-              -e DB_PORT="3306" \
-              $IMAGE_NAME \
-              python manage.py migrate $APP_NAME $MIGRATION_NAME --fake
-
-            echo "FAKE MIGRATION APPLIED: $APP_NAME.$MIGRATION_NAME at $(date)"
-            fi
             # Run migrations
             echo "Running migrations..."
              docker run --rm \
@@ -464,7 +425,7 @@ jobs:
               $IMAGE_NAME
 
             echo "Deployment completed successfully"
-            docker ps | grep -E "mes-dev-backend|mes-mysql-dbs"
+            docker ps | grep -E "mes-dev-backend|mes-dev-mysql-db"
 
       - name: Health Check
         if: ${{ github.event.inputs.health_check_strict == 'true' }}
@@ -520,7 +481,7 @@ jobs:
               -o UserKnownHostsFile=/dev/null \
               -i "$SSH_KEY_FILE" \
               ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} \
-              "docker logs mes-dev-backend --tail 50 && docker logs mes-mysql-dbs --tail 20" || echo "Could not fetch logs"
+              "docker logs mes-dev-backend --tail 50 && docker logs mes-dev-mysql-db --tail 20" || echo "Could not fetch logs"
               
           rm -f "$SSH_KEY_FILE"
 
@@ -624,7 +585,7 @@ jobs:
           echo ""
           echo "SERVER INFO:"
           echo "- Container Name: mes-dev-backend"
-          echo "- Database Container: mes-mysql-dbs"
+          echo "- Database Container: mes-dev-mysql-db"
           echo "- Ports: 8080:8000"
           echo "- Network: mes-dev-net"
           echo "- Volumes: Logs, Static, Media, Cache, MySQL Data"
@@ -633,7 +594,7 @@ jobs:
           echo "- URL: https://devmesapi.performolabs.in"
           echo "- Health Check: https://devmesapi.performolabs.in/health"
           echo "- Docker Image: ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:${{ needs.build-docker-image.outputs.image_tag }}"
-          echo "- Changelog: DEVCHANGELOG.md in ${{ github.event.inputs.dev_main_branch }} branch"
+          echo "- Changelog: CHANGELOG.md in ${{ github.event.inputs.dev_main_branch }} branch"
           echo ""
           echo "ROLLBACK:"
           echo "To rollback, use: docker run -d -p 8080:8000 ${{ secrets.DOCKER_ORG_NAME }}/mes-dev-backend:<previous-tag>"

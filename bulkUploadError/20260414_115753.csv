@@ -1,5 +1,0 @@
-username,email,error_reason
-UserA,invalid-email,Invalid email format: invalid-email
-UserB,userb@example.com,Company not found
-UserC,userc@example.com,Department not found
-UserD,,Email is required

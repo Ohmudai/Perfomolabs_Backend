@@ -30,7 +30,7 @@ class Command(BaseCommand):
 
             for company_data in companies_to_create:
                 company, created = Company.objects.get_or_create(
-                    # tenant=tenant,
+                    tenant=tenant,
                     code=company_data["code"],
                     defaults=company_data,
                 )

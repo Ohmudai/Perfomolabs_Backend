@@ -1,8 +1,7 @@
 import json
 import io
 import csv
-from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import AccessToken
+
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
@@ -18,7 +17,7 @@ from apps.client_user.paginators.common.pagination import MasterPagination
 #     Tenant, Company, Asset,
 #     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
 # )
-from core.models import ( Department, Company, Tenant, User )
+from core.models import ( Department, Company, Tenant )
 
 from apps.maintanance.models import (
     AssetModel, AssetCategory, Vendor, Location, Asset,
@@ -547,38 +546,14 @@ class LocationMasterDetailAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class DepartmentMasterListCreateAPI(APIView):
-    permission_classes = []
+    permission_classes = [AllowAny]
     authentication_classes = []
-    def get_admin_user(self, request):
-        auth_header = request.headers.get("Authorization")
-
-        if not auth_header:
-            return None, Response({"error": "No token"}, status=401)
-
-        try:
-            token = auth_header.split(" ")[1]
-            decoded = AccessToken(token)
-
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-
-            admin_user = User.objects.filter(user_id=user_id).first()
-
-            if not admin_user:
-                return None, Response({"error": "Forbidden"}, status=403)
-            return admin_user, None
-        except Exception:
-            return None, Response({"error": "Invalid token"}, status=401)
 
     def get(self, request):
         """List all departments with search and pagination"""
         try:
-            admin_user, error = self.get_admin_user(request)
-            if error:
-                return error
-            tenant_id = admin_user.tenant_id
-
             departments = Department.objects.filter(
-                is_active=True,tenant_id=tenant_id, deleted_at__isnull=True
+                is_active=True, deleted_at__isnull=True
             ).select_related('company').order_by('-id')
 
             search = request.GET.get('search', '').strip()
@@ -606,10 +581,6 @@ class DepartmentMasterListCreateAPI(APIView):
     def post(self, request):
         """Create a new department"""
         try:
-            admin_user, error = self.get_admin_user(request)
-            if error:
-                return error
-            tenant_id= admin_user.tenant_id
             data = parse_request_data(request)
 
             tenant, company = get_default_tenant_and_company()
@@ -630,7 +601,7 @@ class DepartmentMasterListCreateAPI(APIView):
 
             if serializer.is_valid():
                 dept = serializer.save(
-                    tenant_id=tenant_id,
+                    tenant=tenant,
                     created_at=timezone.now(),
                     updated_at=timezone.now()
                 )
@@ -663,41 +634,19 @@ class DepartmentMasterListCreateAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class DepartmentMasterDetailAPI(APIView):
-    permission_classes = []
+    permission_classes = [AllowAny]
     authentication_classes = []
-    def get_admin_user(self, request):
-        auth_header = request.headers.get("Authorization")
 
-        if not auth_header:
-            return None, Response({"error": "No token"}, status=401)
-
-        try:
-            token = auth_header.split(" ")[1]
-            decoded = AccessToken(token)
-
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
-
-            admin_user = User.objects.filter(user_id=user_id).first()
-
-            if not admin_user:
-                return None, Response({"error": "Forbidden"}, status=403)
-            return admin_user, None
-        except Exception:
-            return None, Response({"error": "Invalid token"}, status=401)
-    def get_object(self, pk,admin_user):
+    def get_object(self, pk):
         try:
             return Department.objects.select_related('company').get(
-                pk=pk, tenant_id= admin_user.tenant_id, deleted_at__isnull=True
+                pk=pk, deleted_at__isnull=True
             )
         except Department.DoesNotExist:
             return None
 
     def get(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        tenant_id = admin_user.tenant_id
-        dept = self.get_object(pk, admin_user)
+        dept = self.get_object(pk)
         if not dept:
             return JsonResponse({
                 'result': None, 'status': False,
@@ -714,10 +663,7 @@ class DepartmentMasterDetailAPI(APIView):
      
 
     def put(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        dept = self.get_object(pk, admin_user)
+        dept = self.get_object(pk)
         if not dept:
             return JsonResponse({
                 'result': None, 'status': False,
@@ -756,10 +702,7 @@ class DepartmentMasterDetailAPI(APIView):
             }, status=400)
 
     def delete(self, request, pk):
-        admin_user, error = self.get_admin_user(request)
-        if error:
-            return error
-        dept = self.get_object(pk, admin_user)
+        dept = self.get_object(pk)
         if not dept:
             return JsonResponse({
                 'result': None, 'status': False,

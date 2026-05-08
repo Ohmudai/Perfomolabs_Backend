@@ -10,7 +10,6 @@ from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
 from rest_framework.response import Response
 from rest_framework import status
-from core.models.auth.user_session import UserSession
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCK_TIME_MINUTES = 15
@@ -58,25 +57,17 @@ class AuthService:
                 admin.failed_login_attempts = 0
                 admin.save()
 
-        # if not bcrypt.checkpw(
-        #     password.encode("utf-8"),
-        #     admin.password_hash.encode("utf-8")
-        # ):
-        #     admin.failed_login_attempts += 1
-
-        #     if admin.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
-        #         admin.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
-
-        #     admin.save()
-        stored_hash = admin.password_hash.encode("utf-8") if isinstance(admin.password_hash, str) else admin.password_hash
-        if not bcrypt.checkpw(password.encode("utf-8"), stored_hash):
+        if not bcrypt.checkpw(
+            password.encode("utf-8"),
+            admin.password_hash.encode("utf-8")
+        ):
             admin.failed_login_attempts += 1
 
             if admin.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
                 admin.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
 
             admin.save()
-            
+
             if request:
                 AuditLogService.log_login_attempt(
                     user_type="ADMIN",
@@ -171,7 +162,7 @@ class AuthService:
             "user": {
                 "id": admin.admin_user_id,
                 "email": admin.email,
-                "role": "SuperAdmin" if admin.is_super_admin else "Admin"
+                "role": "admin"
             }
         }, None
 

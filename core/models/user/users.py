@@ -39,9 +39,7 @@ class User(models.Model):
     status_id = models.IntegerField(null=True, blank=True)
     
     reports_to = models.IntegerField(null=True, blank=True)
-    # permissions = models.JSONField(null=True, blank=True)
-    permissions = models.ManyToManyField('core.Permission', blank=True, related_name='users')
-    extra_permissions = models.JSONField(null=True, blank=True)
+    permissions = models.JSONField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     # last_login = models.DateTimeField(null=True, blank=True)
     password_changed_at = models.DateTimeField(null=True, blank=True)

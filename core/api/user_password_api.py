@@ -51,7 +51,7 @@ class UserChangePasswordAPI(APIView):
 
         try:
             decoded = AccessToken(token)
-            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+            user_id = decoded.get("user_id")
         except Exception:
             return Response(
                 {"status": "error", "message": "Invalid or expired token"},

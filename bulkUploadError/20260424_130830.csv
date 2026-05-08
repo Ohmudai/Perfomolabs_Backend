@@ -1,3 +1,0 @@
-username,email,error_reason
-Tester,manojr@spaising.com,"Cannot resolve keyword 'tenant_id' into field. Choices are: address, code, company_type, created_at, deleted_at, department, email, id, is_primary, location, name, phone, registration_number, tax_id, tenant, updated_at, user, website"
-ABC Manager,manager@example.com,"Cannot resolve keyword 'tenant_id' into field. Choices are: address, code, company_type, created_at, deleted_at, department, email, id, is_primary, location, name, phone, registration_number, tax_id, tenant, updated_at, user, website"

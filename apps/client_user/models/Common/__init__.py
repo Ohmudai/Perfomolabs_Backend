@@ -6,4 +6,3 @@ from .party import PartyMas
 from .currency import CurrencyMas
 from .uom import UomMas
 from .hsn import HsnMas
-from .buyer_dept import BuyerDeptMas

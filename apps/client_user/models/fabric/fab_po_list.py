@@ -17,7 +17,6 @@ class FabPoList(models.Model):
     created_by = models.IntegerField()
     updated_time = models.DateTimeField(auto_now_add=True)
     updated_by = models.IntegerField()
-    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
 
     class Meta:
