@@ -8,6 +8,7 @@ from apps.client_user.models.fabric.fabric_mas import MesFabricMasModel
 # NEW IMPORTS (as you asked)
 from apps.client_user.models.fabric.mes_cutting_lot_plan_mas import MesCuttingLotPlanMas
 from apps.client_user.models.fabric.mes_cutting_lot_plan_marker_layers import MesCuttingLotPlanMarkerLayers
+from apps.client_user.models.fabric.part import MesPartMasModel
 
 
 class MesCuttingLayEntryMasModel(models.Model):
@@ -15,6 +16,7 @@ class MesCuttingLayEntryMasModel(models.Model):
     id = models.AutoField(primary_key=True)
 
     date = models.DateField()
+    time = models.TimeField(null=True, blank=True)
 
     style_id = models.ForeignKey(
         MesStyleMasModel,
@@ -60,6 +62,8 @@ class MesCuttingLayEntryMasModel(models.Model):
         related_name='lay_entry_gmt_colors'
     )
 
+    part_id = models.ForeignKey(MesPartMasModel, on_delete=models.PROTECT,db_column='part_id',related_name='lay_entry_part')
+
     planned_plies = models.DecimalField(max_digits=10, decimal_places=3, default=0)
 
     total_issue = models.DecimalField(max_digits=12, decimal_places=3, default=0)
@@ -67,11 +71,16 @@ class MesCuttingLayEntryMasModel(models.Model):
     total_used_bit = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     total_unused_bit = models.DecimalField(max_digits=12, decimal_places=3, default=0)
 
+    piece_per_bundle = models.IntegerField(null=True, blank=True)
+    bundling_completed = models.BooleanField(blank=False,default=False)
+
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     updated_by = models.IntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         db_table = "mes_cutting_lay_entry_mas"
