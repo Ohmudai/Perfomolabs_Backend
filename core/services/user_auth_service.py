@@ -23,7 +23,7 @@ class UserAuthService:
         user = User.objects.filter(
             email=email,
             deleted_at__isnull=True
-        ).first()
+        ).first() 
         # print(model_to_dict(user.company.logo))
         if not user:
             if request:
