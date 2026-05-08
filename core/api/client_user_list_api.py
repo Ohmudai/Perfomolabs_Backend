@@ -7,6 +7,12 @@ from django.utils import timezone
 import bcrypt
 from django.db.models import Q
 from core.models import Permission
+from django.core.mail import send_mail
+from core.models.auth.password_reset_token import PasswordResetToken
+from core.services.password_service import PasswordService
+import uuid
+from datetime import date, timedelta
+import os
 
 
 class ClientUserAPI(APIView):
@@ -214,6 +220,7 @@ class ClientUserAPI(APIView):
             return Response({"status": "error", "message": str(e)}, status=500)
 
     def post(self, request):
+        message ="User created successfully"
         try:
             admin_user, error_response = self.get_admin_user(request)
             if error_response:
@@ -221,16 +228,36 @@ class ClientUserAPI(APIView):
 
             data = request.data
 
-            required_fields = ["username", "email", "password"]
+            required_fields = ["username", "password"]
             for field in required_fields:
                 if not data.get(field):
                     return Response({"error": f"{field} is required"}, status=400)
 
-            if User.objects.filter(email=data["email"], deleted_at__isnull=True).exists():
-                return Response({"error": "User already exists with this email"}, status=400)
+            if  data.get('email'):
+                if User.objects.filter(email=data["email"], deleted_at__isnull=True).exists():
+                    return Response({"error": "User already exists with this email"}, status=400)
+            
+
+            username=(data.get('username') or '').strip()
+            if not username:
+                 username = f"{data.get('first_name', '').strip()}.{data.get('last_name', '').strip()}".strip('.').lower()
+
+            base_username = username
+            counter=1
+            max_attempts =100
+            was_modified=False
+
+            while User.objects.filter(username=username).exists():
+                if counter >max_attempts:
+                    raise Exception("unable to generate unique username. Exceeded more than 100 attempts")
+                
+                username=f"{base_username}{counter}"
+                counter+=1
+                was_modified =True
+             
 
             user = User.objects.create(
-                username=data.get("username"),
+                username=username,
                 email=data.get("email"),
                 password_hash=bcrypt.hashpw(
                     data.get("password").encode("utf-8"),
@@ -248,9 +275,44 @@ class ClientUserAPI(APIView):
                 created_by=admin_user.admin_user_id
             )
 
+            
+           
+            
+            reset_token =str(uuid.uuid4())
+            PasswordResetToken.objects.create(
+            user_id=user.user_id ,
+            token=reset_token,
+            expires_at=timezone.now() + timedelta(minutes=PasswordService.RESET_TOKEN_EXPIRY_MINUTES),
+            is_used=False,
+              email = user.email,
+              user_type = 'user'
+
+
+            )
+            reset_pass_link = f"{os.getenv('RESET_PASS_URL').rstrip('/')}/set-password?token={reset_token}&email={user.email}&userType=User"
+            loginPage_link =f"{os.getenv('RESET_PASS_URL').rstrip('/')}/login"
+            if user.email:
+                try:
+                    subject = "Password Reset Request"
+                    message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {data.get('password')}\nLogin Url: {loginPage_link}OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
+                    send_mail(
+                        subject=subject,
+                        message=message1,
+                        from_email='oms@spaising.com',
+                        recipient_list=['shahom2k2@gmail.com'],
+                        fail_silently=False
+                    )
+                except Exception as e:
+                    print("Error sending password reset email : ",e)
+                
+                if was_modified and user.email:
+                    message ="Username already existed, so it was auto-adjusted and request reset password email is sent to the user"
+                    print(message)
+                if was_modified and (not user.email):
+                    message="Username already existed, so it was auto-adjusted "
             return Response({
                 "status": "success",
-                "message": "User created successfully",
+                "message": message,
                 "data": {
                     "user_id": user.user_id,
                     "email": user.email

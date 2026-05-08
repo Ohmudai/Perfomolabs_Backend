@@ -9,14 +9,14 @@ from django.contrib.auth.hashers import make_password, check_password
 
 class User(models.Model):
 
-    USERNAME_FIELD = 'email'
+    USERNAME_FIELD = 'username'
     REQUIRED_FIELDS = [] 
 
     user_id = models.AutoField(primary_key=True)
     user_uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
-    username = models.CharField(max_length=150)
-    email = models.EmailField(max_length=191, unique=True)
+    username = models.CharField(max_length=150,unique=True)
+    email = models.EmailField(max_length=191, unique=False)
     # phone = models.CharField(max_length=20, null=True, blank=True)
     password_hash = models.CharField(max_length=191)
     # full_name = models.CharField(max_length=191)
