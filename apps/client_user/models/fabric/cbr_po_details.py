@@ -8,6 +8,7 @@ class CbrPoDetails(models.Model):
     po_no = models.CharField(max_length=190)
     po_ex_fac_dt = models.DateField()
     buyer_name = models.CharField(max_length=190)
+    cbr_id = models.IntegerField()
     buyer_id = models.IntegerField()
     style_no = models.CharField(max_length=190)
     style_id = models.IntegerField()
@@ -17,6 +18,8 @@ class CbrPoDetails(models.Model):
     updated_time = models.DateTimeField(auto_now=True)
     created_by = models.CharField(max_length=190)
     updated_by = models.CharField(max_length=190)
+
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         db_table = 'cbr_po_details'

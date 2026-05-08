@@ -15,6 +15,8 @@ class CbrPoClrwise(models.Model):
     created_by = models.CharField(max_length=255)
     updated_by = models.CharField(max_length=255)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     class Meta:
         db_table = 'cbr_po_clrwise'
         indexes = [

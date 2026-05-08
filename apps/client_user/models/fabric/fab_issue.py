@@ -13,6 +13,8 @@ class FabIssueMas(models.Model):
     updated_by = models.IntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(null=True, blank=True)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     def __str__(self):
         return self.issue_no
 

@@ -27,6 +27,8 @@ class RollInspectionEntry(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     class Meta:
         db_table = "roll_inspection_entry"
 

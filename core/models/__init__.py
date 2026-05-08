@@ -31,3 +31,19 @@ from .bulk_upload_log import BulkUploadLog
 
 from core.models.module import Module
 from core.models.tenant_module_mapping import Tenant
+
+
+# Menu permission
+# Menu permission
+
+from core.models.menu_group import MenuGroupModel
+from core.models.menu_sub_group import MenuSubGroupModel
+from core.models.menu import MenuModel
+
+from core.models.user_menu_group import UserMenuGroupModel
+from core.models.user_menu_sub_group import UserMenuSubGroupModel
+from core.models.user_menu import UserMenuModel
+
+
+# Menu permission
+# Menu permission

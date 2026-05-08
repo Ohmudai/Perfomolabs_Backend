@@ -2,6 +2,7 @@ import hashlib
 from datetime import timedelta
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.db.models import Prefetch
 import bcrypt
 from django.forms.models import model_to_dict
 
@@ -9,6 +10,12 @@ from core.models.user.users import User
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
 from core.models.auth.user_session import UserSession
+
+
+from core.models.user_menu_group import UserMenuGroupModel
+from core.models.user_menu_sub_group import UserMenuSubGroupModel
+from core.models.user_menu import UserMenuModel
+from core.serializers.menu_user import UserMenuGroupSerializer
 
 
 MAX_LOGIN_ATTEMPTS = 5
@@ -135,6 +142,20 @@ class UserAuthService:
             expires_at=timezone.now() + timedelta(days=7)
         )
 
+        menu_q = UserMenuGroupModel.objects.filter(role_id = user.role_id).prefetch_related(
+    Prefetch(
+        'usb_user_menu_group',
+        queryset=UserMenuSubGroupModel.objects.order_by('sub_group__s_no')
+    ),
+    Prefetch(
+        'usb_user_menu_group__um_user_menu_sub_group',
+        queryset=UserMenuModel.objects.order_by('menu_id__s_no')
+    )
+).order_by('group__s_no')
+
+        menu_serializer = UserMenuGroupSerializer(menu_q,many=True)
+
+
         return {
             "token": access_token,
             "refresh_token": str(refresh),
@@ -144,8 +165,10 @@ class UserAuthService:
                 "username": str(user.username) if user.username else None,
                 "logo": str(user.company.logo) if user.company else None,
                 "favicon": str(user.company.favicon) if user.company else None,
-                "role": str(user.role.name).lower() if user.role else None,
+                "role": str(user.role.type).lower() if user.role else None,
                 "is_active": str(user.is_active).lower() if user.is_active else None,
+                "role_id" : user.role_id,
+                "menu_rights" : menu_serializer.data
             }
         }, None
 

@@ -3,22 +3,26 @@ from apps.client_user.models.Common.sizegroup import SizeGroupMas
 
 
 class SizeGroupSerializer(serializers.ModelSerializer):
-    size = serializers.CharField(source='size_id', required=False, allow_blank=True)
 
     class Meta:
-        model = SizeGroupMas
+        model  = SizeGroupMas
         fields = [
-            'id', 'name', 'size', 'status', 'created_time', 'updated_time',
+            'id', 'name', 'sizes', 'status',
+            'created_time', 'updated_time',
             'created_by', 'updated_by'
         ]
         read_only_fields = ['id', 'created_time', 'updated_time']
+        extra_kwargs = {
+            'sizes'     : {'required': False, 'allow_blank': True},
+            'created_by': {'required': False, 'allow_blank': True},
+            'updated_by': {'required': False, 'allow_blank': True},
+        }
 
     def validate(self, data):
         """Check for duplicate name."""
         instance = self.instance
-        errors = {}
+        errors   = {}
 
-        # Check duplicate Size Group Name
         name = data.get('name', '').strip() if data.get('name') else ''
         if name:
             query = SizeGroupMas.objects.filter(name__iexact=name)
