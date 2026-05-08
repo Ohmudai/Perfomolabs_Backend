@@ -11,7 +11,7 @@ class MesCuttingMarkerDet(models.Model):
     marker_name = models.CharField(max_length= 100, blank=False) 
     total = models.IntegerField(blank=False) 
     cons = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
-    ley_length = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)       
+    ley_length = models.DecimalField(max_digits=10, decimal_places=3, default=0.000)    
     created_by = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)    
     updated_by = models.IntegerField(null=True, blank=True)
@@ -25,4 +25,4 @@ class MesCuttingMarkerDet(models.Model):
         ]
 
     def __str__(self):
-        return str(self.id)
+        return self.id

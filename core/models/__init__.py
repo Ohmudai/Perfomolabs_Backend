@@ -25,9 +25,5 @@ from core.models.company import Company
 from core.models.department import Department
 from core.models.role import Role
 from core.models.tenant import Tenant
-from core.models.permission import Permission
+from core.models.permissions import Permission
 
-from .bulk_upload_log import BulkUploadLog
-
-from core.models.module import Module
-from core.models.tenant_module_mapping import Tenant
