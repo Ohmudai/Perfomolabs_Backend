@@ -68,7 +68,7 @@ def parse_request_data(request):
 
 
 @method_decorator(csrf_exempt, name='dispatch')
-class CompanyListCreateAPI(APIView):
+class CompanyListCreateAPI(APIView,UserMixin):
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -77,8 +77,11 @@ class CompanyListCreateAPI(APIView):
         """
         List all companies
         """
+        
         try:
-            companies = CompanyMas.objects.all().order_by('-id')
+            admin_user, error = self.get_user_or_error(request)
+            #  uoms = UomMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
+            companies = CompanyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(companies, request)
@@ -102,11 +105,13 @@ class CompanyListCreateAPI(APIView):
         """
         try:
             data = parse_request_data(request)
+            admin_user, error = self.get_user_or_error(request)
 
             serializer = CompanySerializer(data=data)
 
             if serializer.is_valid():
                 company = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),
@@ -2492,6 +2497,7 @@ class UomListCreateAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 uom = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),
