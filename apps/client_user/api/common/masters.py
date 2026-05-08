@@ -1682,23 +1682,17 @@ class SizeGroupListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            size_groups = SizeGroupMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
-            paginator = MasterPagination()
+            size_groups = SizeGroupMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+
+            paginator   = MasterPagination()
             result_page = paginator.paginate_queryset(size_groups, request)
-
-            serializer = SizeGroupSerializer(result_page, many=True)
+            serializer  = SizeGroupSerializer(result_page, many=True)
 
             return paginator.get_paginated_response(serializer.data, message='Size Groups fetched successfully')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
     def post(self, request):
         """
@@ -1708,51 +1702,43 @@ class SizeGroupListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            data = parse_request_data(request)
+
+            data  = parse_request_data(request)
+
+            # extract and convert sizes list to comma string
+            sizes     = data.pop('sizes', [])
+            sizes_str = ','.join(str(s) for s in sizes) if isinstance(sizes, list) and sizes else ''
+
+            data.pop('tenant_id', None)
+            data.pop('created_by', None)
+            data.pop('updated_by', None)
 
             serializer = SizeGroupSerializer(data=data)
 
             if serializer.is_valid():
 
                 size_group = serializer.save(
-                    created_time=timezone.now(),
-                    updated_time=timezone.now(),
-                    created_by=data.get('created_by', 'admin'),
-                    updated_by=data.get('updated_by', 'admin')
+                    tenant_id    = admin_user.tenant_id,
+                    sizes        = sizes_str,
+                    created_time = timezone.now(),
+                    updated_time = timezone.now(),
+                    created_by   = 'admin',
+                    updated_by   = 'admin'
                 )
 
-                return JsonResponse({
-                    'result': SizeGroupSerializer(size_group).data,
-                    'status': True,
-                    'message': 'Size Group created successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=201)
+                return api_response('true', 0, 'success', 'Size Group created successfully', SizeGroupSerializer(size_group).data, '200')
 
             else:
 
                 error_messages = []
-
                 for field, errors in serializer.errors.items():
                     for error in errors:
                         error_messages.append(str(error))
 
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', ' | '.join(error_messages) if error_messages else 'Validation failed', '400')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -1763,7 +1749,7 @@ class SizeGroupDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return SizeGroupMas.objects.get(pk=pk, tenant_id= admin_user.tenant_id)
+            return SizeGroupMas.objects.get(pk=pk, tenant_id=admin_user.tenant_id)
         except SizeGroupMas.DoesNotExist:
             return None
 
@@ -1774,26 +1760,14 @@ class SizeGroupDetailAPI(APIView, UserMixin):
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
+
         size_group = self.get_object(pk, admin_user)
 
         if not size_group:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Size Group not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Size Group not found', '', '404')
 
         serializer = SizeGroupSerializer(size_group)
-
-        return JsonResponse({
-            'result': serializer.data,
-            'status': True,
-            'message': 'Size Group retrieved successfully',
-            'toast': 'false',
-            'type': 'success'
-        }, status=200)
+        return api_response('false', 0, 'success', '', serializer.data, '200')
 
     def put(self, request, pk):
         """
@@ -1802,58 +1776,46 @@ class SizeGroupDetailAPI(APIView, UserMixin):
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
+
         size_group = self.get_object(pk, admin_user)
 
         if not size_group:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Size Group not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Size Group not found', '', '404')
 
         try:
-            data = parse_request_data(request)
+            data  = parse_request_data(request)
+
+            # extract and convert sizes list to comma string
+            sizes = data.pop('sizes', None)
+            if sizes is not None:
+                data['sizes'] = ','.join(str(s) for s in sizes) if isinstance(sizes, list) and sizes else ''
+
+            data.pop('tenant_id', None)
+            data.pop('created_by', None)
+            data.pop('updated_by', None)
 
             serializer = SizeGroupSerializer(size_group, data=data, partial=True)
 
             if serializer.is_valid():
 
-                size_group = serializer.save(updated_time=timezone.now())
+                size_group = serializer.save(
+                    updated_time = timezone.now(),
+                    updated_by   = 'admin'
+                )
 
-                return JsonResponse({
-                    'result': SizeGroupSerializer(size_group).data,
-                    'status': True,
-                    'message': 'Size Group updated successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=200)
+                return api_response('true', 0, 'success', 'Size Group updated successfully', SizeGroupSerializer(size_group).data, '200')
 
             else:
 
                 error_messages = []
-
                 for field, errors in serializer.errors.items():
                     for error in errors:
                         error_messages.append(str(error))
 
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', ' | '.join(error_messages) if error_messages else 'Validation failed', '400')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
     def delete(self, request, pk):
         """
@@ -1862,27 +1824,15 @@ class SizeGroupDetailAPI(APIView, UserMixin):
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
+
         size_group = self.get_object(pk, admin_user)
 
         if not size_group:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Size Group not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Size Group not found', '', '404')
 
         size_group.delete()
 
-        return JsonResponse({
-            'result': None,
-            'status': True,
-            'message': 'Size Group deleted successfully',
-            'toast': 'true',
-            'type': 'success'
-        }, status=200)
-
+        return api_response('true', 0, 'success', 'Size Group deleted successfully', '', '200')
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PartyListCreateAPI(APIView, UserMixin):
@@ -1931,19 +1881,21 @@ class PartyListCreateAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 party = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),
                     updated_by=data.get('updated_by', 'admin')
                 )
 
-                return JsonResponse({
-                    'result': PartySerializer(party).data,
-                    'status': True,
-                    'message': 'Party created successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=201)
+                return api_response('true', 0, 'success', 'Party created successfully', PartySerializer(party).data, '200')
+                # return JsonResponse({
+                #     'result': PartySerializer(party).data,
+                #     'status': True,
+                #     'message': 'Party created successfully',
+                #     'toast': 'true',
+                #     'type': 'success'
+                # }, status=201)
 
             else:
 
@@ -1953,22 +1905,17 @@ class PartyListCreateAPI(APIView, UserMixin):
                     for error in errors:
                         error_messages.append(str(error))
 
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', ' | '.join(error_messages) if error_messages else 'Validation failed', '400')
+                # return JsonResponse({
+                #     'result': None,
+                #     'status': False,
+                #     'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                #     'toast': 'true',
+                #     'type': 'error'
+                # }, status=400)
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+          return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -1993,23 +1940,11 @@ class PartyDetailAPI(APIView, UserMixin):
         party = self.get_object(pk, admin_user)
 
         if not party:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Party not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Party not found', '', '404')           
 
         serializer = PartySerializer(party)
 
-        return JsonResponse({
-            'result': serializer.data,
-            'status': True,
-            'message': 'Party retrieved successfully',
-            'toast': 'false',
-            'type': 'success'
-        }, status=200)
+        return api_response('false', 0, 'success', '', serializer.data, '200')
 
     def put(self, request, pk):
         """
@@ -2021,13 +1956,8 @@ class PartyDetailAPI(APIView, UserMixin):
         party = self.get_object(pk, admin_user)
 
         if not party:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Party not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
+            return api_response('true', 0, 'error', 'Buyer not found', '', '404')
+           
 
         try:
             data = parse_request_data(request)
@@ -2037,14 +1967,9 @@ class PartyDetailAPI(APIView, UserMixin):
             if serializer.is_valid():
 
                 party = serializer.save(updated_time=timezone.now())
-
-                return JsonResponse({
-                    'result': PartySerializer(party).data,
-                    'status': True,
-                    'message': 'Party updated successfully',
-                    'toast': 'true',
-                    'type': 'success'
-                }, status=200)
+               
+                return api_response('true', 0, 'success', 'Party updated successfully', PartySerializer(party).data, '200')
+              
 
             else:
 
@@ -2054,22 +1979,10 @@ class PartyDetailAPI(APIView, UserMixin):
                     for error in errors:
                         error_messages.append(str(error))
 
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+                return api_response('true', 0, 'error', 'Validation failed', ' | '.join(error_messages) if error_messages else 'Validation failed', '400')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400') 
 
     def delete(self, request, pk):
         """
@@ -2409,7 +2322,7 @@ class HsnDetailAPI(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
 
-    def get_object(self,request, pk):
+    def get_object(self, pk):
         try:
             return HsnMas.objects.get(pk=pk)
         except HsnMas.DoesNotExist:
@@ -2422,7 +2335,7 @@ class HsnDetailAPI(APIView, UserMixin):
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
-        hsn = self.get_object(pk,admin_user)
+        hsn = self.get_object(pk)
 
         if not hsn:
             return JsonResponse({
@@ -2450,7 +2363,7 @@ class HsnDetailAPI(APIView, UserMixin):
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
-        hsn = self.get_object(pk,admin_user)
+        hsn = self.get_object(pk)
 
         if not hsn:
             return JsonResponse({
@@ -2510,7 +2423,7 @@ class HsnDetailAPI(APIView, UserMixin):
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
-        hsn = self.get_object(pk, admin_user)
+        hsn = self.get_object(pk)
 
         if not hsn:
             return JsonResponse({
