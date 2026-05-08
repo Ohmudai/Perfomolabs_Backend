@@ -270,7 +270,7 @@ class getMenuConfig(APIView):
 
         return_data = {}
 
-        GroupQ  = "select x.*, ifnull(y.id, '') as id from (select name, id as group_id, unique_id, s_no from core_menu_group where status = %s)x left join (select id, group_id from core_user_menu_group where role_id = %s)y on x.group_id = y.group_id group by group by group_id, unique_id, s_no, y.id;"
+        GroupQ  = "select x.*, ifnull(y.id, '') as id from (select name, id as group_id, unique_id, s_no from core_menu_group where status = %s)x left join (select id, group_id from core_user_menu_group where role_id = %s)y on x.group_id = y.group_id group by group_id, unique_id, s_no, y.id;"
  
         return_data['group_list'] = list(RawQueryService.fetch_all(GroupQ, [1, role_id]))
 
