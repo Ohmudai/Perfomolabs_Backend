@@ -1,9 +1,12 @@
 from rest_framework import serializers
+from core.models import Role
+
 
 
 class AdminLoginSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
     password = serializers.CharField(required=True, write_only=True)
+    role = serializers.SerializerMethodField()
 
     def validate_email(self, value):
         email = value.strip().lower()
@@ -31,3 +34,8 @@ class AdminLoginSerializer(serializers.Serializer):
             )
 
         return data
+    
+    def get_role(self, obj):
+        if obj.role:
+            return obj.role.type
+        return ""

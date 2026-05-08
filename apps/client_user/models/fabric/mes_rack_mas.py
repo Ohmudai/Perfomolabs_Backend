@@ -28,6 +28,8 @@ class MesRackMas(models.Model):
 
     updated_at = models.DateTimeField(auto_now=True)
 
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
 
     class Meta:
         db_table = "mes_rack_mas"
@@ -39,26 +41,27 @@ class MesRackMas(models.Model):
         return self.name
 
 class MesRackLineDetails(models.Model):
-    """
-        Rack Line Details
-    """
 
     id = models.AutoField(primary_key=True)
 
-    rack_id = models.IntegerField()
+    rack_id = models.ForeignKey(
+        MesRackMas,
+        on_delete=models.CASCADE,
+        db_column='rack_id',
+        related_name='line_details'
+    )
 
     rack_name = models.CharField(max_length=150)
 
-    capacity = models.IntegerField()
+    capacity = models.IntegerField(default=0)
+    allotted = models.IntegerField(default=0)
+    balance = models.IntegerField(default=0)
 
     created_by = models.CharField(max_length=150)
-
     updated_by = models.CharField(max_length=150)
 
     created_at = models.DateTimeField(auto_now_add=True)
-
     updated_at = models.DateTimeField(auto_now=True)
-
 
     class Meta:
         db_table = "mes_rack_line_details"
@@ -68,3 +71,7 @@ class MesRackLineDetails(models.Model):
 
     def __str__(self):
         return self.rack_name
+
+    def save(self, *args, **kwargs):
+        self.balance = (self.capacity or 0) - (self.allotted or 0)
+        super().save(*args, **kwargs)

@@ -1,6 +1,8 @@
 from django.db import models
-
+from core.models.tenant import Tenant
+from core.models.company import Company
 class HsnMas(models.Model):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     name = models.CharField(max_length=60)
     hsn_code = models.CharField(max_length=191)
 
@@ -17,6 +19,8 @@ class HsnMas(models.Model):
     updated_by = models.CharField(max_length=191)
 
     session_id = models.CharField(max_length=191)
+
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         db_table = 'hsn_mas'

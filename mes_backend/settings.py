@@ -59,7 +59,10 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:8100",
     "https://dev.mes.performolabs.in",
     "https://devmesapi.performolabs.in",
-    "https://admin.dev.mes.performolabs.in"
+    "https://admin.dev.mes.performolabs.in",
+    "http://localhost:65080",
+    "http://localhost:63763"
+    
 ]
 
 CORS_ALLOW_HEADERS = list(default_headers) + [
@@ -194,5 +197,6 @@ CACHES = {
 }
 
 AUTH_USER_MODEL = 'core.User'
-
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+MEDIA_URL = '/media/'
 # CORS_ALLOW_ALL_ORIGINS = True

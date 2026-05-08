@@ -18,13 +18,15 @@ class CbrPoSizewise(models.Model):
     created_time = models.DateTimeField()
     updated_time = models.DateTimeField()
 
-    created_by = models.CharField(max_length=190)
-    updated_by = models.CharField(max_length=190)
+    created_by = models.CharField(max_length=255)
+    updated_by = models.CharField(max_length=255)
+
+    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         db_table = 'cbr_po_sizewise'
         indexes = [
-            models.Index(fields=[ 'po_clrwise_id'], name='po_size_id1')
+            models.Index(fields=[ 'po_clrwise_id'], name='po_id1')
         ]
 
     def __str__(self):

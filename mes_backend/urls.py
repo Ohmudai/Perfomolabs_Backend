@@ -16,7 +16,10 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf.urls.static import static
+from django.conf import settings
 
+from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
 from core.api.unified_auth_api import UnifiedLoginAPI
@@ -32,25 +35,38 @@ from core.api.user_password_api import (
     UserResetPasswordAPI,
     UserChangePasswordAPI,
 )
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI
-
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI
-from apps.voice_assistant.views import VoiceExecuteAPI
-# from apps.client_user.api.common.masters import company_list_create, company_detail
-from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI
-
-from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList
-from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
-
-# from apps.client_user.api.fabric.fab_grn import getFabricGrn
-from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, saveRackAllocation
+from core.api.tenant_module_mapper_api import TenantModuleMapperAPI
+from core.api.module_api import ModuleAPI
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI,TenantListCreateAPI, TenantDetailAPI 
 
 from apps.client_user.api.fabric.qc_insepction import get_inspection_init,save_inspection,FabricInsepctionDetailAPI
 
+from apps.client_user.api.fabric.lay_entry import getLotPlanNoSB,getLotPlanLayNoSB,get_lot_plan_details,LayEntryUpdateAPI,LayEntrySaveAPI,LayEntryEditGetAPI,LayEntryListAPI
+
 from apps.client_user.api.fabric.bundle_qc_insepction import get_cutting_inspection_init,save_cutting_inspection,CuttingInsepctionDetailAPI
 
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,DefectCategoryMasAPI,GetDefectCategoryList,DefectCategoryMasDetailAPI,DefectMasAPI,GetDefectList,DefectMasDetailAPI,EmbellishmentMasAPI,GetEmbellishmentList,EmbellishmentMasDetailAPI,RackMasAPI,GetRackList,RackMasDetailAPI,getDefectCategorySB
+from apps.client_user.api.fabric.capacity_entry import CapacityEntryListAPI, CapacityEntryCreateAPI, CapacityEntryDetailAPI, CapacityEntryUpdateAPI, getCapacityEntrySB,CapacityEntryByCompanyMonthAPI
+from apps.voice_assistant.views import VoiceExecuteAPI
+# from apps.client_user.api.common.masters import company_list_create, company_detail
+from apps.client_user.api.common.masters import CompanyListCreateAPI, CompanyDetailAPI, ColorListCreateAPI, ColorDetailAPI, FabricTypeListCreateAPI, FabricTypeDetailAPI, FinishFabricListCreateAPI, FinishFabricDetailAPI, GrayFabricTypeListCreateAPI, GrayFabricTypeDetailAPI, BuyerListCreateAPI, BuyerDetailAPI, SizeListCreateAPI, SizeDetailAPI, SizeGroupListCreateAPI, SizeGroupDetailAPI, PartyListCreateAPI, PartyDetailAPI, CurrencyListCreateAPI, CurrencyDetailAPI, HsnListCreateAPI, HsnDetailAPI, UomListCreateAPI, UomDetailAPI, getPartySB, getCompanySB, getMonthSB, getBuyerSB, getFabtypeSB, geColorSB, getMillSB, getFabSB, getUomSB, getProcesssSB,getEmblishSB
 
-from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas, getCuttingMarkerList, getCutPlanList,  getOrderDetailsAndFirstMarker, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly
+from apps.client_user.api.fabric.master import FabricGodownMasAPI, FabricGodownMasDetailAPI, GetFabricGodownList,GetRackLineDetail,GetRackLineDetails,GetRackLineAllottedDetails
+from apps.client_user.api.fabric.fab_grn import getFabGrnListApi
+
+from apps.client_user.api.fabric.fab_issue import get_request_details,SaveFabricIssueAPI,FabricIssueListAPI,FabricIssueEditGetAPI,FabricIssueUpdateAPI
+# from apps.client_user.api.fabric.fab_grn import getFabricGrn
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls, CreateGrn, getGrn
+
+# from apps.client_user.api.fabric.fab_grn import getFabricGrn
+from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,  getGrnRolls,saveRackAllocation,GetRollDetailByQR
+
+from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
+
+
+from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec,PartSBForLineISsue,getBundleStkDetData
+
+from apps.client_user.api.fabric.fab_issue import getIssueSB
 
 from apps.maintanance.api.asset_api import (
     AssetListCreateAPI, AssetDetailAPI,
@@ -75,11 +91,60 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
-from core.api.client_user_list_api import ClientUserListAPI
+from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
+from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
+from core.api.tenant_based_unit_api import TenantBasedAPI 
+from core.api.tenant_api import TenantAPI
+from core.api.company_api import CompanyAPI
+from core.api.department_api import DepartmentAPI
+from core.api.role_api import RoleAPI
+from core.api.bulk_upload_api import BulkUploadAPI
+from core.api.permission_api import PermissionAPI
+from core.api.role_api import (
+    RolePermissionAssignAPI,
+    RolePermissionRemoveAPI,
+    RolePermissionListAPI
+)
+from core.api.company_api import CompanyAPI
+from core.api.tenant_bulk_upload_api import BulkTenantUploadAPI
+from core.api.department_user_bulk_upload_api import UserBulkDepartmentUploadAPI
+from core.api.client_tenant_bulk_upload_api import UserBulkTenantUploadAPI
+from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
+from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
+from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
+from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
+
+
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
+
+
+
+from apps.client_user.api.fabric.embellish_capacity_entry import (
+    GetEmblishMasterListAPI,
+    AddEmblishCapacityEntryAPI,
+    ListEmblishCapacityEntryAPI,
+    GetEmblishCapacityEntryAPI,
+    GetEmblishCapacityViewAPI,
+    GetEmblishCapacityDetAPI,
+    GetEmblishCapacityDataByMonthAPI,
+)
+
+from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI, UnitCapacityDetailAPI, UpdatePOEntryAPI, UpdateUnitAllocationAPI,GetPOEntryAPI
+  
+)
+
+
+from apps.client_user.api.common.planning_masters import BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
+
+from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
+from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
+from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
+from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
+from core.api.client_user_uplod_api import UserBulkUploadAPI
 
 urlpatterns = [
     # Django Admin Panel
@@ -116,21 +181,48 @@ urlpatterns = [
     path("api/company/", CompanyListCreateAPI.as_view(), name="company-list-create"),
     path("api/company/<int:pk>/", CompanyDetailAPI.as_view(), name="company-detail"),
 
+    path("api/tenant/", TenantListCreateAPI.as_view(), name="tenant-list-create"),
+    path("api/tenant/<int:pk>/", TenantDetailAPI.as_view(), name="tenant-detail"),
+
     # Color Master
     path("api/color/", ColorListCreateAPI.as_view(), name="color-list-create"),
     path("api/color/<int:pk>/", ColorDetailAPI.as_view(), name="color-detail"),
 
-    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
+    # Buyer Master
+    path("api/buyer/", BuyerListCreateAPI.as_view(), name="buyer-list-create"),
+    path("api/buyer/<int:pk>/", BuyerDetailAPI.as_view(), name="buyer-detail"),
+
+    path("api/admin/client-user-list/", ClientUserAPI.as_view()),
     path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
     path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
     path('api/admin/normal-user/bulk-delete/', AdminBulkUserDeleteAPI.as_view()),
     path("api/admin/normal-user/<int:pk>/", AdminNormalUserDetailAPI.as_view()),
+
+    #bulk upload
+    path("api/admin/client-user/bulk-upload/", BulkUploadAPI.as_view()),
+    path("api/admin/client-user/bulk-upload/download/<uuid:upload_id>/", BulkUploadAPI.as_view()),
+
+    path("api/user/bulk-upload/", UserBulkUploadAPI.as_view()),
     # fabric masters
     # fabric masters
     
     path("api/fabric-godown", FabricGodownMasAPI.as_view()),
     path("api/fabric-godown/list", GetFabricGodownList.as_view()),
     path("api/fabric-godown/<int:id>/", FabricGodownMasDetailAPI.as_view()),
+
+    # Capacity Entry
+    path('api/capacity-entry/list/',                         CapacityEntryListAPI.as_view()), 
+    # Detail (edit-load)
+    path('api/capacity-entry/<int:pk>/',                     CapacityEntryDetailAPI.as_view()), 
+    # Create
+    path('api/capacity-entry/create/',                       CapacityEntryCreateAPI.as_view()), 
+    # Update
+    path('api/capacity-entry/update/<int:pk>/',              CapacityEntryUpdateAPI.as_view()), 
+    # Dropdown / searchbar
+    path('api/capacity-entry/sb/',                           getCapacityEntrySB.as_view()),
+    path('api/capacity-entry/sb/<int:cmp_id>/',              getCapacityEntrySB.as_view()),
+    path('api/capacity-entry/sb/<int:cmp_id>/<str:entry_id>/', getCapacityEntrySB.as_view()),
+    path('api/capacity-entry/by-cmp-month/', CapacityEntryByCompanyMonthAPI.as_view()),
 
     # fabric masters
     # fabric masters
@@ -141,8 +233,8 @@ urlpatterns = [
 
 
     # Size Master
-    path("api/size/", SizeListCreateAPI.as_view(), name="size-list-create"),
-    path("api/size/<int:pk>/", SizeDetailAPI.as_view(), name="size-detail"),
+    # path("api/size/", SizeListCreateAPI.as_view(), name="size-list-create"),
+    # path("api/size/<int:pk>/", SizeDetailAPI.as_view(), name="size-detail"),
 
     # Size Group Master
     path("api/size-group/", SizeGroupListCreateAPI.as_view(), name="size-group-list-create"),
@@ -151,10 +243,6 @@ urlpatterns = [
     # Party Master
     path("api/party/", PartyListCreateAPI.as_view(), name="party-list-create"),
     path("api/party/<int:pk>/", PartyDetailAPI.as_view(), name="party-detail"),
-
-    # Currency Master
-    path("api/currency/", CurrencyListCreateAPI.as_view(), name="currency-list-create"),
-    path("api/currency/<int:pk>/", CurrencyDetailAPI.as_view(), name="currency-detail"),
 
     # HSN Master
     path("api/hsn/", HsnListCreateAPI.as_view(), name="hsn-list-create"),
@@ -182,9 +270,49 @@ urlpatterns = [
     path("api/fab_grn/<int:fab_grn_id>/", getGrnDetails.as_view()),
     path("api/fab_grn/update/", updateGrnDetails.as_view()),
     path("api/get_grn_rolls/<int:grn_id>/", getGrnRolls.as_view()),
+    path("api/fab_grn/get_grn/<int:grn_id>/", getGrn.as_view()),
+    path("api/fab_grn/create_grn/", CreateGrn.as_view()),
 
     # Voice Assistant (validation-driven transaction execution)
     path("api/voice/execute/", VoiceExecuteAPI.as_view(), name="voice-execute"),
+
+    
+    # Asset CRUD
+    path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
+    path("api/assets/<int:pk>/", AssetDetailAPI.as_view(), name="asset-detail"),
+
+    # Supporting APIs
+    path("api/asset-categories/", AssetCategoryListAPI.as_view(), name="asset-category-list"),
+    path("api/asset-models/", AssetModelListAPI.as_view(), name="asset-model-list"),
+    path("api/asset-vendors/", VendorListAPI.as_view(), name="asset-vendor-list"),
+    path("api/asset-locations/", LocationListAPI.as_view(), name="asset-location-list"),
+    path("api/asset-departments/", DepartmentListAPI.as_view(), name="asset-department-list"),
+    path("api/asset-users/", UserListAPI.as_view(), name="asset-user-list"),
+
+    # User Master CRUD
+    path("api/user-master/", UserMasterListCreateAPI.as_view(), name="user-master-list-create"),
+    path("api/user-master/<int:pk>/", UserMasterDetailAPI.as_view(), name="user-master-detail"),
+
+    # Utility APIs
+    path("api/assets/generate-tag/", GenerateAssetTagAPI.as_view(), name="asset-generate-tag"),
+    path("api/assets/<int:pk>/generate-qr/", GenerateQRCodeAPI.as_view(), name="asset-generate-qr"),
+    path("api/assets/<int:pk>/qr-code/", FetchQRCodeAPI.as_view(), name="asset-fetch-qr"),
+    path("api/assets/<int:pk>/documents/", AssetDocumentUploadAPI.as_view(), name="asset-document-upload"),
+    path("api/assets/<int:pk>/documents/<int:doc_id>/", AssetDocumentDeleteAPI.as_view(), name="asset-document-delete"),
+
+    # Depreciation APIs
+    path("api/assets/<int:pk>/depreciation/calculate/", CalculateDepreciationAPI.as_view(), name="asset-depreciation-calculate"),
+    path("api/assets/<int:pk>/depreciation/history/", DepreciationHistoryAPI.as_view(), name="asset-depreciation-history"),
+
+    # PO Validation
+    path("api/assets/validate-po/", ValidatePurchaseOrderAPI.as_view(), name="asset-validate-po"),
+
+    # Bulk Upload
+    path("api/assets/bulk-upload/", AssetBulkUploadAPI.as_view(), name="asset-bulk-upload"),
+
+    # Asset Reports
+    path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
+
     
     # Asset CRUD
     path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
@@ -228,9 +356,8 @@ urlpatterns = [
     #fabric_inspection
     #fabric_inspection
 
-    # urls.py
     path('api/inspection/init/<int:qr_id>/', get_inspection_init),
-    path('api/qc_insepction/add/', save_inspection),
+    path("api/qc_insepction/add/", save_inspection),
     path('api/fabric-report/<int:id>/', FabricInsepctionDetailAPI.as_view()),
 
     #fabric_inspection
@@ -240,7 +367,7 @@ urlpatterns = [
     path("api/defect-category", DefectCategoryMasAPI.as_view()),
     path("api/defect-category/list", GetDefectCategoryList.as_view()),
     path("api/defect-category/<int:id>/", DefectCategoryMasDetailAPI.as_view()),
-
+    path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
 
 
     #Defect Category Master
@@ -252,7 +379,11 @@ urlpatterns = [
     path("api/defect", DefectMasAPI.as_view()),
     path("api/defect/list", GetDefectList.as_view()),
     path("api/defect/<int:id>/", DefectMasDetailAPI.as_view()),
-
+    path("api/embellishment", EmbellishmentMasAPI.as_view()),
+    path("api/embellishment/list", GetEmbellishmentList.as_view()),
+    path("api/embellishment/<int:id>/", EmbellishmentMasDetailAPI.as_view()),
+    path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
+    path("api/masters/RackSB/", getRackSB.as_view()),
 
 
     #Defect Master
@@ -264,48 +395,123 @@ urlpatterns = [
     path("api/rack", RackMasAPI.as_view()),
     path("api/rack/list", GetRackList.as_view()),
     path("api/rack/<int:id>/", RackMasDetailAPI.as_view()),
+    path("api/get_rack_columns/<int:rack_id>/", GetRackLineDetails.as_view()),
+    path("api/get_rack_details/", GetRackLineAllottedDetails.as_view()),
+    path('api/get_rack_line_detail/<int:pk>/', GetRackLineDetail.as_view()),
+    path('api/get_roll_detail_by_qr/<int:pk>/', GetRollDetailByQR.as_view()),
 
 
 
     #rack Master
     #rack Master
 
-
-     #fabric_inspection
-    #fabric_inspection
-
-    # urls.py
-    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
-    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
-    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
-
-    #fabric_inspection
-
-
-    ##rack Allocation
-    ##rack Allocation
-
-
-    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
-
-    ##rack Allocation
-    ##rack Allocation
 
     # cutting management
     # cutting management
 
     path("api/cutting/get_marker/",getMarkerCreation.as_view()),
     path("api/cutting/get_orderdet/",getOrderDetailsAndFirstMarker.as_view()),
+    path("api/cutting/get_plan/",getPrirityPlan.as_view()),
     path("api/cutting/get_plydet/",getOrderDetailsAndFirstPly.as_view()),
     path("api/cutting/update_marker/",UpdateMarkerMas.as_view()), 
+    path("api/cutting/update_plies/",UpdatePliesForMarker.as_view()), 
     path("api/cutting/marker_list/", getCuttingMarkerList.as_view()),    
     path("api/cutting/cut_plan_list/", getCutPlanList.as_view()),
+    path("api/cutting/order_list/", getOrderList.as_view()),
     # path("api/cutting/get_lay_plan/", getLayPlan.as_view()),
     path("api/cutting/priority_plan_list/", getPriorotyNoList.as_view()),
+    path("api/cutting/update_priority/", UpdatePriorityPlan.as_view()),
     path("api/cutting/get_po_nos/<int:style_id>/", getPoNosForStyle.as_view()),
+    path("api/cutting/fab_request/", getFabRequestList.as_view()),
+
+    path("api/cutting/get_fab_request/<int:req_id>/", getFabRequest.as_view()),
+    path("api/cutting/update_fab_req/", UpdateFabricRequest.as_view()),
+
+    path("api/cutting/lot_plan/", getlotPlanData.as_view()),
+    path("api/cutting/save_lot_plan/",SaveLotPlan.as_view()), 
+    path("api/cutting/list_lot_plan/",getLotPlanList.as_view()), 
+    path("api/cutting/get_lot_plan/<int:pk>/",getLotPlan.as_view()), 
+
+    # bundling & numbering
+    # bundling & numbering
+    
+    path("api/cutting/list_lay/",getLayList.as_view()), 
+    path("api/cutting/list_lay_sm/",getLayListForRecSm.as_view()), 
+    path("api/cutting/save_bundlling/",saveBundling.as_view()), 
+    path("api/cutting/get_lay_entry/<int:pk>/",getLayEntry.as_view()),     
+    path("api/get_bundles/<int:lay_id>/", getBundleList.as_view()),
+
+
+    path("api/cutting/mark_bundle/<int:barcode_id>/", SaveBundleData.as_view()),    
+    path("api/cutting/get_re_sm/<int:pk>/",getSuperMarkerketRec.as_view()), 
+    # bundling & numbering
+    # bundling & numbering
+    
+    # select box
+    # select box
+
+    path("api/cutting/style_sb/", getStlyeSB.as_view()),
+    path("api/cutting/mill_sb/", getMillSB.as_view()),
+    path("api/cutting/process_sb/", getProcesssSB.as_view()),
+    path("api/cutting/party_sb/", getPartySB.as_view()),
+    path("api/cutting/company_sb/", getCompanySB.as_view()),
+    path("api/cutting/month_sb/", getMonthSB.as_view()),
+    path("api/cutting/buyer_sb/", getBuyerSB.as_view()),
+    path("api/cutting/uom_sb/", getUomSB.as_view()),
+    path("api/cutting/fab_type_sb/", getFabtypeSB.as_view()),
+    path("api/cutting/fab_sb/", getFabSB.as_view()),
+    path("api/cutting/color_sb/", geColorSB.as_view()),
+    path("api/cutting/plan_sb/<int:style_id>/", getPlanSB.as_view()),
+    path("api/cutting/fab_req_sb/<int:style_id>/", getFabricReqSB.as_view()),
+    path("api/cutting/gmt_color_sb/<int:plan_id>/", GmtColorSB.as_view()),
+    path("api/cutting/fabricSB/<int:plan_id>/<int:gmt_color_id>/", fabricSB.as_view()),
+    
+    path("api/cutting/partsb/<int:plan_id>/<int:gmt_color_id>/<int:fabric_id>/", PartSb.as_view()),
+    path("api/cutting/issue_sb/<int:style_id>/<int:gmt_color_id>/<int:fabric_id>/<int:part_id>/<int:plan_id>/<int:issue_id>/", getIssueSB.as_view()),
+
+
+    # select box
+    # select box
 
     # cutting management
     # cutting management
+
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    path("api/fab_issue/get-request-details/<int:req_id>/", get_request_details.as_view()),
+    path('api/fab_issue/save/', SaveFabricIssueAPI.as_view()),
+    path('api/fab_issue/list/',              FabricIssueListAPI.as_view()),
+    path('api/fab_issue/edit/<int:issue_id>/',   FabricIssueEditGetAPI.as_view()),
+    path('api/fab_issue/update/<int:issue_id>/', FabricIssueUpdateAPI.as_view()),
+
+    ##Fabirc Issue
+    ##Fabirc Issue
+    ##Fabirc Issue
+
+    ##Lay Entry
+    ##Lay Entry
+
+    path("api/lay_entry/lot_plan_sb/<int:style_id>/", getLotPlanNoSB.as_view()),
+    path("api/lay_entry/lot_plan_lay_sb/<int:lot_plan_mas_id>/", getLotPlanLayNoSB.as_view()),
+    path("api/lay_entry/get-lot_plan-details/<int:lot_plan_layer_id>/", get_lot_plan_details.as_view()),
+    path('api/lay_entry/save/', LayEntrySaveAPI.as_view()),
+    path('api/lay_entry/list/',              LayEntryListAPI.as_view()),
+    path('api/lay_entry/edit/<int:lay_id>/',   LayEntryEditGetAPI.as_view()),
+    path('api/lay_entry/update/<int:lay_id>/', LayEntryUpdateAPI.as_view()),
+
+    ##Lay Entry
+    ##Lay Entry
+    ##Lay Entry
+
+    ## Lay Entry
+    ## Lay Entry
+
+    # path('api/lay_entry/save/', SaveLayEntry.as_view()),
+
+    ## Lay Entry
+    ## Lay Entry
+    ## Lay Entry
 
 
     # ================= MASTER SECTION APIs =================
@@ -347,7 +553,320 @@ urlpatterns = [
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
 
     # Admin Panel URL 
-    path("api/admin/client-user-list/", ClientUserListAPI.as_view()),
-    path("api/admin/user-detail/<int:pk>/", AdminUserDetailAPI.as_view(), name="admin-user-detail"),
-    path("api/admin/user-bulk-delete/", AdminUserBulkDeleteAPI.as_view()),
+    path("api/admin/client-user/<int:user_id>/", ClientUserAPI.as_view(), name="client-user-detail"),
+    path("api/admin/client-user/", ClientUserAPI.as_view(), name="add-client-user"),
+
+    path("api/admin/tenants/", TenantAPI.as_view()),
+    path("api/admin/tenants/<int:tenant_id>/", TenantAPI.as_view()),
+
+    path("api/user/tenants/", TenantBasedAPI.as_view()),
+    path("api/user/tenants/<int:tenant_id>/", TenantBasedAPI.as_view()),
+
+    path('api/admin/companies/bulk-delete/', CompanyAPI.as_view()),
+    path("api/admin/companies/", CompanyAPI.as_view()),
+    path("api/admin/companies/<int:company_id>/", CompanyAPI.as_view()),
+    
+
+    path("api/admin/departments/", DepartmentAPI.as_view()),
+    path("api/admin/departments/<int:department_id>/", DepartmentAPI.as_view()),
+
+    path("api/admin/roles/", RoleAPI.as_view()),
+    path("api/admin/roles/<int:role_id>/", RoleAPI.as_view()),
+
+    # urls.py
+    path('api/cutting_inspection/init/<int:qr_id>/', get_cutting_inspection_init),
+    path('api/qc_cutting_inspection/add/', save_cutting_inspection),
+    path('api/cutting-report/<int:id>/', CuttingInsepctionDetailAPI.as_view()),
+
+    #fabric_inspection
+
+
+    ##rack Allocation
+    ##rack Allocation
+
+
+    path('api/rack_allocation/add/', saveRackAllocation.as_view()),
+    #permission
+    path("api/admin/permissions/", PermissionAPI.as_view()),
+    path("api/admin/permissions/<int:permission_id>/", PermissionAPI.as_view()),
+
+    path("api/admin/role/<int:role_id>/assign-permissions/", RolePermissionAssignAPI.as_view()),
+    path("api/admin/role/<int:role_id>/remove-permissions/", RolePermissionRemoveAPI.as_view()),
+    path("api/admin/role/<int:role_id>/permissions/", RolePermissionListAPI.as_view()),
+
+    path("api/admin/user/<int:user_id>/assign-permissions/", UserPermissionAssignAPI.as_view()),
+    path("api/admin/user/<int:user_id>/remove-permissions/", UserPermissionRemoveAPI.as_view()),
+    path("api/admin/user/<int:user_id>/permissions/", UserPermissionListAPI.as_view()),
+    path("api/admin/user/<int:user_id>/effective-permissions/", EffectivePermissionAPI.as_view()),
+     path("api/user-department-bulk-upload/", UserBulkDepartmentUploadAPI.as_view()),
+    # Bulk Tenant Upload
+    path("api/tenant-bulk-upload/", BulkTenantUploadAPI.as_view()),
+    path("api/tenant-bulk-upload/<uuid:upload_id>/", BulkTenantUploadAPI.as_view()),
+    path("api/user-tenant-bulk-upload/", UserBulkTenantUploadAPI.as_view()),
+    #Tenant Module Mapping
+    path( "api/tenants/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules-list" ), 
+    path( "api/tenants/<int:tenant_id>/modules/", TenantModuleMapperAPI.as_view(), name="tenant-modules" ),
+    path( "api/tenants/<int:tenant_id>/modules/<int:mapping_id>/", TenantModuleMapperAPI.as_view(), name="tenant-module-detail" ),
+
+    path("api/modules/", ModuleAPI.as_view(), name="modules-list"),
+    path("api/modules/<int:module_id>/", ModuleAPI.as_view(), name="module-detail"),
+
+
+    # Bulk Upload Masters
+    path("api/color/bulk-upload/", ColorBulkUploadAPI.as_view()),
+    path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
+    path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
+    path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
+
+
+    # menu config
+    # menu config
+
+
+    path("api/admin/save_menugroup/", SaveMenuGroup.as_view()),
+    path("api/admin/menu_gp_list/", getMenuGroupList.as_view()),
+    path("api/admin/menu_gp_get/<int:pk>/", getMenuGroup.as_view()),
+
+    path("api/admin/menu_sub_gp_list/", getMenuSubGroupList.as_view()),
+    path("api/admin/menu_sgp_get/<int:pk>/", getMenuSubGroup.as_view()),
+    path("api/admin/save_menusub_group/", SaveMenuSubGroup.as_view()),
+
+    
+    path("api/admin/menu_list/", getMenuList.as_view()),
+    path("api/admin/save_menu/", SaveMenu.as_view()),
+    path("api/admin/get_menu/<int:pk>/", getMenu.as_view()),
+
+    path("api/admin/get_menu_config/<int:role_id>/", getMenuConfig.as_view()),    
+    path("api/admin/save_menu_config/",saveMenuConfig.as_view()), 
+    # menu config
+    # menu config
+
+
+    ##embellishment entry
+    ##embellishment entry
+
+
+   path('api/emblish-master-list/',GetEmblishMasterListAPI.as_view(),        name='emblish_master_list'),
+ 
+    # 2. Create / update capacity entry + detail lines
+    path('api/emblish-capacity/save/',AddEmblishCapacityEntryAPI.as_view(),     name='emblish_capacity_save'),
+ 
+    # 3. Paginated list of capacity entries
+    path('api/emblish-capacity/list/',ListEmblishCapacityEntryAPI.as_view(),    name='emblish_capacity_list'),
+ 
+    # 4. Single entry for edit (left-join master so all rows shown)
+    path('api/emblish-capacity/<int:pk>/',GetEmblishCapacityEntryAPI.as_view(),     name='emblish_capacity_detail'),
+ 
+    # 5. Single entry for view-only (only saved detail rows)
+    path('api/emblish-capacity/<int:pk>/view/',GetEmblishCapacityViewAPI.as_view(),      name='emblish_capacity_view'),
+ 
+    # 6. Planned qty + pre-allotted qty for given IDs & month
+    path('api/emblish-capacity/det/',GetEmblishCapacityDetAPI.as_view(),       name='emblish_capacity_det'),
+ 
+    # 7. Full entry (header + details) by month
+    path('api/emblish-capacity/month/<str:month>/', GetEmblishCapacityDataByMonthAPI.as_view(), name='emblish_capacity_by_month'),
+
+
+
+    ##embellishment entry
+    ##embellishment entry
+
+    ## planning Masters
+    ## planning Masters    
+    ## planning Masters
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+    path("api/gray_fabric", GrayFabricTypeMasAPI.as_view()),
+    path("api/gray_fabric/list", GetGrayFabricTypeList.as_view()),
+    path("api/gray_fabric/<int:id>/", GrayFabricTypeMasDetailAPI.as_view()),
+    path("api/masters/gray_fabric_sb/", getGrayFabricTypeSB.as_view()),
+    path("api/masters/emblish_sb/", getEmblishSB.as_view()),
+
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+    path("api/finish_fabric", FinishFabricMasAPI.as_view()),
+    path("api/finish_fabric/list", GetFinishFabricList.as_view()),
+    path("api/finish_fabric/<int:id>/", FinishFabricMasDetailAPI.as_view()),
+    path("api/masters/finish_fabric_sb/", getFinishFabricSB.as_view()),
+
+    #Fabric Type Master
+    #Fabric Type Master
+
+    path("api/fabric_type", FabricTypeMasAPI.as_view()),
+    path("api/fabric_type/list", GetFabricTypeList.as_view()),
+    path("api/fabric_type/<int:id>/", FabricTypeMasDetailAPI.as_view()),
+    path("api/masters/fabric_type_sb/", getFabricTypeSB.as_view()),
+
+    #Currency Master
+    #Currency Master
+
+    path("api/currency", CurrencyMasAPI.as_view()),
+    path("api/currency/list", GetCurrencyList.as_view()),
+    path("api/currency/<int:id>/", CurrencyMasDetailAPI.as_view()),
+    path("api/masters/currency_sb/", getCurrencySB.as_view()),
+
+    #Order Style No Master
+    #Order Style No Master
+
+    path("api/order_style_no", OrderStyleNoMasAPI.as_view()),
+    path("api/order_style_no/list", GetOrderStyleNoList.as_view()),
+    path("api/order_style_no/<int:id>/", OrderStyleNoMasDetailAPI.as_view()),
+    path("api/masters/order_style_no_sb/", getOrderStyleNoSB.as_view()),
+
+    #Style Type Master
+    #Style Type Master
+
+    path("api/style_type", StyleTypeMasAPI.as_view()),
+    path("api/style_type/list", GetStyleTypeList.as_view()),
+    path("api/style_type/<int:id>/", StyleTypeMasDetailAPI.as_view()),
+    path("api/masters/style_type_sb/", getStyleTypeSB.as_view()),
+
+    #Season Master
+    #Season Master
+
+    path("api/season", SeasonMasAPI.as_view()),
+    path("api/season/list", GetSeasonList.as_view()),
+    path("api/season/<int:id>/", SeasonMasDetailAPI.as_view()),
+    path("api/masters/season_sb/", getSeasonSB.as_view()),
+
+    #Company Accounts Master
+    #Company Accounts Master
+
+    path("api/company_accounts", CompanyAccountsMasAPI.as_view()),
+    path("api/company_accounts/list", GetCompanyAccountsList.as_view()),
+    path("api/company_accounts/<int:id>/", CompanyAccountsMasDetailAPI.as_view()),
+    path("api/masters/company_accounts_sb/", getCompanyAccountsSB.as_view()),
+
+    #Buyer Style No Master
+    #Buyer Style No Master
+
+    path("api/buyer_style_no", BuyerStyleNoMasAPI.as_view()),
+    path("api/buyer_style_no/list", GetBuyerStyleNoList.as_view()),
+    path("api/buyer_style_no/<int:id>/", BuyerStyleNoMasDetailAPI.as_view()),
+    path("api/masters/buyer_style_no_sb/", getBuyerStyleNoSB.as_view()),
+
+    #Buyer Style No Master
+    #Buyer Style No Master
+
+
+    #Gray Fabric Master
+    #Gray Fabric Master
+
+
+
+    #Marketing Manager Master
+    #Marketing Manager Master
+
+    path("api/marketing_manager", MarketingManagerMasAPI.as_view()),
+    path("api/marketing_manager/list", GetMarketingManagerList.as_view()),
+    path("api/marketing_manager/<int:id>/", MarketingManagerMasDetailAPI.as_view()),
+    path("api/masters/marketing_manager_sb/", GetMarketingManagerSB.as_view()),
+
+    #Marketing Manager Master
+    #Marketing Manager Master
+
+    #Merchandiser Master
+    #Merchandiser Master
+
+    path("api/merchandiser", MerchantMasAPI.as_view()),
+    path("api/merchandiser/list", GetMerchandiserList.as_view()),
+    path("api/merchandiser/<int:id>/", MerchantMasDetailAPI.as_view()),
+    path("api/masters/merchandiser_sb/", GetMerchandiserSB.as_view()),
+
+    #Merchandiser Master
+    #Merchandiser Master
+
+
+    ## User SB
+    ## User SB
+
+    path("api/masters/user_sb/", GetUserSB.as_view()),
+
+    ## User SB
+    ## User SB
+
+    ##Order Entry
+    ##Order Entry
+    
+    path('api/order_entry/save/',         OrderEntrySaveAPI.as_view(),   name='order_entry_save'),
+    path('api/order_entry/list/',         OrderEntryListAPI.as_view(),   name='order_entry_list'),
+    path('api/order_entry/<int:pk>/',     OrderEntryDetailAPI.as_view(), name='order_entry_detail'),
+    path('api/order_entry/delete/<int:pk>/', OrderEntryDeleteAPI.as_view(), name='order_entry_delete'),
+    # Unit capacity check (GET)
+    path('api/order-entry/<int:pk>/unit-capacity/<int:cmp_id>/', UnitCapacityDetailAPI.as_view(), name='order-entry-unit-capacity'),
+ 
+    # Update actions (POST)
+    path('api/order-entry/update-unit-allocation/', UpdateUnitAllocationAPI.as_view(),      name='order-entry-unit-allocation'),
+
+
+    ##Order Entry
+    ##Order Entry
+    ##Order Entry
+
+    ## planning Masters
+    ## planning Masters
+    path('api/party/bulk-upload/', PartyBulkUploadAPI.as_view()),
+    path('api/currency/bulk-upload/', CurrencyBulkUploadAPI.as_view()),
+    path("api/hsn/bulk-upload/", HsnBulkUploadAPI.as_view()),
+    path('api/uom/bulk-upload/', UomBulkUploadAPI.as_view()),
+
+
+    ## Issue TO Line
+    ## Issue TO Line
+    ## Issue TO Line
+
+   path("api/cutting/partSBforlineissue/<int:style_id>/<int:gmt_color_id>/", PartSBForLineISsue.as_view()),
+   path("api/cutting/bundle_stk_det/", getBundleStkDetData.as_view()),      
+    path('api/line_issue/save/', SaveCuttingIssueLineAPI.as_view()),
+    path('api/line_issue/list/',CuttingIssueLineListAPI.as_view()),
+
+    ## Issue TO Line
+    ## Issue TO Line
+
+    ##Po entry
+    ##Po entry
+
+    path('api/po-entry/update/',                        UpdatePOEntryAPI.as_view(),  name='update_po_entry'),
+    path('api/po-entry/get/<int:cbr_id>/',              GetPOEntryAPI.as_view(),     name='get_po_entry'),
+    path('api/po-entry/sizes/<int:size_group_id>/',     GetPOSizesAPI.as_view(),     name='get_po_sizes'),
+    ##Po entry
+    ##Po entry
+    ##Po entry
+
+
+    ## Buyer Department Master
+    ## Buyer Department Master  
+
+
+    path('api/buyer_dept/list',        GetBuyerDeptList.as_view()),
+    path('api/buyer_dept',        BuyerDeptMasAPI.as_view()),
+    path('api/buyer_dept/<int:id>/',    BuyerDeptMasDetailAPI.as_view()),
+    path('api/buyer_dept_sb/',          GetBuyerDeptSB.as_view()),
+
+    ## Buyer Department Master
+    ## Buyer Department Master
+
+    ## Size Master
+    ## Size Master
+
+    path('api/size/list',        GetSizeList.as_view()),
+    path('api/size',        SizeMasAPI.as_view()),
+    path('api/size/<int:id>/',    SizeMasDetailAPI.as_view()),
+    path('api/size_sb/',          GetSizeSB.as_view()),
+
+    ## Size Master
+    ## Size Master
+    ## Size Master
+
+    path('api/size_group_sb/',          GetSizeGroupSB.as_view()),
+    
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
