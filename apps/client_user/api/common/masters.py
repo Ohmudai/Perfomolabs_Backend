@@ -77,26 +77,29 @@ class CompanyListCreateAPI(APIView,UserMixin):
         """
         List all companies
         """
-        
         try:
             admin_user, error = self.get_user_or_error(request)
-            #  uoms = UomMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
-            companies = CompanyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
+            if error:
+                return error
 
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(companies, request)
+            companies  = CompanyMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer = CompanySerializer(companies, many=True)
 
-            serializer = CompanySerializer(result_page, many=True)
-
-            return paginator.get_paginated_response(serializer.data, message='Companies fetched successfully')
+            return JsonResponse({
+                'result': serializer.data,
+                'status': True,
+                'message': 'Companies fetched successfully',
+                'toast':   'false',
+                'type':    'success'
+            }, status=200)
 
         except Exception as e:
             return JsonResponse({
-                'result': None,
-                'status': False,
+                'result':  None,
+                'status':  False,
                 'message': str(e),
-                'toast': 'true',
-                'type': 'error'
+                'toast':   'true',
+                'type':    'error'
             }, status=400)
 
     def post(self, request):
@@ -484,14 +487,11 @@ class ColorListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            colors = ColorMas.objects.filter(tenant_id= admin_user.tenant_id ).order_by('-id')
 
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(colors, request)
+            colors     = ColorMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer = ColorSerializer(colors, many=True)
 
-            serializer = ColorSerializer(result_page, many=True)
-
-            return paginator.get_paginated_response(serializer.data, message='Colors fetched successfully')
+            return api_response('true', 0, 'success', 'Colors fetched successfully', serializer.data, '200')
 
         except Exception as e:
             return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
@@ -1278,17 +1278,14 @@ class BuyerListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            buyers = BuyerMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
 
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(buyers, request)
+            buyers     = BuyerMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer = BuyerSerializer(buyers, many=True)
 
-            serializer = BuyerSerializer(result_page, many=True)
-
-            return paginator.get_paginated_response(serializer.data, message='Buyers fetched successfully')
+            return api_response('true', 0, 'success', 'Buyers fetched successfully', serializer.data, '200')
 
         except Exception as e:
-            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')            
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')         
 
     def post(self, request):
         """
@@ -1689,12 +1686,9 @@ class SizeGroupListCreateAPI(APIView, UserMixin):
                 return error
 
             size_groups = SizeGroupMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer  = SizeGroupSerializer(size_groups, many=True)
 
-            paginator   = MasterPagination()
-            result_page = paginator.paginate_queryset(size_groups, request)
-            serializer  = SizeGroupSerializer(result_page, many=True)
-
-            return paginator.get_paginated_response(serializer.data, message='Size Groups fetched successfully')
+            return api_response('true', 0, 'success', 'Size Groups fetched successfully', serializer.data, '200')
 
         except Exception as e:
             return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
@@ -1853,23 +1847,14 @@ class PartyListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            parties = PartyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(parties, request)
+            parties    = PartyMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer = PartySerializer(parties, many=True)
 
-            serializer = PartySerializer(result_page, many=True)
-
-            return paginator.get_paginated_response(serializer.data, message='Parties fetched successfully')
+            return api_response('true', 0, 'success', 'Parties fetched successfully', serializer.data, '200')
 
         except Exception as e:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': str(e),
-                'toast': 'true',
-                'type': 'error'
-            }, status=400)
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
     def post(self, request):
         """
@@ -2249,14 +2234,14 @@ class HsnListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            hsns = HsnMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(hsns, request)
+            hsns       = HsnMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer = HsnSerializer(hsns, many=True)
 
-            serializer = HsnSerializer(result_page, many=True)
+            return api_response('true', 0, 'success', 'HSNs fetched successfully', serializer.data, '200')
 
-            return paginator.get_paginated_response(serializer.data, message='HSNs fetched successfully')
+        except Exception as e:
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
         except Exception as e:
             return JsonResponse({
@@ -2464,14 +2449,14 @@ class UomListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            uoms = UomMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
 
-            paginator = MasterPagination()
-            result_page = paginator.paginate_queryset(uoms, request)
+            uoms       = UomMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
+            serializer = UomSerializer(uoms, many=True)
 
-            serializer = UomSerializer(result_page, many=True)
+            return api_response('true', 0, 'success', 'UOMs fetched successfully', serializer.data, '200')
 
-            return paginator.get_paginated_response(serializer.data, message='UOMs fetched successfully')
+        except Exception as e:
+            return api_response('true', 0, 'error', 'Validation failed', str(e), '400')
 
         except Exception as e:
             return JsonResponse({
