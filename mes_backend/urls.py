@@ -146,6 +146,15 @@ from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
 from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
 from core.api.client_user_uplod_api import UserBulkUploadAPI
 
+
+# Karthii-planner
+# Karthii-planner
+
+from apps.client_user.api.planner.config import listUsers, getUserConfig
+
+# Karthii-planner
+# Karthii-planner
+
 urlpatterns = [
     # Django Admin Panel
     path("django-admin/", admin.site.urls),
@@ -867,6 +876,17 @@ urlpatterns = [
 
     path('api/size_group_sb/',          GetSizeGroupSB.as_view()),
     
+
+
+    # Karthik - planner
+    # Karthik - planner
+
+
+    path("api/planner/list_user/",listUsers.as_view()), 
+    path("api/planner/get_user_config/<int:user_id>/",getUserConfig.as_view()), 
+
+    # Karthik - planner
+    # Karthik - planner
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
