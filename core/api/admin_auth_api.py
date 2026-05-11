@@ -19,7 +19,7 @@ class AdminLoginAPI(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         result, error = AuthService.admin_login(
-            serializer.validated_data["email"],
+            serializer.validated_data["identifier"],
             serializer.validated_data["password"],
             request
         )

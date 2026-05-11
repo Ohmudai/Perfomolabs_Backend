@@ -294,7 +294,7 @@ class ClientUserAPI(APIView):
             if user.email:
                 try:
                     subject = "Password Reset Request"
-                    message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {data.get('password')}\nLogin Url: {loginPage_link}OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
+                    message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {data.get('password')}\nLogin Url: {loginPage_link} \n OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
                     send_mail(
                         subject=subject,
                         message=message1,

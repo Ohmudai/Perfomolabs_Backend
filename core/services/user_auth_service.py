@@ -10,7 +10,7 @@ from core.models.user.users import User
 from core.models.auth.refresh_token import AuthRefreshToken
 from core.services.audit_log_service import AuditLogService
 from core.models.auth.user_session import UserSession
-
+from django.db.models import Q
 
 from core.models.user_menu_group import UserMenuGroupModel
 from core.models.user_menu_sub_group import UserMenuSubGroupModel
@@ -25,10 +25,16 @@ LOCK_TIME_MINUTES = 15
 class UserAuthService:
 
     @staticmethod
-    def user_login(email, password, request=None):
-
+    def user_login(identifier, password, request=None):
+        identifier = identifier.strip()
+        if "@" in identifier:
+            user_filter = Q(email__iexact=identifier)
+        elif identifier.isdigit():
+            user_filter = Q(phone_number__iexact=identifier)
+        else:
+            user_filter = Q(username__iexact=identifier)
         user = User.objects.filter(
-            email=email,
+            user_filter,
             deleted_at__isnull=True
         ).first() 
         # print(model_to_dict(user.company.logo))
@@ -37,7 +43,7 @@ class UserAuthService:
                 AuditLogService.log_login_attempt(
                     user_type="USER",
                     user_id=None,
-                    email=email,
+                    identifier=identifier,
                     request=request,
                     success=False,
                     failure_reason="Invalid credentials"
@@ -50,7 +56,7 @@ class UserAuthService:
                     AuditLogService.log_login_attempt(
                         user_type="USER",
                         user_id=user.user_id,
-                        email=email,
+                        identifier=identifier,
                         request=request,
                         success=False,
                         failure_reason="Rate limited"
@@ -83,7 +89,7 @@ class UserAuthService:
                 AuditLogService.log_login_attempt(
                     user_type="USER",
                     user_id=user.user_id,
-                    email=email,
+                    identifier=identifier,
                     request=request,
                     success=False,
                     failure_reason="Invalid credentials"
@@ -100,7 +106,7 @@ class UserAuthService:
             AuditLogService.log_login_attempt(
                 user_type="USER",
                 user_id=user.user_id,
-                email=email,
+                identifier=identifier,
                 request=request,
                 success=True
             )

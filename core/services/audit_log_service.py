@@ -11,7 +11,7 @@ class AuditLogService:
         *,
         user_type,
         user_id,
-        email,
+        identifier,
         request,
         success,
         failure_reason=None
@@ -29,7 +29,7 @@ class AuditLogService:
                 status_code=200 if success else 401,
                 error_message=None if success else failure_reason,
                 request_params={
-                    "email": email
+                    "identifier": identifier
                 }
             )
         except Exception:
