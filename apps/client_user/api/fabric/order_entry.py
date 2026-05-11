@@ -62,7 +62,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
             # ── UPDATE ────────────────────────────────────────────────────
             if save_id:
                 try:
-                    # ✅ filter by tenant_id field — no .using()
+                    
                     instance = CbrEntry.objects.get(id=save_id, tenant_id=tenant_id)
                 except CbrEntry.DoesNotExist:
                     return api_response('false', 1, 'error', 'CBR Entry not found', '', '')
@@ -135,6 +135,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                         'created_by':     '1',
                         'updated_by':     '1',
                         'session_id':     '1',
+                         'tenant':      tenant_id,  
                     }
                     item_id = item.get('id') or None
                     if item_id:
@@ -157,7 +158,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
 
             # ── CREATE ────────────────────────────────────────────────────
             else:
-                # ✅ filter by tenant_id field — no .using()
+               
                 if CbrEntry.objects.filter(style_id=data.get('style_id'), tenant_id=tenant_id).exists():
                     return api_response('true', 1, 'error', 'Style No Already Exists In Order Entry!', '', '')
 
@@ -175,7 +176,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 if not serializer.is_valid():
                     return api_response('false', 1, 'error', 'Validation failed', serializer.errors, '')
 
-                # ✅ Pass tenant_id to save() — same pattern as FabricTypeMasAPI
+               
                 cbr_entry = serializer.save(
                     tenant_id=tenant_id,
                     created_time=timezone.now(),
@@ -185,7 +186,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 # ── Embellishment details ─────────────────────────────────
                 emblish_list = data.get('emblish_list', [])
                 for item in emblish_list:
-                    emb_data = {
+                    emb_data = {                        
                         'cbr_entry':      cbr_entry.id,
                         'emblish_mas_id': item.get('emblish_mas_id'),
                         'per_garment':    item.get('per_garment',   0),
@@ -193,6 +194,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                         'created_by':     '1',
                         'updated_by':     '1',
                         'session_id':     '1',
+                        'tenant':      tenant_id,   
                     }
                     emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
                     if not emb_ser.is_valid():
@@ -292,6 +294,16 @@ class OrderEntryListAPI(APIView, UserMixin):
 # =====================================================
 # 3. ORDER ENTRY DETAIL
 # =====================================================
+def parse_array_fields(data, fields):
+    for field in fields:
+        val = data.get(field)
+        if val:
+            data[field] = [v.strip() for v in str(val).split(',') if v.strip()]
+        else:
+            data[field] = []
+    return data
+
+
 class OrderEntryDetailAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -331,6 +343,9 @@ class OrderEntryDetailAPI(APIView, UserMixin):
                 for k, v in data.items():
                     if hasattr(v, 'isoformat'):
                         data[k] = str(v)
+
+                # ── Convert comma-separated fields to arrays ──────────────
+                data = parse_array_fields(data, ['fabric_type_id', 'emplishment_id'])
 
                 cursor.execute("""
                     SELECT
