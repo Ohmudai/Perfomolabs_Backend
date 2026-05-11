@@ -252,7 +252,8 @@ class OrderEntryListAPI(APIView, UserMixin):
                         mm.name AS mm_name,
                         m.name  AS merchant_name,
                         se.name AS season_name,
-                        cu.name AS currency_code
+                        cu.name AS currency_code,
+                        CASE WHEN ce.allocate_type = '' OR ce.allocate_type IS NULL THEN 'false' ELSE 'true' END AS unitedit
                     FROM cbr_entry ce
                     LEFT JOIN order_style_no        s  ON s.id  = ce.style_id
                     LEFT JOIN buyer_mas              b  ON b.id  = ce.buyer_id
@@ -908,7 +909,7 @@ class GetPOSizesAPI(APIView, UserMixin):
             with connection.cursor() as cursor:
 
                 cursor.execute("""
-                    SELECT size_id FROM size_group_mas
+                    SELECT sizes as size_id FROM size_group_mas
                     WHERE id = %s AND tenant_id = %s
                 """, [size_group_id, tenant_id])
 
