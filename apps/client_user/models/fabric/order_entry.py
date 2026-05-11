@@ -69,7 +69,7 @@ class CbrEntry(models.Model):
 
     cmp = models.ForeignKey(
         CompanyMas,
-        on_delete=models.CASCADE,
+        on_delete=models.CASCADE,null=True,
         db_column='cmp_id'   # matches your existing MySQL column
     )
 
