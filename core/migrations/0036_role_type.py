@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='role',
             name='type',
-            field=models.CharField(default=1, max_length=100),
+            field=models.CharField(default="user", max_length=100),
             preserve_default=False,
         ),
     ]

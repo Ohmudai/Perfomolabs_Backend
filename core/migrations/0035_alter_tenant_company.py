@@ -17,4 +17,14 @@ class Migration(migrations.Migration):
             field=models.OneToOneField(default=1, on_delete=django.db.models.deletion.CASCADE, related_name='tenant', to='core.company'),
             preserve_default=False,
         ),
+        migrations.AlterField(
+            model_name='user',
+            name='email',
+            field=models.EmailField(max_length=191),
+        ),
+        migrations.AlterField(
+            model_name='user',
+            name='username',
+            field=models.CharField(max_length=150, unique=True),
+        ),
     ]

@@ -11,7 +11,7 @@ from core.services.audit_log_service import AuditLogService
 from rest_framework.response import Response
 from rest_framework import status
 from core.models.auth.user_session import UserSession
-
+from django.db.models import Q
 MAX_LOGIN_ATTEMPTS = 5
 LOCK_TIME_MINUTES = 15
 
@@ -19,10 +19,16 @@ LOCK_TIME_MINUTES = 15
 class AuthService:
 
     @staticmethod
-    def admin_login(email, password, request=None):
+    def admin_login(identifier, password, request=None):
+        if "@" in identifier:
+            user_filter = Q(email__iexact=identifier)
+        elif identifier.isdigit():
+            user_filter = Q(phone_number__iexact=identifier)
+        else:
+            user_filter = Q(username__iexact=identifier)
 
         admin = AdminUser.objects.filter(
-            email=email,
+            user_filter,
             deleted_at__isnull=True
         ).first()
 
@@ -31,7 +37,7 @@ class AuthService:
                 AuditLogService.log_login_attempt(
                     user_type="ADMIN",
                     user_id=None,
-                    email=email,
+                    identifier=identifier,
                     request=request,
                     success=False,
                     failure_reason="Invalid credentials"
@@ -44,7 +50,7 @@ class AuthService:
                     AuditLogService.log_login_attempt(
                         user_type="ADMIN",
                         user_id=admin.admin_user_id,
-                        email=email,
+                        identifier=identifier,
                         request=request,
                         success=False,
                         failure_reason="Rate limited"
@@ -81,7 +87,7 @@ class AuthService:
                 AuditLogService.log_login_attempt(
                     user_type="ADMIN",
                     user_id=admin.admin_user_id,
-                    email=email,
+                    identifier=identifier,
                     request=request,
                     success=False,
                     failure_reason="Invalid credentials"
@@ -98,7 +104,7 @@ class AuthService:
             AuditLogService.log_login_attempt(
                 user_type="ADMIN",
                 user_id=admin.admin_user_id,
-                email=email,
+                identifier=identifier,
                 request=request,
                 success=True
             )

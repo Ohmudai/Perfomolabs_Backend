@@ -4,6 +4,7 @@ import io
 import csv
 import uuid
 import bcrypt
+import uuid
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 from rest_framework.response import Response
@@ -17,12 +18,15 @@ from rest_framework_simplejwt.tokens import AccessToken
 from core.models import User
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
-
+from core.services.password_service import PasswordService
 from apps.client_user.models.Common import company
 from apps.client_user.paginators.common.pagination import MasterPagination
 from core.models import ( Department, Company, Tenant , Role)
 from core.models.user.users import User
+from django.core.mail import send_mail
+from core.models.auth.password_reset_token import PasswordResetToken
 
+from django.conf import settings
 from apps.maintanance.models import (
     Asset, AssetCategory, AssetModel, Vendor, Location,
     AssetDocument, NumberSequence, DepreciationRecord
@@ -882,15 +886,42 @@ class UserMasterListCreateAPI(APIView):
             # user.set_password(password)
             # user.save()
             serializer = UserSerializer(user)
-            message="User created Succefully"
+            message="User created Succefully and Password reset link sent to email"
             if was_modified:
-               message = "Username already existed, so it was auto-adjusted"
+               message = "Username already existed, so it was auto-adjusted and  Password reset link sent to email"
+            reset_token =str(uuid.uuid4())
+            PasswordResetToken.objects.create(
+            user_id=user.user_id ,
+            token=reset_token,
+            expires_at=timezone.now() + timedelta(minutes=PasswordService.RESET_TOKEN_EXPIRY_MINUTES),
+            is_used=False,
+              email = user.email,
+              user_type = 'user'
+
+
+            )
+            reset_pass_link = f"{os.getenv('RESET_PASS_URL').rstrip('/')}/set-password?token={reset_token}&email={user.email}&userType=User"
+            loginPage_link =f"{os.getenv('RESET_PASS_URL').rstrip('/')}/login"
+            if user.email:
+                try:
+                    subject = "Password Reset Request"
+                    message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {password}\nLogin Url: {loginPage_link}OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
+                    send_mail(
+                        subject=subject,
+                        message=message1,
+                        from_email='oms@spaising.com',
+                        recipient_list=[user.email],
+                        fail_silently=False
+                    )
+                except Exception as e:
+                    print("Error sending password reset email : ",e)
+           
             return JsonResponse({
-                'result': serializer.data,
-                'status': True,
-                'message': message,
-                'toast': 'true', 'type': 'success'
-            }, status=201)
+                    'result': serializer.data,
+                    'status': True,
+                    'message': message,
+                    'toast': 'true', 'type': 'success'
+                }, status=201)
 
         except Exception as e:
             return JsonResponse({
@@ -985,7 +1016,7 @@ class UserMasterDetailAPI(APIView):
             if 'email' in data and new_email:
                 user.email = new_email
             if 'phone_number' in data:
-                user.phone_number = data['phone_number'].strip() or None
+                user.phone_number = ((data['phone_number']) or '').strip() or None
             if 'status_id' in data:
                 user.status_id = data['status_id']
                 user.is_active = int(data['status_id']) == 1
@@ -995,14 +1026,14 @@ class UserMasterDetailAPI(APIView):
             if 'tenant_id' in data:
                 user.tenant_id = data.get('tenant_id')
             if 'designation' in data:
-                user.designation = data['designation'].strip() or None
+                user.designation = ((data['designation'])or '').strip() or None
             if 'employee_id' in data:
-                user.employee_id = data['employee_id'].strip() or None
+                user.employee_id = ((data['employee_id'])or '').strip() or None
                 
             if 'password' in data:
                 password = data.get('password')
                 if password and password.strip():
-                    user.set_password(password.strip())
+                    user.password = data['password'].strip()
 
             user.save()
 
