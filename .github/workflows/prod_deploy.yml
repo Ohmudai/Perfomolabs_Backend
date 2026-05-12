@@ -453,6 +453,9 @@ jobs:
               -e DB_PORT="3306" \
               -e EMAIL_USER="${{ secrets.EMAIL_USER }}" \
               -e APP_PASSWORD="${{ secrets.EMAIL_APP_PASSWORD }}" \
+              -e SERVER_REDIS_HOST="${{ secrets.SERVER_REDIS_HOST }}" \
+              -e SERVER_REDIS_PORT="${{ secrets.SERVER_REDIS_PORT }}" \
+              -e SERVER_REDIS_PASSWORD="${{ secrets.SERVER_REDIS_PASSWORD }}" \
               -e ALLOWED_HOSTS="mesapi.performolabs.com,139.59.71.145,localhost,127.0.0.1" \
               -e REDIS_HOST="${{ secrets.REDIS_HOST }}" \
               -e REDIS_PORT="${{ secrets.REDIS_PORT }}" \
