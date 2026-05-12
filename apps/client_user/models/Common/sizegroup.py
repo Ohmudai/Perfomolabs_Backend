@@ -1,23 +1,19 @@
 from django.db import models
 
-from core.models.tenant import Tenant
-from core.models.company import Company
-
-class SizeGroupMas(models.Model):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
-    name = models.CharField(max_length=191)
-    size_id = models.CharField(max_length=191)
-    status = models.BooleanField()
-    created_time = models.DateTimeField()
-    updated_time = models.DateTimeField()
-    created_by = models.CharField(max_length=191)
-    updated_by = models.CharField(max_length=191)
-    tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+class SizeGroupMas(models.Model):    
+    name         = models.CharField(max_length=191)
+    sizes        = models.CharField(max_length=191, blank=True, default='')  # added blank=True
+    status       = models.BooleanField(default=True)
+    created_time = models.DateTimeField(null=True, blank=True)
+    updated_time = models.DateTimeField(null=True, blank=True)
+    created_by   = models.CharField(max_length=191, blank=True, default='')
+    updated_by   = models.CharField(max_length=191, blank=True, default='')
+    tenant       = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
 
     class Meta:
         db_table = "size_group_mas"
-        indexes = [
-            models.Index(fields=["id"], name="idx_sizegroup_id"),
+        indexes  = [
+            models.Index(fields=["id"],     name="idx_sizegroup_id"),
             models.Index(fields=["status"], name="idx_sizegroup_status"),
         ]
 

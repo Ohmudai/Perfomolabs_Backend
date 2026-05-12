@@ -48,6 +48,9 @@ from apps.client_user.serializers.common.merchandiser_serializer import Merchant
 from apps.client_user.models.Common.buyer_dept import BuyerDeptMas
 from apps.client_user.serializers.common.buyer_dept_serializer import BuyerDeptSerializer
 
+from apps.client_user.models.Common.size import SizeMas
+from apps.client_user.serializers.common.size_serializer import SizeSerializer
+
 
 ## ─── Gray Fabric Type ──────────────────────────────────────────────────────────
 
@@ -107,7 +110,7 @@ class GrayFabricTypeMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(GrayFabricTypeMas, id=id, tenant_id=tenant_id)
         serializer = GrayFabricTypeSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -200,7 +203,7 @@ class FinishFabricMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(FinishFabricMas, id=id, tenant_id=tenant_id)
         serializer = FinishFabricSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -293,7 +296,7 @@ class FabricTypeMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(FabricTypeMas, id=id, tenant_id=tenant_id)
         serializer = FabricTypeSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -386,7 +389,7 @@ class CurrencyMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(CurrencyMas, id=id, tenant_id=tenant_id)
         serializer = CurrencySerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -479,7 +482,7 @@ class OrderStyleNoMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(OrderStyleNoMas, id=id, tenant_id=tenant_id)
         serializer = OrderStyleNoSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -572,7 +575,7 @@ class StyleTypeMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(StyleTypeMas, id=id, tenant_id=tenant_id)
         serializer = StyleTypeSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -665,7 +668,7 @@ class SeasonMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(SeasonMas, id=id, tenant_id=tenant_id)
         serializer = SeasonSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -758,7 +761,7 @@ class CompanyAccountsMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(CompanyAccountsMas, id=id, tenant_id=tenant_id)
         serializer = CompanyAccountsSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -851,7 +854,7 @@ class BuyerStyleNoMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(BuyerStyleNoMas, id=id, tenant_id=tenant_id)
         serializer = BuyerStyleNoSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -946,8 +949,9 @@ class MarketingManagerMasDetailAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         obj = get_object_or_404(MarketingManagerMas, id=id, tenant_id=tenant_id)
+
         serializer = MarketingManagerSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -1050,7 +1054,7 @@ class MerchantMasDetailAPI(APIView, UserMixin):
 
         obj = get_object_or_404(MerchantMas, id=id, tenant_id=tenant_id)
         serializer = MerchantMasSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -1166,7 +1170,7 @@ class BuyerDeptMasDetailAPI(APIView, UserMixin):
 
         obj        = get_object_or_404(BuyerDeptMas, id=id, tenant_id=tenant_id)
         serializer = BuyerDeptSerializer(obj)
-        return api_response('true', 0, 'success', 'Data fetched', serializer.data, '')
+        return api_response('true', 0, 'success', '', serializer.data, '')
 
     def post(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
@@ -1216,3 +1220,100 @@ class GetSizeGroupSB(APIView, UserMixin):
         query     = "SELECT id AS value, name FROM size_group_mas WHERE status = %s AND tenant_id = %s;"
         data      = RawQueryService.fetch_all(query, [1, tenant_id])
         return api_response('false', '', 'success', '', data, '', 200)
+
+
+## Size Master
+## Size Master
+
+class GetSizeList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data       = SizeMas.objects.filter(tenant_id=tenant_id)
+        serializer = SizeSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class SizeMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data               = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+
+        if SizeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Size already exists', '', '')
+
+        serializer = SizeSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(
+                tenant_id=tenant_id,
+                created_time=timezone.now(),
+                updated_time=timezone.now()
+            )
+            return api_response('true', 0, 'success', 'Size Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class SizeMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj        = get_object_or_404(SizeMas, id=id, tenant_id=tenant_id)
+        serializer = SizeSerializer(obj)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj  = get_object_or_404(SizeMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if SizeMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Size already exists', '', '')
+
+        serializer = SizeSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetSizeSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        query = "SELECT id AS value, name FROM size_mas WHERE status = %s AND tenant_id = %s;"
+        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)
+
+## Size Master
+## Size Master
+## Size Master

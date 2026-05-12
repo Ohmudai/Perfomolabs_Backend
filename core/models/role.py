@@ -7,6 +7,7 @@ class Role(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, default=1)
     
     name = models.CharField(max_length=100)
+    type = models.CharField(max_length=100)
     slug = models.SlugField()
     permissions = models.JSONField()
     is_system_role = models.BooleanField(default=False)

@@ -270,7 +270,7 @@ class getMenuConfig(APIView):
 
         return_data = {}
 
-        GroupQ  = "select x.*, ifnull(y.id, '') as id from (select name, id as group_id, unique_id, s_no from core_menu_group where status = %s)x left join (select id, group_id from core_user_menu_group where role_id = %s)y on x.group_id = y.group_id group by group_id;"
+        GroupQ  = "select x.*, ifnull(y.id, '') as id from (select name, id as group_id, unique_id, s_no from core_menu_group where status = %s)x left join (select id, group_id from core_user_menu_group where role_id = %s)y on x.group_id = y.group_id group by group_id, unique_id, s_no, y.id;"
  
         return_data['group_list'] = list(RawQueryService.fetch_all(GroupQ, [1, role_id]))
 
@@ -278,7 +278,7 @@ class getMenuConfig(APIView):
             
             group['checked'] = True if group['id'] != '' else False
 
-            SubGroupQ = "select x.*, ifnull(y.id, '') as id,s_no from (select id as sub_group_id, unique_id, name , s_no from core_menu_sub_group where menu_group_id ='%s' order by s_no)x left join (select id, role_id, group_id, sub_group_id from core_user_menu_sub_group where role_id = %s and group_id =' %s')y on x.sub_group_id = y.sub_group_id group by sub_group_id Order by s_no;"
+            SubGroupQ = "select x.*, ifnull(y.id, '') as id,s_no from (select id as sub_group_id, unique_id, name , s_no from core_menu_sub_group where menu_group_id ='%s' order by s_no)x left join (select id, role_id, group_id, sub_group_id from core_user_menu_sub_group where role_id = %s and group_id =' %s')y on x.sub_group_id = y.sub_group_id group by sub_group_id,unique_id, name , s_no, y.id Order by s_no;"
 
             group['sub_group_list'] = list(RawQueryService.fetch_all(SubGroupQ, [group['group_id'], role_id, group['group_id']] ))
 

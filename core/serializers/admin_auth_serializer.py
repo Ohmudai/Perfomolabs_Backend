@@ -37,5 +37,5 @@ class AdminLoginSerializer(serializers.Serializer):
     
     def get_role(self, obj):
         if obj.role:
-            return obj.role.name
+            return obj.role.type
         return ""

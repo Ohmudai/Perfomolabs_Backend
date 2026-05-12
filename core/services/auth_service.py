@@ -64,17 +64,25 @@ class AuthService:
                 admin.failed_login_attempts = 0
                 admin.save()
 
-        if not bcrypt.checkpw(
-            password.encode("utf-8"),
-            admin.password_hash.encode("utf-8")
-        ):
+        # if not bcrypt.checkpw(
+        #     password.encode("utf-8"),
+        #     admin.password_hash.encode("utf-8")
+        # ):
+        #     admin.failed_login_attempts += 1
+
+        #     if admin.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
+        #         admin.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
+
+        #     admin.save()
+        stored_hash = admin.password_hash.encode("utf-8") if isinstance(admin.password_hash, str) else admin.password_hash
+        if not bcrypt.checkpw(password.encode("utf-8"), stored_hash):
             admin.failed_login_attempts += 1
 
             if admin.failed_login_attempts >= MAX_LOGIN_ATTEMPTS:
                 admin.locked_until = timezone.now() + timedelta(minutes=LOCK_TIME_MINUTES)
 
             admin.save()
-
+            
             if request:
                 AuditLogService.log_login_attempt(
                     user_type="ADMIN",
