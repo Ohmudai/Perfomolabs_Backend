@@ -1,0 +1,19 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    command: daphne -b 0.0.0.0 -p 8000 mes_backend.asgi:application
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7
+
+  celery:
+    build: .
+    command: celery -A mes_backend worker -l info
+    depends_on:
+      - redis
