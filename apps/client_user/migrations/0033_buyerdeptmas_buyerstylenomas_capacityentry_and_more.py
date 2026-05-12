@@ -1000,10 +1000,6 @@ class Migration(migrations.Migration):
             index=models.Index(fields=['status'], name='idx_buyer_style_no_status'),
         ),
         migrations.AddIndex(
-            model_name='capacityentry',
-            index=models.Index(fields=['cmp', 'month'], name='idx_cmp_month'),
-        ),
-        migrations.AddIndex(
             model_name='companyaccountsmas',
             index=models.Index(fields=['id'], name='idx_company_accounts_id'),
         ),
