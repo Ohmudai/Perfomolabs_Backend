@@ -61,7 +61,7 @@ CORS_ALLOWED_ORIGINS = [
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
     "http://localhost:65080",
-    " http://localhost:64379",
+    " http://localhost:64925",
     "http://localhost:52567"
     
 ]
@@ -178,8 +178,16 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv("EMAIL_USER")
 EMAIL_HOST_PASSWORD = os.getenv("APP_PASSWORD")
 DEFAULT_FROM_EMAIL = os.getenv("EMAIL_USER")
-
+EMAIL_SSL_CERTFILE = None
+EMAIL_SSL_KEYFILE = None
+EMAIL_TIMEOUT = 30
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30
+CELERY_TASK_SOFT_TIME_LIMIT = 25
+CELERY_BROKER_URL = "redis://redis:6379/0"
+CELERY_RESULT_BACKEND = "redis://redis:6379/0"
 ASGI_APPLICATION = "mes_backend.asgi.application"
+
 
 CHANNEL_LAYERS = {
     "default": {

@@ -12,6 +12,7 @@ from django.utils import timezone
 import os
 from django.core.mail import send_mail
 from django.conf import settings
+from core.tasks import send_email_task
 
 class PasswordService:
     RESET_TOKEN_EXPIRY_MINUTES = 15
@@ -95,12 +96,17 @@ class PasswordService:
                 subject = "Password Reset Request"
                 message = f"Hi {user.email},\n\nClick the link below to reset your password:\n{reset_pass_link}\n\nIf you didn't request this, please ignore this email."
 
-            send_mail(
-                subject=subject,
-                message=message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=False,
+            # send_mail(
+            #     subject=subject,
+            #     message=message,
+            #     from_email=settings.DEFAULT_FROM_EMAIL,
+            #     recipient_list=[user.email],
+            #     fail_silently=False,
+            # )
+            send_email_task.delay(
+                subject,
+                message,
+                [user.email]
             )
 
         except Exception as e:

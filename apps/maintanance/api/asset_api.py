@@ -23,7 +23,8 @@ from apps.client_user.models.Common import company
 from apps.client_user.paginators.common.pagination import MasterPagination
 from core.models import ( Department, Company, Tenant , Role)
 from core.models.user.users import User
-from django.core.mail import send_mail
+# from django.core.mail import send_mail
+from core.tasks import send_email_task
 from core.models.auth.password_reset_token import PasswordResetToken
 
 from django.conf import settings
@@ -906,12 +907,10 @@ class UserMasterListCreateAPI(APIView):
                 try:
                     subject = "Password Reset Request"
                     message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {password}\nLogin Url: {loginPage_link}OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
-                    send_mail(
-                        subject=subject,
-                        message=message1,
-                        from_email='oms@spaising.com',
-                        recipient_list=[user.email],
-                        fail_silently=False
+                    send_email_task.delay(
+                        subject,
+                        message1,
+                        [user.email]
                     )
                 except Exception as e:
                     print("Error sending password reset email : ",e)
