@@ -151,7 +151,7 @@ from core.api.client_user_uplod_api import UserBulkUploadAPI
 # Karthii-planner
 
 from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig
-from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl
+from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI
 
 # Karthii-planner
 # Karthii-planner
@@ -909,6 +909,12 @@ urlpatterns = [
     path('api/planner/team/<id>/', TeamsDetailAPI.as_view()),
     path('api/planner/team_sb/',          GetTeamsSB.as_view()),
     path('api/planner/users_sb/',          GetUserSBPl.as_view()),
+
+    
+    path('api/planner/istyle/list/',        GetIstyleList.as_view()),
+    path('api/planner/istyle',         IstyleModelAPI.as_view()),
+    path('api/planner/istyle/<id>/', IstyleDetailAPI.as_view()),
+    path('api/planner/team_sb/',          IstyleSB.as_view()),
 
 
     path("api/planner/list_user/",listUsers.as_view()), 
