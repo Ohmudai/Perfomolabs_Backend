@@ -40,7 +40,7 @@ class CbrEntry(models.Model):
 
     # ── Row 4: Style Type, Season, Fabric Type, Embellishment ─
     style_type = models.ForeignKey(StyleTypeMas, on_delete=models.RESTRICT, db_column="style_type_id", related_name="cbr_entries")
-    season = models.ForeignKey(SeasonMas, on_delete=models.RESTRICT, db_column="season_id", related_name="cbr_entries")
+    season = models.ForeignKey(SeasonMas, on_delete=models.RESTRICT, db_column="season_id", related_name="cbr_entries",null=True, blank=True)
     fabric_type_id = models.CharField(max_length=255, blank=True)   # multi-select stored as comma-separated / JSON
     emplishment_id = models.CharField(max_length=255, blank=True)   # multi-select stored as comma-separated / JSON
 
