@@ -2,8 +2,8 @@
 
 from core.services.api_response  import api_response
 from rest_framework.views import APIView
-from apps.client_user.services.marker_service import get_marker_data , get_qty_details, get_ply_details, get_header_sizes
-from apps.client_user.services.layer_service import get_max_lay_no
+
+from core.mixins.user_mixin import UserMixin
 
 from django.db.models import Q
 
@@ -17,13 +17,16 @@ from rest_framework.pagination import PageNumberPagination
 
 
 
-class listUsers(APIView):
+class listUsers(APIView, UserMixin):
 
     def post(self, request):
 
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error: return error
+
         data = request.data
 
-        queryset = User.objects.all().order_by('username')
+        queryset = User.objects.filter(tenant_id=tenant_id).all().order_by('username')
         
         search =  data.get('search')
 
@@ -39,19 +42,65 @@ class listUsers(APIView):
 
         return api_response('false',queryset.count(), '','', serializer.data,'',200)
     
-class getUserConfig(APIView):
+class getUserConfig(APIView,UserMixin):
 
     def get(self, request, user_id):
+        
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error: return error
 
-        queryset = PlUserConfigModel.objects.filter(user_id = user_id).first()
+        queryset = PlUserConfigModel.objects.filter(user_id = user_id, tenant_id = tenant_id).first()
 
-        if queryset and queryset.exists():
+        if queryset:
                     
             serializer = UserConfigSerializer(queryset)
 
-            return api_response('false',0, '','', serializer.data,'',200)
+            data = serializer.data
+            data['res_ids'] = data['res_ids'].split(',')
+            data['instant_team_ids'] = data['instant_team_ids'].split(',')
+
+            return api_response('false',0, '','', data,'',200)
         
         else :
             data = {}
-            data['user_id'] = user_id
+            data['user'] = user_id
             return api_response('false',0, '','', data,'',200)
+        
+class SaveUserConfig(APIView, UserMixin):
+
+    def post(self, request):
+
+        data = request.data
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error: return error
+
+
+        data['instant_team_ids'] = ','.join(map(str, data.get('instant_team_ids', [])))
+        data['res_ids'] = ','.join(map(str, data.get('res_ids', [])))
+
+        data['tenant'] = tenant_id
+        
+        instance = PlUserConfigModel.objects.filter(user = data.get('user'), tenant=tenant_id).first()
+
+        print(instance)
+
+        if instance:
+                    
+            serializer = UserConfigSerializer(instance,data=data)
+
+            if serializer.is_valid() :
+                serializer.save()
+                return api_response('true',0, 'success','Config Updated', '','',200)
+            else :                
+                return api_response('false',0, '','', serializer.errors,'',200)
+        
+        else :            
+            
+            serializer = UserConfigSerializer(data=data)
+
+            if serializer.is_valid() :
+                serializer.save()
+                return api_response('true',0, 'success','Config Updated', '','',200)
+            else :                
+                return api_response('false',0, '','', serializer.errors,'',200)

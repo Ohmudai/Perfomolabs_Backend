@@ -30,4 +30,4 @@ class PlUserConfigModel(models.Model):
         ]
 
     def __str__(self):
-        return self.user_id
+        return str(self.user_id)

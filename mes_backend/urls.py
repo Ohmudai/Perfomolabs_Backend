@@ -150,7 +150,7 @@ from core.api.client_user_uplod_api import UserBulkUploadAPI
 # Karthii-planner
 # Karthii-planner
 
-from apps.client_user.api.planner.config import listUsers, getUserConfig
+from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig
 
 # Karthii-planner
 # Karthii-planner
@@ -884,6 +884,7 @@ urlpatterns = [
 
     path("api/planner/list_user/",listUsers.as_view()), 
     path("api/planner/get_user_config/<int:user_id>/",getUserConfig.as_view()), 
+    path("api/planner/save_config/",SaveUserConfig.as_view()), 
 
     # Karthik - planner
     # Karthik - planner

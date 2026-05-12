@@ -12,6 +12,29 @@ class UserListSerializer(serializers.ModelSerializer):
 
 class UserConfigSerializer(serializers.ModelSerializer):
 
+    user_name = serializers.CharField(
+        source='user.username',
+        read_only=True
+    )
+
+    reporting_to = serializers.CharField(
+    source='reporting_to_id' )
     class Meta:
         model = PlUserConfigModel
-        fields = "__all__"
+        fields = ['id', 'res_ids', 'instant_team_ids', 'pl_admin',  'tenant', 'user','user_name','reporting_to']
+
+
+    def create(self, validated_data):
+        
+        config = PlUserConfigModel.objects.create(**validated_data)        
+     
+        return config
+    
+
+    def update(self, instance, validated_data):
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+
+        return instance
