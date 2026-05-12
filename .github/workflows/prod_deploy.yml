@@ -456,6 +456,8 @@ jobs:
               -e SERVER_REDIS_HOST="${{ secrets.SERVER_REDIS_HOST }}" \
               -e SERVER_REDIS_PORT="${{ secrets.SERVER_REDIS_PORT }}" \
               -e SERVER_REDIS_PASSWORD="${{ secrets.SERVER_REDIS_PASSWORD }}" \
+              -e BREVO_API_KEY="${{ secrets.BREVO_API_KEY }}" \
+              -e DEFAULT_FROM_EMAIL="${{ secrets.DEFAULT_FROM_EMAIL }}" \
               -e ALLOWED_HOSTS="mesapi.performolabs.com,139.59.71.145,localhost,127.0.0.1" \
               -e REDIS_HOST="${{ secrets.REDIS_HOST }}" \
               -e REDIS_PORT="${{ secrets.REDIS_PORT }}" \
