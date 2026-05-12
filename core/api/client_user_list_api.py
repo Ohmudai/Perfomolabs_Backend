@@ -299,7 +299,7 @@ class ClientUserAPI(APIView):
                         subject=subject,
                         message=message1,
                         from_email='oms@spaising.com',
-                        recipient_list=['shahom2k2@gmail.com'],
+                        recipient_list=[user.email],
                         fail_silently=False
                     )
                 except Exception as e:
