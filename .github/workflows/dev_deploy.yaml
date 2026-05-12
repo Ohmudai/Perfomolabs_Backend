@@ -479,14 +479,14 @@ jobs:
               -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
               -e DB_HOST="$MYSQL_CONTAINER" \
               -e DB_PORT="3306" \
-              -e REDIS_HOST="${{ secrets.REDIS_HOST }}" \
-              -e REDIS_PORT="${{ secrets.REDIS_PORT }}" \
-              -e REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}" \
+              -e SERVER_REDIS_HOST="${{ secrets.SERVER_REDIS_HOST }}" \
+              -e SERVER_REDIS_PORT="${{ secrets.SERVER_REDIS_PORT }}" \
+              -e SERVER_REDIS_PASSWORD="${{ secrets.SERVER_REDIS_PASSWORD }}" \
               -e BREVO_API_KEY="${{ secrets.BREVO_API_KEY }}" \
               -e DEFAULT_FROM_EMAIL="${{ secrets.DEFAULT_FROM_EMAIL }}" \
               $IMAGE_NAME \
               celery -A mes_backend worker -l info
-              
+
             echo "Deployment completed successfully"
             docker ps | grep -E "mes-dev-backend|mes-mysql-dbs"
 
