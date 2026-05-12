@@ -298,7 +298,7 @@ class ClientUserAPI(APIView):
                     send_mail(
                         subject=subject,
                         message=message1,
-                        from_email='oms@spaising.com',
+                        from_email='performolabsindiapvt@gmail.com',
                         recipient_list=[user.email],
                         fail_silently=False
                     )
