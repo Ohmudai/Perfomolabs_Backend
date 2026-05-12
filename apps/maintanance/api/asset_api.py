@@ -905,7 +905,7 @@ class UserMasterListCreateAPI(APIView):
             loginPage_link =f"{os.getenv('RESET_PASS_URL').rstrip('/')}/login"
             if user.email:
                 try:
-                    subject = "Password Reset Request"
+                    subject = "MES Portal Login Information"
                     message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {password}\nLogin Url: {loginPage_link}OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
                     send_email_task.delay(
                         subject,
