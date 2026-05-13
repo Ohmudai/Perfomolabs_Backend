@@ -138,13 +138,23 @@ from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntryS
 )
 
 
-from apps.client_user.api.common.planning_masters import BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
+from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
 
 from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
 from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
 from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
 from core.api.client_user_uplod_api import UserBulkUploadAPI
+
+
+# Karthii-planner
+# Karthii-planner
+
+from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig
+from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI
+
+# Karthii-planner
+# Karthii-planner
 
 urlpatterns = [
     # Django Admin Panel
@@ -865,8 +875,54 @@ urlpatterns = [
     ## Size Master
     ## Size Master
 
+    ##Responsibility Master
+    ##Responsibility Master
+
+
+    path('api/responsibility/list/',        GetResponsibilityList.as_view()),
+    path('api/responsibility',         ResponsibilityMasAPI.as_view()),
+    path('api/responsibility/<id>/', ResponsibilityMasDetailAPI.as_view()),
+    path('api/responsibility_sb/',          GetResponsibilitySB.as_view()),
+
+    ##Responsibility Master
+
+    ##Activity Master
+    ##Activity Master
+
+    path('api/activity/list/',        GetActivityList.as_view()),
+    path('api/activity',         ActivityMasAPI.as_view()),
+    path('api/activity/<int:id>/', ActivityMasDetailAPI.as_view()),
+    path('api/activity_sb/',          GetActivitySB.as_view()),
+    
+
+    ##Activity Master
+    ##Activity Master
+
     path('api/size_group_sb/',          GetSizeGroupSB.as_view()),
     
+
+
+    # Karthik - planner
+    # Karthik - planner
+    path('api/planner/team/list/',        GetTeamsList.as_view()),
+    path('api/planner/team',         TeamsModelAPI.as_view()),
+    path('api/planner/team/<id>/', TeamsDetailAPI.as_view()),
+    path('api/planner/team_sb/',          GetTeamsSB.as_view()),
+    path('api/planner/users_sb/',          GetUserSBPl.as_view()),
+
+    
+    path('api/planner/istyle/list/',        GetIstyleList.as_view()),
+    path('api/planner/istyle',         IstyleModelAPI.as_view()),
+    path('api/planner/istyle/<id>/', IstyleDetailAPI.as_view()),
+    path('api/planner/team_sb/',          IstyleSB.as_view()),
+
+
+    path("api/planner/list_user/",listUsers.as_view()), 
+    path("api/planner/get_user_config/<int:user_id>/",getUserConfig.as_view()), 
+    path("api/planner/save_config/",SaveUserConfig.as_view()), 
+
+    # Karthik - planner
+    # Karthik - planner
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
