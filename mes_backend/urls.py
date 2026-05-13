@@ -94,6 +94,7 @@ from apps.maintanance.api.master_api import (
 from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
 from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
+from core.api.admin_users_api import AdminUserAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
@@ -617,6 +618,11 @@ urlpatterns = [
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
     path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
     path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
+
+
+    #Admin user Apis
+    path("api/admin/user/<int:id>/", AdminUserAPI.as_view(), name="admin-user"),
+      path("api/admin/user/", AdminUserAPI.as_view(), name="admin-user"),
 
 
     # menu config
