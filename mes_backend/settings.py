@@ -206,3 +206,10 @@ AUTH_USER_MODEL = 'core.User'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 # CORS_ALLOW_ALL_ORIGINS = True
+
+
+DO_SPACES_KEY='mes-key-1778565124235'
+DO_SPACES_SECRET='PJfuBQU74frLmoZgRsSTtPUlKgO15iQ4sJ8S1NL2JfQ'
+DO_SPACES_BUCKET='mes-bucket'
+DO_SPACES_REGION='sgp1'
+DO_SPACES_ENDPOINT='https://mes-bucket.sgp1.digitaloceanspaces.com'
