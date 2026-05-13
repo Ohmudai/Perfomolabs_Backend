@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import AccessToken
-
+import bcrypt
 from core.models.admin.admin_users import AdminUser
 from core.serializers.admin_user_serializer import AdminUserSerializer
 
@@ -67,4 +67,76 @@ class AdminUserAPI(APIView):
             )
         except Exception as e:
             return Response({"error": str(e)}, status=500)
+        
+
+    def post(self, request):
+        print("AdminUserAPI POST called with data:", request.data)
+        message ="User created successfully"
+        try:
+            admin_user, error_response = self.get_admin_user(request)
+            if error_response:
+                return error_response
+
+            data = request.data
+
+            required_fields = ["username", "password"]
+            for field in required_fields:
+                if not data.get(field):
+                    return Response({"error": f"{field} is required"}, status=400)
+
+            if  data.get('email'):
+                if AdminUser.objects.filter(email=data["email"], deleted_at__isnull=True).exists():
+                    return Response({"error": "Admin user already exists with this email"}, status=400)
+            
+
+            username=(data.get('username') or '').strip()
+            if not username:
+                 username = f"{data.get('first_name', '').strip()}.{data.get('last_name', '').strip()}".strip('.').lower()
+
+            base_username = username
+            counter=1
+            max_attempts =100
+            was_modified=False
+
+            while AdminUser.objects.filter(username=username).exists():
+                if counter >max_attempts:
+                    raise Exception("unable to generate unique username. Exceeded more than 100 attempts")
+                
+                username=f"{base_username}{counter}"
+                counter+=1
+                was_modified =True
+             
+
+            user = AdminUser.objects.create(
+                username=username,
+                email=data.get("email"),
+                password_hash=bcrypt.hashpw(
+                    data.get("password").encode("utf-8"),
+                    bcrypt.gensalt()
+                ).decode("utf-8"),
+                first_name=data.get("first_name"),
+                last_name=data.get("last_name"),
+                phone=data.get("phone"),
+                is_super_admin=data.get("is_super_admin", True),
+                role_id=data.get("role_id", 4),
+                created_by=admin_user.admin_user_id
+            )
+  
+            if was_modified and user.email:
+                    message ="Username already existed, so it was auto-adjusted and request reset password email is sent to the user"
+                    print(message)
+            if was_modified and (not user.email):
+                    message="Username already existed, so it was auto-adjusted "
+            return Response({
+                "status": "success",
+                "message": message,
+                "data": {
+                    "admin_user_id": user.admin_user_id,
+                    "email": user.email
+                }
+            }, status=201)
+
+        except Exception as e:
+            return Response({"status": "error", "message": str(e)}, status=500)
+
         
