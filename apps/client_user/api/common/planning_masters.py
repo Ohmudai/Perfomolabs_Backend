@@ -4,8 +4,12 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from django.utils.decorators import method_decorator
 from django.utils import timezone
+from apps.client_user.models.Common.activity_mas import ActivityMas
+from apps.client_user.models.Common.responsibility_mas import ResponsibilityMas
 from apps.client_user.paginators.common.pagination import MasterPagination
 import json
+from apps.client_user.serializers.common.activity_mas_serializer import ActivitySerializer
+from apps.client_user.serializers.common.responsibility_mas_serializer import ResponsibilitySerializer
 from core.services.api_response import api_response
 from core.services.auth_service import AuthService
 from core.mixins.user_mixin import UserMixin
@@ -512,8 +516,8 @@ class getOrderStyleNoSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "SELECT id AS value, name FROM order_style_no WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        Query = "SELECT id AS value, name FROM order_style_no WHERE status = %s AND tenant_id = %s and id not in (select style_id from cbr_entry where tenant_id = %s);"
+        size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id])
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -1317,3 +1321,245 @@ class GetSizeSB(APIView, UserMixin):
 ## Size Master
 ## Size Master
 ## Size Master
+
+
+## Responsibility Master
+## Responsibility Master       
+
+
+from rest_framework.pagination import PageNumberPagination
+from django.db.models import Q
+
+class GetResponsibilityList(APIView, UserMixin):
+    permission_classes     = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        # ── base queryset ─────────────────────────────────────────────
+        queryset = ResponsibilityMas.objects.filter(
+            tenant_id=tenant_id
+        ).order_by('id')
+
+        # ── search filter ─────────────────────────────────────────────
+        postdata = request.data
+
+        if postdata.get('search'):
+            queryset = queryset.filter(
+                Q(name__icontains=postdata.get('search'))
+            )
+
+        # ── pagination ────────────────────────────────────────────────
+        paginator           = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 20)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = ResponsibilitySerializer(result_page, many=True)
+
+        return api_response(
+            'false',
+            queryset.count(),
+            '',
+            '',
+            serializer.data,
+            '',
+            200
+        )
+
+
+class ResponsibilityMasAPI(APIView, UserMixin):
+    permission_classes    = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data               = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+        if ResponsibilityMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Responsibility already exists', '', '')
+
+        serializer = ResponsibilitySerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(
+                tenant_id=tenant_id,
+                created_time=timezone.now(),
+                updated_time=timezone.now()
+            )
+            return api_response('true', 0, 'success', 'Responsibility Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class ResponsibilityMasDetailAPI(APIView, UserMixin):
+    permission_classes    = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj        = get_object_or_404(ResponsibilityMas, id=id, tenant_id=tenant_id)
+        serializer = ResponsibilitySerializer(obj)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj  = get_object_or_404(ResponsibilityMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if ResponsibilityMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Responsibility already exists', '', '')
+
+        serializer = ResponsibilitySerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetResponsibilitySB(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        query = "SELECT id AS value, name FROM responsibility_mas WHERE status = %s AND tenant_id = %s;"
+        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)
+    
+    ## Responsibility Master
+    ## Responsibility Master
+
+   
+   ## Activity Master
+   ## Activity Master
+
+class GetActivityList(APIView, UserMixin):
+    permission_classes     = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        queryset = ActivityMas.objects.select_related(
+            'responsible_id'
+        ).filter(
+            tenant_id=tenant_id
+        ).order_by('id')
+
+        postdata = request.data
+
+        if postdata.get('search'):
+            queryset = queryset.filter(
+                Q(name__icontains=postdata.get('search'))
+            )
+
+        paginator           = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 20)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+        serializer  = ActivitySerializer(result_page, many=True)
+
+        return api_response('false', queryset.count(), '', '', serializer.data, '', 200)
+
+
+class ActivityMasAPI(APIView, UserMixin):
+    permission_classes     = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        data               = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+        if ActivityMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Activity already exists', '', '')
+
+        serializer = ActivitySerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(
+                tenant_id=tenant_id,
+                created_time=timezone.now(),
+                updated_time=timezone.now()
+            )
+            return api_response('true', 0, 'success', 'Activity Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class ActivityMasDetailAPI(APIView, UserMixin):
+    permission_classes     = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        obj        = get_object_or_404(ActivityMas, id=id, tenant_id=tenant_id)
+        serializer = ActivitySerializer(obj)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        obj  = get_object_or_404(ActivityMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if ActivityMas.objects.filter(
+            name__iexact=name,
+            tenant_id=tenant_id
+        ).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Activity already exists', '', '')
+
+        serializer = ActivitySerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetActivitySB(APIView, UserMixin):
+    permission_classes     = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        query = "SELECT id AS value, name FROM activity_mas WHERE status = %s AND tenant_id = %s;"
+        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)    
+    
+   ## Activity Master
+   ## Activity Master

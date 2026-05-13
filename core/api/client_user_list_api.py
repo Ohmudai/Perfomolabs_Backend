@@ -7,7 +7,8 @@ from django.utils import timezone
 import bcrypt
 from django.db.models import Q
 from core.models import Permission
-from django.core.mail import send_mail
+# from django.core.mail import send_mail
+from core.tasks import send_email_task
 from core.models.auth.password_reset_token import PasswordResetToken
 from core.services.password_service import PasswordService
 import uuid
@@ -293,14 +294,19 @@ class ClientUserAPI(APIView):
             loginPage_link =f"{os.getenv('RESET_PASS_URL').rstrip('/')}/login"
             if user.email:
                 try:
-                    subject = "Password Reset Request"
+                    subject = "MES Portal Login Information"
                     message1 = f"Hi {user.email},\nLogin with the below credentials\nemail: {user.email}\n password: {data.get('password')}\nLogin Url: {loginPage_link} \n OR\nClick the link below to reset your password:\nReset link:{reset_pass_link}\nIf you didn't request this, please ignore this email.\nThe reset link will expire after 15min and can be used only one time\n"
-                    send_mail(
-                        subject=subject,
-                        message=message1,
-                        from_email='oms@spaising.com',
-                        recipient_list=[user.email],
-                        fail_silently=False
+                    # send_mail(
+                    #     subject=subject,
+                    #     message=message1,
+                    #     from_email='performolabsindiapvt@gmail.com',
+                    #     recipient_list=[user.email],
+                    #     fail_silently=False
+                    # )
+                    send_email_task.delay(
+                        subject,
+                        message1,
+                        [user.email]
                     )
                 except Exception as e:
                     print("Error sending password reset email : ",e)
