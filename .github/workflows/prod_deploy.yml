@@ -464,6 +464,12 @@ jobs:
               -e REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}" \
               -e RESET_PASS_URL="${{ secrets.RESET_PASS_URL }}" \
               -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
+              -e DO_SPACES_KEY="${{ secrets.DO_SPACES_KEY }}" \
+              -e DO_SPACES_SECRET="${{ secrets.DO_SPACES_SECRET }}" \
+              -e DO_SPACES_BUCKET="${{ secrets.DO_SPACES_BUCKET }}" \
+              -e DO_SPACES_REGION="${{ secrets.DO_SPACES_REGION }}" \
+              -e DO_SPACES_ENDPOINT="${{ secrets.DO_SPACES_ENDPOINT }}" \
+              -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
               -e DEBUG="False" \
               $IMAGE_NAME
 

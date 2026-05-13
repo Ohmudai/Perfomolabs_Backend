@@ -47,7 +47,9 @@ class OrderEntrySaveAPI(APIView, UserMixin):
             raw_data = request.data.get('value')
             data = json.loads(raw_data) if raw_data else dict(request.data)
 
-            save_id = data.get('id') or None
+            # ✅ Fixed: properly detect create vs update
+            raw_id = data.get('id')
+            save_id = int(raw_id) if str(raw_id).strip() not in ('', 'null', 'None', '0') and raw_id else None
 
             # ---------------- Nullable Fields ----------------
             nullable_fk_fields = [
@@ -102,11 +104,9 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                     )
 
                 # ---------------- Upload Image ----------------
-                cbr_img_url = data.get('style_image_base64', '')
+                cbr_img_base64 = data.get('style_image_base64', '')
 
-                print(cbr_img_url)
-
-                if cbr_img_url and 'base64' in cbr_img_url:
+                if cbr_img_base64 and 'base64' in cbr_img_base64:
 
                     old_url = instance.cbr_img_url
 
@@ -115,21 +115,16 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                             old_key = old_url.split(
                                 settings.DO_SPACES_CDN_URL + '/'
                             )[1]
-
                             spaces_service.delete(old_key)
-
                         except Exception:
                             pass
 
                     img_data = spaces_service.upload_base64(
-                        cbr_img_url,
+                        cbr_img_base64,
                         tenant_id,
                         'cbr_entry'
                     )
-
                     data['cbr_img_url'] = img_data.get('url')
-
-                print(data.get('cbr_img_url'))
 
                 if str(instance.revised_ex_factory_date) != str(
                     data.get('revised_ex_factory_date', '')
@@ -162,12 +157,10 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                     and data.get('type') == 'inhouse'
                 ):
 
-                    month = data.get('month')
-                    pre_month = data.get('pre_month')
-
-                    cmp_id = data.get('cmp_id')
-
-                    order_qty = int(data.get('order_qty', 0))
+                    month         = data.get('month')
+                    pre_month     = data.get('pre_month')
+                    cmp_id        = data.get('cmp_id')
+                    order_qty     = int(data.get('order_qty', 0))
                     pre_order_qty = int(data.get('pre_order_qty', 0))
 
                     if month != pre_month or order_qty != pre_order_qty:
@@ -184,12 +177,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                     AND cmp_id = %s
                                     AND tenant_id = %s
                                     """,
-                                    [
-                                        pre_order_qty,
-                                        pre_month,
-                                        cmp_id,
-                                        tenant_id
-                                    ]
+                                    [pre_order_qty, pre_month, cmp_id, tenant_id]
                                 )
 
                                 cursor.execute(
@@ -200,17 +188,12 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                     AND cmp_id = %s
                                     AND tenant_id = %s
                                     """,
-                                    [
-                                        month,
-                                        cmp_id,
-                                        tenant_id
-                                    ]
+                                    [month, cmp_id, tenant_id]
                                 )
 
                                 cnt = cursor.fetchone()[0]
 
                                 if cnt > 0:
-
                                     cursor.execute(
                                         """
                                         UPDATE tr_capacity_entry
@@ -219,16 +202,9 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                         AND cmp_id = %s
                                         AND tenant_id = %s
                                         """,
-                                        [
-                                            order_qty,
-                                            month,
-                                            cmp_id,
-                                            tenant_id
-                                        ]
+                                        [order_qty, month, cmp_id, tenant_id]
                                     )
-
                                 else:
-
                                     cursor.execute(
                                         """
                                         INSERT INTO tr_capacity_entry
@@ -243,12 +219,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                         )
                                         VALUES (%s,%s,%s,26,%s,NOW(),NOW())
                                         """,
-                                        [
-                                            month,
-                                            cmp_id,
-                                            order_qty,
-                                            tenant_id
-                                        ]
+                                        [month, cmp_id, order_qty, tenant_id]
                                     )
 
                             else:
@@ -263,12 +234,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                     AND cmp_id = %s
                                     AND tenant_id = %s
                                     """,
-                                    [
-                                        diff,
-                                        month,
-                                        cmp_id,
-                                        tenant_id
-                                    ]
+                                    [diff, month, cmp_id, tenant_id]
                                 )
 
                 # ---------------- Embellishment ----------------
@@ -277,49 +243,32 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 for item in emblish_list:
 
                     emb_data = {
-                        'cbr_entry': cbr_entry.id,
+                        'cbr_entry'     : cbr_entry.id,
                         'emblish_mas_id': item.get('emblish_mas_id'),
-                        'per_garment': item.get('per_garment', 0),
-                        'order_tot_qty': item.get('order_tot_qty', 0),
-                        'created_by': '1',
-                        'updated_by': '1',
-                        'session_id': '1',
-                        'tenant': tenant_id,
+                        'per_garment'   : item.get('per_garment', 0),
+                        'order_tot_qty' : item.get('order_tot_qty', 0),
+                        'created_by'    : '1',
+                        'updated_by'    : '1',
+                        'session_id'    : '1',
+                        'tenant'        : tenant_id,
                     }
 
                     item_id = item.get('id') or None
 
                     if item_id:
-
                         try:
-                            emb_instance = (
-                                CbrEntryEmblishDet.objects.get(id=item_id)
+                            emb_instance = CbrEntryEmblishDet.objects.get(id=item_id)
+                            emb_ser = CbrEntryEmblishDetSerializer(
+                                emb_instance,
+                                data=emb_data,
+                                partial=True
                             )
-
-                            emb_ser = (
-                                CbrEntryEmblishDetSerializer(
-                                    emb_instance,
-                                    data=emb_data,
-                                    partial=True
-                                )
-                            )
-
                         except CbrEntryEmblishDet.DoesNotExist:
-
-                            emb_ser = (
-                                CbrEntryEmblishDetSerializer(
-                                    data=emb_data
-                                )
-                            )
-
+                            emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
                     else:
-
-                        emb_ser = CbrEntryEmblishDetSerializer(
-                            data=emb_data
-                        )
+                        emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
 
                     if not emb_ser.is_valid():
-
                         return api_response(
                             'false',
                             1,
@@ -361,7 +310,6 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                     style_id=data.get('style_id'),
                     tenant_id=tenant_id
                 ).exists():
-
                     return api_response(
                         'true',
                         1,
@@ -382,22 +330,19 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 data['cbr_no'] = max_cbr + 1
 
                 # ---------------- Upload Image ----------------
-                cbr_img_url = data.get('style_image_base64', '')
+                cbr_img_base64 = data.get('style_image_base64', '')
 
-                if cbr_img_url and 'base64' in cbr_img_url:
-
+                if cbr_img_base64 and 'base64' in cbr_img_base64:
                     img_data = spaces_service.upload_base64(
-                        cbr_img_url,
+                        cbr_img_base64,
                         tenant_id,
                         'cbr_entry'
                     )
-
                     data['cbr_img_url'] = img_data.get('url')
 
                 serializer = CbrEntrySerializer(data=data)
 
                 if not serializer.is_valid():
-
                     return api_response(
                         'false',
                         1,
@@ -419,22 +364,19 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 for item in emblish_list:
 
                     emb_data = {
-                        'cbr_entry': cbr_entry.id,
+                        'cbr_entry'     : cbr_entry.id,
                         'emblish_mas_id': item.get('emblish_mas_id'),
-                        'per_garment': item.get('per_garment', 0),
-                        'order_tot_qty': item.get('order_tot_qty', 0),
-                        'created_by': '1',
-                        'updated_by': '1',
-                        'session_id': '1',
-                        'tenant': tenant_id,
+                        'per_garment'   : item.get('per_garment', 0),
+                        'order_tot_qty' : item.get('order_tot_qty', 0),
+                        'created_by'    : '1',
+                        'updated_by'    : '1',
+                        'session_id'    : '1',
+                        'tenant'        : tenant_id,
                     }
 
-                    emb_ser = CbrEntryEmblishDetSerializer(
-                        data=emb_data
-                    )
+                    emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
 
                     if not emb_ser.is_valid():
-
                         return api_response(
                             'false',
                             1,
@@ -475,7 +417,6 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                 '',
                 ''
             )
-
 
 
 # =====================================================
