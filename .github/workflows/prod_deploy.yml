@@ -470,6 +470,7 @@ jobs:
               -e DO_SPACES_REGION="${{ secrets.DO_SPACES_REGION }}" \
               -e DO_SPACES_ENDPOINT="${{ secrets.DO_SPACES_ENDPOINT }}" \
               -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
+              -e ENVIRONMENT="${{ secrets.PROD_ENVIRONMENT }}" \
               -e DEBUG="False" \
               $IMAGE_NAME
 
@@ -498,6 +499,7 @@ jobs:
               -e DO_SPACES_REGION="${{ secrets.DO_SPACES_REGION }}" \
               -e DO_SPACES_ENDPOINT="${{ secrets.DO_SPACES_ENDPOINT }}" \
               -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
+              -e ENVIRONMENT="${{ secrets.PROD_ENVIRONMENT }}" \
               $IMAGE_NAME \
               celery -A mes_backend worker -l info
 
