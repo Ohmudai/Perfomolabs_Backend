@@ -1,5 +1,6 @@
 import boto3, uuid, os
 from django.conf import settings
+import os
 
 class SpacesService:
     def __init__(self):
@@ -15,6 +16,7 @@ class SpacesService:
             )
         )
         self.bucket = settings.DO_SPACES_BUCKET
+        self.environment = os.getenv("ENVIRONMENT", "dev")
 
     def upload_base64(self, base64_str: str, tenant_id: int, folder: str = 'images') -> dict:
         import base64 as b64lib
@@ -25,8 +27,8 @@ class SpacesService:
         raw          = b64lib.b64decode(data)
 
        
-        key = f"mes-files/tenant_{tenant_id}/images/{folder}/{uuid.uuid4().hex}.{ext}"
-
+        # key = f"mes-files/tenant_{tenant_id}/images/{folder}/{uuid.uuid4().hex}.{ext}"
+        key = ( f"mes-files/" f"{self.environment}/" f"tenant_{tenant_id}/" f"images/{folder}/" f"{uuid.uuid4().hex}.{ext}" )
         self.client.put_object(
             Bucket      = self.bucket,
             Key         = key,
