@@ -22,7 +22,7 @@ import json
 # =====================================================
 # 1. ORDER ENTRY SAVE (CREATE / UPDATE)
 # =====================================================
-from apps.voice_assistant.utils.spaces import SpacesService
+from apps.client_user.utils.spaces import SpacesService
 
 
 class OrderEntrySaveAPI(APIView, UserMixin):
