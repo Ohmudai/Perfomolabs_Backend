@@ -516,8 +516,25 @@ class getOrderStyleNoSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "SELECT id AS value, name FROM order_style_no WHERE status = %s AND tenant_id = %s and id not in (select style_id from cbr_entry where tenant_id = %s);"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id])
+        # Read from query params (?style_id=) or POST body
+        style_id = request.query_params.get('style_id') or request.data.get('style_id')
+
+        if style_id:
+            Query = """
+                SELECT id AS value, name FROM order_style_no 
+                WHERE status = %s AND tenant_id = %s 
+                AND (id NOT IN (SELECT style_id FROM cbr_entry WHERE tenant_id = %s)
+                OR id = %s);
+            """
+            size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id, style_id])
+        else:
+            Query = """
+                SELECT id AS value, name FROM order_style_no 
+                WHERE status = %s AND tenant_id = %s 
+                AND id NOT IN (SELECT style_id FROM cbr_entry WHERE tenant_id = %s);
+            """
+            size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id])
+
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
