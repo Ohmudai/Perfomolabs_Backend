@@ -20,6 +20,8 @@ from django.conf.urls.static import static
 from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
+from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
+from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
 from core.api.unified_auth_api import UnifiedLoginAPI
@@ -923,6 +925,25 @@ urlpatterns = [
 
     # Karthik - planner
     # Karthik - planner
+
+    ##Template Master
+    ##Template Master
+
+   
+    path("api/pl_template_mas/",          PlTemplateMasAPI.as_view()),
+    path("api/pl_template_mas/<int:id>/", PlTemplateMasDetailAPI.as_view()),
+    path("api/pl_template_mas/list/",     PlTemplateMasListAPI.as_view()),
+    path("api/pl_template_sb/",                       PlTemplateSBAPI.as_view()),
+    path("api/pl_template_sb_plan/",                  PlTemplateSBForPlanAPI.as_view()),
+    path("api/pl_template_sb_plan/<int:edit>/",       PlTemplateSBForPlanAPI.as_view()),
+    path("api/pl_template_activity/<int:pk>/",        PlTemplateActivityGetAPI.as_view()),
+    path("api/pl_template_activity_clone/<int:pk>/",  PlTemplateActivityCloneAPI.as_view()),
+    path("api/pl_template_activity_save/",            PlTemplateActivitySaveAPI.as_view()),
+
+
+    ##Template Master
+    ##Template Master
+    ##Template Master
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
