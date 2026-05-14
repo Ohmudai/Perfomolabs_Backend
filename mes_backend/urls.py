@@ -102,6 +102,28 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI
 )
+from apps.maintanance.api.maintenance_api import (
+    MaintenanceRequestListCreateAPI,
+    MaintenanceRequestDetailAPI,
+    MaintenanceRequestAssignAPI,
+    MaintenanceRequestStatusAPI,
+    MaintenanceRequestLogsAPI,
+    MaintenanceRequestCloseAPI,
+    MaintenancePartsUsageAPI,
+    MaintenanceAttachmentAPI,
+    MaintenanceHistoryAPI,
+    TechnicianListAPI,
+    SparePartListAPI,
+)
+
+from apps.maintanance.api.scheduler_api import (
+    MaintenanceScheduleListCreateAPI,
+    MaintenanceScheduleDetailAPI,
+    ScheduleLogsAPI,
+    AllScheduleLogsAPI,
+    RunSchedulerNowAPI,
+    ScheduleAlertAPI,
+)
 from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
 from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
@@ -943,6 +965,32 @@ urlpatterns = [
 
     # Karthik - planner
     # Karthik - planner
+
+     # ── Maintenance Module ────────────────────────────────────────────────────
+    # Work Orders (Maintenance Requests)
+    path("api/work-orders/",                              MaintenanceRequestListCreateAPI.as_view(), name="work-order-list-create"),
+    path("api/work-orders/<int:pk>/",                     MaintenanceRequestDetailAPI.as_view(),     name="work-order-detail"),
+    path("api/work-orders/<int:pk>/assign/",              MaintenanceRequestAssignAPI.as_view(),     name="work-order-assign"),
+    path("api/work-orders/<int:pk>/status/",              MaintenanceRequestStatusAPI.as_view(),     name="work-order-status"),
+    path("api/work-orders/<int:pk>/logs/",                MaintenanceRequestLogsAPI.as_view(),       name="work-order-logs"),
+    path("api/work-orders/<int:pk>/close/",               MaintenanceRequestCloseAPI.as_view(),      name="work-order-close"),
+    path("api/work-orders/<int:pk>/parts/",               MaintenancePartsUsageAPI.as_view(),        name="work-order-parts"),
+    path("api/work-orders/<int:pk>/attachments/",         MaintenanceAttachmentAPI.as_view(),        name="work-order-attachments"),
+    # Technicians & Spare Parts
+    path("api/technicians/",                              TechnicianListAPI.as_view(),               name="technician-list"),
+    path("api/spare-parts/",                              SparePartListAPI.as_view(),                name="spare-part-list"),
+    # Asset Maintenance History
+    path("api/assets/<int:asset_id>/maintenance-history/", MaintenanceHistoryAPI.as_view(),          name="maintenance-history"),
+
+    # ── Maintenance Scheduler ────────────────────────────────────────────────
+    # Schedule CRUD
+    path("api/schedules/",                          MaintenanceScheduleListCreateAPI.as_view(), name="schedule-list-create"),
+    path("api/schedules/alerts/",                   ScheduleAlertAPI.as_view(),                 name="schedule-alerts"),
+    path("api/schedules/run-now/",                  RunSchedulerNowAPI.as_view(),               name="schedule-run-now"),
+    path("api/schedules/<int:pk>/",                 MaintenanceScheduleDetailAPI.as_view(),     name="schedule-detail"),
+    path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
+    # All schedule execution logs (cross-schedule)
+    path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
