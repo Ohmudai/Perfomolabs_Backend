@@ -150,7 +150,7 @@ from core.api.client_user_uplod_api import UserBulkUploadAPI
 # Karthii-planner
 # Karthii-planner
 
-from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig
+from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig, SaveCmpConfig, listCompany, getCmpConfig
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI
 
 # Karthii-planner
@@ -914,12 +914,17 @@ urlpatterns = [
     path('api/planner/istyle/list/',        GetIstyleList.as_view()),
     path('api/planner/istyle',         IstyleModelAPI.as_view()),
     path('api/planner/istyle/<id>/', IstyleDetailAPI.as_view()),
-    path('api/planner/team_sb/',          IstyleSB.as_view()),
+    path('api/planner/istyle_sb/',          IstyleSB.as_view()),
 
 
     path("api/planner/list_user/",listUsers.as_view()), 
     path("api/planner/get_user_config/<int:user_id>/",getUserConfig.as_view()), 
     path("api/planner/save_config/",SaveUserConfig.as_view()), 
+
+    
+    path("api/planner/list_cmp/",listCompany.as_view()), 
+    path("api/planner/get_cmp_config/<int:cmp_id>/",getCmpConfig.as_view()), 
+    path("api/planner/save_cmp_config/",SaveCmpConfig.as_view()), 
 
     # Karthik - planner
     # Karthik - planner
