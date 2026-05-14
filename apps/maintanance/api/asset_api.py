@@ -3,32 +3,25 @@ import os
 import io
 import csv
 import uuid
-<<<<<<< HEAD
 import bcrypt
 import uuid
-=======
->>>>>>> 2030c380dc1d9ad936a557de838fc0f2c758c940
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
-
+from rest_framework.response import Response
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.db.models import Q
 from django.conf import settings
-
+from rest_framework_simplejwt.tokens import AccessToken
+from core.models import User
 from rest_framework.views import APIView
-<<<<<<< HEAD
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from core.services.password_service import PasswordService
-=======
-from rest_framework.permissions import IsAuthenticated
-
->>>>>>> 2030c380dc1d9ad936a557de838fc0f2c758c940
 from apps.client_user.models.Common import company
 from apps.client_user.paginators.common.pagination import MasterPagination
-from core.models import ( Department, Company, Tenant )
+from core.models import ( Department, Company, Tenant , Role)
 from core.models.user.users import User
 # from django.core.mail import send_mail
 from core.tasks import send_email_task
@@ -182,7 +175,8 @@ def parse_request_data(request):
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetListCreateAPI(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def _generate_asset_tag(self, category_id):
         category_code = 'GEN'
@@ -265,9 +259,7 @@ class AssetListCreateAPI(APIView):
     def get(self, request):
         """List all assets with search and filters"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             assets = Asset.objects.filter(
-                tenant=tenant,
                 deleted_at__isnull=True
             ).select_related(
                 'category', 'model', 'vendor', 'location',
@@ -326,12 +318,12 @@ class AssetListCreateAPI(APIView):
         try:
             data = parse_request_data(request)
 
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
+            tenant = Tenant.objects.first()
             if not tenant:
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'Tenant not found', 'toast': 'true', 'type': 'error'
-                }, status=400)
+                tenant = Tenant.objects.create(
+                    name="Default Tenant",
+                    subdomain="default"
+                )
 
             company = Company.objects.filter(tenant=tenant).first()
 
@@ -418,22 +410,22 @@ class AssetListCreateAPI(APIView):
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetDetailAPI(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
-    def get_object(self, request, pk):
+    def get_object(self, pk):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return Asset.objects.select_related(
                 'category', 'model', 'vendor', 'location',
                 'department', 'assigned_user'
             ).prefetch_related(
                 'assetdocument_set', 'assetmovement_set', 'depreciation_records'
-            ).get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+            ).get(pk=pk, deleted_at__isnull=True)
         except Asset.DoesNotExist:
             return None
 
     def get(self, request, pk):
-        asset = self.get_object(request, pk)
+        asset = self.get_object(pk)
 
         if not asset:
             return JsonResponse({
@@ -456,7 +448,7 @@ class AssetDetailAPI(APIView):
 
     def put(self, request, pk):
         """Update asset"""
-        asset = self.get_object(request, pk)
+        asset = self.get_object(pk)
 
         if not asset:
             return JsonResponse({
@@ -470,18 +462,19 @@ class AssetDetailAPI(APIView):
         try:
             data = parse_request_data(request)
 
-
+            
             for key, value in data.items():
                 if value == "":
                     data[key] = None
 
             
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
+            tenant = Tenant.objects.first()
+
             if not tenant:
-                return JsonResponse({
-                    'result': None, 'status': False,
-                    'message': 'Tenant not found', 'toast': 'true', 'type': 'error'
-                }, status=400)
+                tenant = Tenant.objects.create(
+                    name="Default Tenant",
+                    subdomain="default"
+                )
 
             company = Company.objects.filter(tenant=tenant).first()
 
@@ -551,7 +544,7 @@ class AssetDetailAPI(APIView):
 
     def delete(self, request, pk):
         """Soft delete asset"""
-        asset = self.get_object(request, pk)
+        asset = self.get_object(pk)
 
         if not asset:
             return JsonResponse({
@@ -578,13 +571,12 @@ class AssetDetailAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetCategoryListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             categories = AssetCategory.objects.filter(
-                tenant=tenant,
                 is_active=True, deleted_at__isnull=True
             ).order_by('name')
 
@@ -612,13 +604,12 @@ class AssetCategoryListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetModelListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             models = AssetModel.objects.filter(
-                tenant=tenant,
                 is_active=True, deleted_at__isnull=True
             ).select_related('category').order_by('model_name')
 
@@ -643,13 +634,12 @@ class AssetModelListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class VendorListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             vendors = Vendor.objects.filter(
-                tenant=tenant,
                 is_active=True, deleted_at__isnull=True
             ).order_by('name')
             serializer = VendorSerializer(vendors, many=True)
@@ -669,13 +659,12 @@ class VendorListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class LocationListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             locations = Location.objects.filter(
-                tenant=tenant,
                 is_active=True, deleted_at__isnull=True
             ).select_related('company').order_by('name')
 
@@ -700,13 +689,12 @@ class LocationListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class DepartmentListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             departments = Department.objects.filter(
-                tenant=tenant,
                 is_active=True, deleted_at__isnull=True
             ).select_related('company').order_by('name')
             serializer = DepartmentSerializer(departments, many=True)
@@ -727,13 +715,12 @@ class DepartmentListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class UserListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             users = User.objects.filter(
-                tenant=tenant,
                 deleted_at__isnull=True
             ).order_by('first_name')
             serializer = UserSerializer(users, many=True)
@@ -749,29 +736,179 @@ class UserListAPI(APIView):
                 'result': None, 'status': False,
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
-
+        
+# ================= USER MASTER CRUD =================
 
 @method_decorator(csrf_exempt, name='dispatch')
-class UserDetailAPI(APIView):
-    permission_classes = [IsAuthenticated]
+class UserMasterListCreateAPI(APIView):
+    """
+    Full CRUD for User Master.
+    GET  api/user-master/        → list all users (paginated + searchable)
+    POST api/user-master/        → create new user
+    """
+    permission_classes = []
+    authentication_classes = []
 
-    def get(self, request, pk):
+    def get_admin_user(self, request):
+        auth_header = request.headers.get("Authorization")
+
+        if not auth_header:
+            return None, Response({"error": "No token"}, status=401)
+
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            user = User.objects.filter(
-                user_id=pk,
-                tenant=tenant,
+            token = auth_header.split(" ")[1]
+            decoded = AccessToken(token)
+
+            user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+
+            admin_user = User.objects.filter(user_id=user_id).first()
+
+            if not admin_user:
+                return None, Response({"error": "Forbidden"}, status=403)
+            return admin_user, None
+        except Exception:
+            return None, Response({"error": "Invalid token"}, status=401)
+        
+    def get(self, request):
+        admin_user, error = self.get_admin_user(request)
+        if error:
+            return error
+        tenant_id = admin_user.tenant_id
+        try:
+            users = User.objects.filter( tenant_id= tenant_id,
                 deleted_at__isnull=True
-            ).first()
-            if not user:
+            ).order_by('first_name', 'last_name')
+
+            search = request.GET.get('search', '').strip()
+            if search:
+                from django.db.models import Q
+                users = users.filter(
+                    Q(first_name__icontains=search) |
+                    Q(last_name__icontains=search) |
+                    Q(email__icontains=search)
+                )
+
+            from apps.client_user.paginators.common.pagination import MasterPagination
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(users, request)
+            serializer = UserSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(
+                serializer.data, message='Users fetched successfully'
+            )
+        except Exception as e:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': str(e), 'toast': 'true', 'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        """Create a new user. Requires: first_name, email. Optional: last_name, phone_number."""
+        admin_user, error = self.get_admin_user(request)
+        if error:
+            return error
+        tenant_id = admin_user.tenant_id
+        company_id = admin_user.company_id
+        
+        user_role = Role.objects.filter(name__iexact='User', tenant=tenant_id, company=company_id ).first()
+
+        if not user_role:
+            return JsonResponse({
+                'status': False,
+                'message': 'User role not found',
+                'type': 'error'
+            }, status=400)
+        try:
+            data = parse_request_data(request)
+            print(data)
+
+            tenant = Tenant.objects.filter(id=tenant_id).first()
+            if not tenant:
+                tenant = Tenant.objects.create(name="Default Tenant", subdomain="default")
+
+            # Validate required fields
+            if not data.get('first_name', '').strip():
                 return JsonResponse({
                     'result': None, 'status': False,
-                    'message': 'User not found',
+                    'message': 'First Name is required', 'toast': 'true', 'type': 'error'
+                }, status=400)
+
+            if not data.get('email', '').strip():
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'Email is required', 'toast': 'true', 'type': 'error'
+                }, status=400)
+
+            if User.objects.filter(email=data['email'].strip(),tenant_id=tenant_id).exists():
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'A user with this email already exists',
                     'toast': 'true', 'type': 'error'
-                }, status=404)
+                }, status=400)
+
+            # Defaults for system-required fields
+            if not data.get('username'):
+                data['username'] = ''
+            if not data.get('last_name'):
+                data['last_name'] = ''
+            if not data.get('status'):
+                data['status'] = 'Active'
+            if not data.get('password_hash'):
+                data['password_hash'] = 'changeme'  # placeholder until auth is implemented
+            password = data.get('password')
+            if not password:
+                return JsonResponse({
+                    'status': False,
+                    'message': 'Password is required',
+                    'type': 'error'
+                }, status=400)
+            hashed_password = bcrypt.hashpw(
+                password.encode("utf-8"),
+                bcrypt.gensalt()
+            ).decode("utf-8")
+            tenant_id = data.get("tenant_id")
+            department_id = data.get("department_id")
+            status_id = data.get("status_id")
+
+
+            username=(data.get('username') or '').strip()
+
+            if not username:
+                 username = f"{data.get('first_name', '').strip()}.{data.get('last_name', '').strip()}".strip('.').lower()
+
+            base_username = username
+            counter=1
+            max_attempts =100
+            was_modified=False
+
+            while User.objects.filter(username=username).exists():
+                if counter >max_attempts:
+                    raise Exception("unable to generate unique username")
                 
+                username=f"{base_username}{counter}"
+                counter+=1
+                was_modified =True
+            
+            
+            user = User.objects.create(
+                username=username,
+                tenant_id=tenant_id,
+                company_id=company_id,
+                role=user_role,
+                department_id=department_id,
+                password_hash=hashed_password,
+                first_name=data['first_name'].strip(),
+                last_name=(data.get('last_name')or '').strip() or None,
+                email=data['email'].strip(),
+                phone_number=data.get('phone_number') or None,
+                status_id=status_id,
+                designation=data.get('designation') or None,
+                employee_id=data.get('employee_id') or None,
+                is_active=int(status_id) == 1
+            )
+            # user.set_password(password)
+            # user.save()
             serializer = UserSerializer(user)
-<<<<<<< HEAD
             message="User created Succefully and Password reset link sent to email"
             if was_modified:
                message = "Username already existed, so it was auto-adjusted and  Password reset link sent to email"
@@ -807,15 +944,6 @@ class UserDetailAPI(APIView):
                     'toast': 'true', 'type': 'success'
                 }, status=201)
 
-=======
-            return JsonResponse({
-                'result': serializer.data,
-                'status': True,
-                'message': 'User fetched successfully',
-                'toast': 'false',
-                'type': 'success'
-            })
->>>>>>> 2030c380dc1d9ad936a557de838fc0f2c758c940
         except Exception as e:
             return JsonResponse({
                 'result': None, 'status': False,
@@ -823,7 +951,6 @@ class UserDetailAPI(APIView):
             }, status=400)
 
 
-<<<<<<< HEAD
 @method_decorator(csrf_exempt, name='dispatch')
 class UserMasterDetailAPI(APIView):
     """
@@ -968,32 +1095,29 @@ class UserMasterDetailAPI(APIView):
             'toast': 'true', 'type': 'success'
         }, status=200)
 
-
-=======
->>>>>>> 2030c380dc1d9ad936a557de838fc0f2c758c940
 # ================= UTILITY APIs =================
 
 @method_decorator(csrf_exempt, name='dispatch')
 class GenerateAssetTagAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """Preview next asset tag without incrementing"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             category_id = request.GET.get('category')
             category_code = 'GEN'
 
             if category_id:
                 try:
-                    category = AssetCategory.objects.get(pk=category_id, tenant=tenant)
+                    category = AssetCategory.objects.get(pk=category_id)
                     category_code = category.code.upper()[:5]
                 except AssetCategory.DoesNotExist:
                     pass
 
             seq_name = f"asset_tag_{category_code}"
             try:
-                seq = NumberSequence.objects.get(name=seq_name, tenant=tenant)
+                seq = NumberSequence.objects.get(name=seq_name)
                 next_num = seq.current_number + 1
             except NumberSequence.DoesNotExist:
                 next_num = 1
@@ -1016,13 +1140,13 @@ class GenerateAssetTagAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class GenerateQRCodeAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request, pk):
         """Generate/regenerate QR code for an asset"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+            asset = Asset.objects.get(pk=pk, deleted_at__isnull=True)
             qr_path = AssetListCreateAPI()._generate_qr_code(asset)
 
             if qr_path:
@@ -1050,13 +1174,13 @@ class GenerateQRCodeAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class FetchQRCodeAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         """Fetch QR code image for an asset"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+            asset = Asset.objects.get(pk=pk, deleted_at__isnull=True)
 
             return JsonResponse({
                 'result': {
@@ -1079,13 +1203,13 @@ class FetchQRCodeAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetDocumentUploadAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request, pk):
         """Upload document for an asset"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+            asset = Asset.objects.get(pk=pk, deleted_at__isnull=True)
             files = request.FILES.getlist('files')
 
             if not files:
@@ -1161,13 +1285,13 @@ class AssetDocumentUploadAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetDocumentDeleteAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def delete(self, request, pk, doc_id):
         """Delete a document"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            doc = AssetDocument.objects.get(pk=doc_id, asset_id=pk, tenant=tenant)
+            doc = AssetDocument.objects.get(pk=doc_id, asset_id=pk)
             doc.delete()
 
             return JsonResponse({
@@ -1188,13 +1312,13 @@ class AssetDocumentDeleteAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CalculateDepreciationAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request, pk):
         """Calculate and store depreciation for an asset"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            asset = Asset.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+            asset = Asset.objects.get(pk=pk, deleted_at__isnull=True)
 
             if not asset.purchase_price or not asset.purchase_date:
                 return JsonResponse({
@@ -1284,14 +1408,14 @@ class CalculateDepreciationAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class DepreciationHistoryAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         """Get depreciation history for an asset"""
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             records = DepreciationRecord.objects.filter(
-                asset_id=pk, tenant=tenant, deleted_at__isnull=True
+                asset_id=pk, deleted_at__isnull=True
             ).order_by('period_start')
 
             serializer = DepreciationRecordSerializer(records, many=True)
@@ -1314,7 +1438,8 @@ class DepreciationHistoryAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ValidatePurchaseOrderAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """Validate if a Purchase Order number exists in the system"""
@@ -1362,7 +1487,8 @@ class ValidatePurchaseOrderAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetBulkUploadAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """Download sample Excel template"""
@@ -1402,7 +1528,7 @@ class AssetBulkUploadAPI(APIView):
         return response
 
     def post(self, request):
-        """Bulk upload assets from Excel/CSV with strict validation. Admin only."""
+        """Bulk upload assets from Excel/CSV with strict validation."""
         try:
             file = request.FILES.get('file')
             if not file:
@@ -1448,7 +1574,7 @@ class AssetBulkUploadAPI(APIView):
                 return JsonResponse({'status': False, 'message': 'No data found'}, status=400)
 
             # 2. System context
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
+            tenant = Tenant.objects.first()
             if not tenant:
                 return JsonResponse({'status': False, 'message': 'Tenant not found'}, status=400)
             company_obj = Company.objects.filter(tenant=tenant).first()
@@ -1627,12 +1753,12 @@ class AssetBulkUploadAPI(APIView):
 # ================= ASSET REQUISITION API =================
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            requisitions = AssetRequisition.objects.filter(tenant=tenant).order_by('-request_date')
+            requisitions = AssetRequisition.objects.all().order_by('-request_date')
             serializer = AssetRequisitionSerializer(requisitions, many=True)
             return JsonResponse({
                 'result': serializer.data, 'status': True, 'message': 'Requisitions fetched'
@@ -1644,7 +1770,7 @@ class AssetRequisitionAPI(APIView):
         from django.db import transaction
         try:
             data = json.loads(request.body)
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
+            tenant = Tenant.objects.first()
             
             # User and Department lookups
             requested_by = None
@@ -1709,15 +1835,15 @@ class AssetRequisitionAPI(APIView):
 # ================= ASSET TRANSFER / MOVEMENT API =================
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetTransferAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """List all transfers"""
         try:
-            tenant = Tenant.objects.first()
-            transfers = AssetMovement.objects.filter(
-                tenant=tenant
-            ).select_related('asset', 'from_location', 'to_location', 'approved_by').order_by('-created_at')
+            transfers = AssetMovement.objects.select_related(
+                'asset', 'from_location', 'to_location', 'approved_by'
+            ).order_by('-created_at')
 
             result = []
             for t in transfers:
@@ -1880,7 +2006,8 @@ class AssetTransferAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetTransferDetailAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         try:
@@ -1991,7 +2118,8 @@ class AssetTransferDetailAPI(APIView):
 # ================= REQUISITION DETAIL API =================
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionDetailAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         try:
@@ -2056,7 +2184,8 @@ class AssetRequisitionDetailAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetReportAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     AVAILABLE_FIELDS = [
         {'key': 'asset_tag', 'label': 'Asset Tag'},
@@ -2176,7 +2305,8 @@ class AssetReportAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AvailableAssetListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """Fetch available assets filtered by requisition criteria"""
@@ -2214,7 +2344,8 @@ class AvailableAssetListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetAllocationAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         """Allocate assets to a requisition"""
@@ -2262,7 +2393,8 @@ class AssetAllocationAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetTransferApprovalAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """Fetch pending transfer requests"""
@@ -2312,16 +2444,12 @@ class AssetTransferApprovalAPI(APIView):
                     'status': False, 'toast': 'true', 'type': 'error'
                 }, status=400)
 
-            approver = request.user
-
             with transaction.atomic():
                 transfers = AssetMovement.objects.filter(id__in=transfer_ids, status__in=['Pending', 'Pending Allocation'])
                 
                 if action == 'Approved':
                     for t in transfers:
                         t.status = 'Approved'
-                        if approver:
-                            t.approved_by = approver
                         t.save()
                         
                         # Apply the change to the Asset based on transfer_type
@@ -2360,7 +2488,7 @@ class AssetTransferApprovalAPI(APIView):
                             # Record in ActivityLog
                             ActivityLog.objects.create(
                                 tenant=t.tenant,
-                                user=approver.get_full_name() if approver else "System",
+                                user="System",
                                 action="TRANSFER_APPROVE",
                                 module="Asset",
                                 record_id=asset.id,
@@ -2370,14 +2498,12 @@ class AssetTransferApprovalAPI(APIView):
                     for t in transfers:
                         t.status = 'Rejected'
                         t.rejection_comment = comment
-                        if approver:
-                            t.approved_by = approver
                         t.save()
 
                     # Log rejection
                     ActivityLog.objects.create(
                         tenant=transfers.first().tenant if transfers.exists() else None,
-                        user=approver.get_full_name() if approver else "System",
+                        user="System",
                         action="TRANSFER_REJECT",
                         module="Asset",
                         description=f"Transfers {list(transfer_ids)} rejected. Reason: {comment}"
@@ -2401,7 +2527,8 @@ class AssetRequisitionApprovalAPI(APIView):
       Step 1: Maintenance Manager approves → status = MM_Approved
       Step 2: GM / Admin approves → status = Approved
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """Fetch requisitions pending approval"""
@@ -2449,8 +2576,6 @@ class AssetRequisitionApprovalAPI(APIView):
                     'status': False, 'toast': 'true', 'type': 'error'
                 }, status=400)
 
-            approver = request.user
-
             with transaction.atomic():
                 req = AssetRequisition.objects.select_for_update().get(pk=requisition_id)
 
@@ -2459,13 +2584,12 @@ class AssetRequisitionApprovalAPI(APIView):
                         # Step 1 Approval
                         req.status = 'MM_Approved'
                         req.approval_step = 2
-                        req.approved_by = approver
                         req.approval_comment = comment or 'Approved'
                         req.save()
 
                         ActivityLog.objects.create(
                             tenant=req.tenant,
-                            user=approver.get_full_name() if approver else 'System',
+                            user='System',
                             action='REQUISITION_MM_APPROVE',
                             module='Asset',
                             record_id=req.id,
@@ -2476,13 +2600,12 @@ class AssetRequisitionApprovalAPI(APIView):
                         # Step 2: Full Approval
                         req.status = 'Approved'
                         req.approval_step = 3
-                        req.approved_by = approver
                         req.approval_comment = comment or 'Approved'
                         req.save()
 
                         ActivityLog.objects.create(
                             tenant=req.tenant,
-                            user=approver.get_full_name() if approver else 'System',
+                            user='System',
                             action='REQUISITION_APPROVE',
                             module='Asset',
                             record_id=req.id,
@@ -2497,12 +2620,11 @@ class AssetRequisitionApprovalAPI(APIView):
                 else:  # Reject
                     req.status = 'Rejected'
                     req.approval_comment = comment
-                    req.approved_by = approver
                     req.save()
 
                     ActivityLog.objects.create(
                         tenant=req.tenant,
-                        user=approver.get_full_name() if approver else 'System',
+                        user='System',
                         action='REQUISITION_REJECT',
                         module='Asset',
                         record_id=req.id,
@@ -2629,13 +2751,13 @@ class PurchaseOrderListCreateAPI(APIView):
     GET  api/purchase-orders/       → paginated list with search/filter
     POST api/purchase-orders/       → create PO with nested items
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = Tenant.objects.first()
             pos = PurchaseOrder.objects.filter(
-                tenant=tenant, deleted_at__isnull=True
+                deleted_at__isnull=True
             ).select_related('vendor').prefetch_related('items').order_by('-created_at')
 
             # Search
@@ -2812,7 +2934,8 @@ class PurchaseOrderDetailAPI(APIView):
     PUT    api/purchase-orders/<pk>/  → update header + replace items
     DELETE api/purchase-orders/<pk>/  → soft delete
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def _get_po(self, pk):
         try:
@@ -2950,7 +3073,8 @@ class PurchaseOrderDetailAPI(APIView):
 @method_decorator(csrf_exempt, name='dispatch')
 class GeneratePONumberAPI(APIView):
     """GET api/purchase-orders/generate-number/ → preview the next PO number."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
@@ -2975,7 +3099,8 @@ class POApproveAPI(APIView):
     PATCH api/purchase-orders/<pk>/approve/
     Transitions workflow_status: PENDING → APPROVED
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def patch(self, request, pk):
         try:
@@ -3020,13 +3145,13 @@ class GRNListCreateAPI(APIView):
     GET  api/inventory/grn/          → list all GRNs
     POST api/inventory/grn/          → create GRN (PO must be APPROVED)
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = Tenant.objects.first()
             grns = GoodsReceiptNote.objects.filter(
-                tenant=tenant, deleted_at__isnull=True
+                deleted_at__isnull=True
             ).select_related('purchase_order').prefetch_related('items').order_by('-created_at')
 
             po_id = request.GET.get('po_id')
@@ -3133,7 +3258,8 @@ class GRNListCreateAPI(APIView):
 @method_decorator(csrf_exempt, name='dispatch')
 class GRNDetailAPI(APIView):
     """GET api/inventory/grn/<pk>/"""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         try:
@@ -3178,13 +3304,13 @@ class QCInspectAPI(APIView):
     GET  api/inventory/qc/?grn_id=<id>  → list QC records (optionally filter by GRN)
     POST api/inventory/qc/              → submit QC inspection (GRN must be PENDING_QC)
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = Tenant.objects.first()
             qs = QCInspection.objects.filter(
-                tenant=tenant, deleted_at__isnull=True
+                deleted_at__isnull=True
             ).select_related('grn').prefetch_related('items__grn_item').order_by('-created_at')
 
             grn_id = request.GET.get('grn_id')
@@ -3342,14 +3468,12 @@ class InventoryStockAPI(APIView):
     """
     GET api/inventory/stock/    → list all available stock items (accepted - issued)
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
-            stocks = InventoryStock.objects.filter(
-                tenant=tenant
-            ).select_related('grn_item__grn__purchase_order')
+            stocks = InventoryStock.objects.select_related('grn_item__grn__purchase_order')
 
             result = []
             for stock in stocks:
@@ -3379,13 +3503,13 @@ class GoodsIssueListCreateAPI(APIView):
     GET  api/inventory/gi/   → list all GI records
     POST api/inventory/gi/   → create GI (validates available stock)
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             issues = GoodsIssue.objects.filter(
-                tenant=tenant, deleted_at__isnull=True
+                deleted_at__isnull=True
             ).select_related('grn_item__grn').order_by('-created_at')
 
             result = []
@@ -3493,13 +3617,13 @@ class PurchaseRequisitionListCreateAPI(APIView):
     GET  api/asset-purchase-requisitions/   → paginated list with search/filter
     POST api/asset-purchase-requisitions/   → create a new Purchase Requisition
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             prs = PurchaseRequisition.objects.filter(
-                tenant=tenant, deleted_at__isnull=True
+                deleted_at__isnull=True
             ).select_related('department', 'asset', 'asset_type', 'preferred_vendor').order_by('-created_at')
 
             # Search
@@ -3573,7 +3697,7 @@ class PurchaseRequisitionListCreateAPI(APIView):
         from django.db import transaction
         try:
             data = json.loads(request.body)
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
+            tenant = Tenant.objects.first()
             if not tenant:
                 return JsonResponse({'status': False, 'message': 'Tenant not found'}, status=400)
 
@@ -3667,14 +3791,14 @@ class PurchaseRequisitionDetailAPI(APIView):
     PUT    api/asset-purchase-requisitions/<pk>/  → update PR
     DELETE api/asset-purchase-requisitions/<pk>/  → soft delete
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
-    def _get_pr(self, request, pk):
+    def _get_pr(self, pk):
         try:
-            tenant = (request.user.tenant if (request.user and request.user.is_authenticated and hasattr(request.user, 'tenant')) else None)
             return PurchaseRequisition.objects.select_related(
                 'department', 'asset', 'asset_type', 'preferred_vendor'
-            ).get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+            ).get(pk=pk, deleted_at__isnull=True)
         except PurchaseRequisition.DoesNotExist:
             return None
 
@@ -3713,14 +3837,14 @@ class PurchaseRequisitionDetailAPI(APIView):
         }
 
     def get(self, request, pk):
-        pr = self._get_pr(request, pk)
+        pr = self._get_pr(pk)
         if not pr:
             return JsonResponse({'result': None, 'status': False, 'message': 'Purchase Requisition not found'}, status=404)
         return JsonResponse({'result': self._serialize(pr), 'status': True, 'message': 'PR fetched successfully'})
 
     def put(self, request, pk):
         from django.db import transaction
-        pr = self._get_pr(request, pk)
+        pr = self._get_pr(pk)
         if not pr:
             return JsonResponse({'result': None, 'status': False, 'message': 'Purchase Requisition not found'}, status=404)
         try:
@@ -3777,7 +3901,7 @@ class PurchaseRequisitionDetailAPI(APIView):
             return JsonResponse({'result': None, 'status': False, 'message': str(e)}, status=400)
 
     def delete(self, request, pk):
-        pr = self._get_pr(request, pk)
+        pr = self._get_pr(pk)
         if not pr:
             return JsonResponse({'result': None, 'status': False, 'message': 'Purchase Requisition not found'}, status=404)
         pr.deleted_at = timezone.now()
@@ -3792,7 +3916,8 @@ class PurchaseRequisitionDetailAPI(APIView):
 @method_decorator(csrf_exempt, name='dispatch')
 class GeneratePRNumberAPI(APIView):
     """GET api/asset-purchase-requisitions/generate-number/ → preview next PR number."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         try:
