@@ -71,7 +71,7 @@ from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.maintanance.api.asset_api import (
      AssetListCreateAPI, AssetDetailAPI,
     AssetCategoryListAPI, AssetModelListAPI, VendorListAPI,
-    LocationListAPI, DepartmentListAPI, UserListAPI, UserDetailAPI,
+    LocationListAPI, DepartmentListAPI, UserListAPI, 
     GenerateAssetTagAPI, GenerateQRCodeAPI, FetchQRCodeAPI,
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
