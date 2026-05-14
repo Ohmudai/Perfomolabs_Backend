@@ -22,6 +22,9 @@ import json
 # =====================================================
 # 1. ORDER ENTRY SAVE (CREATE / UPDATE)
 # =====================================================
+from apps.client_user.utils.spaces import SpacesService
+
+
 class OrderEntrySaveAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -29,27 +32,45 @@ class OrderEntrySaveAPI(APIView, UserMixin):
     @transaction.atomic
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
+
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false',
+                1,
+                'error',
+                'Tenant identification failed',
+                '',
+                ''
+            )
 
         try:
             raw_data = request.data.get('value')
-            data     = json.loads(raw_data) if raw_data else dict(request.data)
-            save_id  = data.get('id') or None
+            data = json.loads(raw_data) if raw_data else dict(request.data)
 
-            # ── Clean nullable FK fields ──────────────────────────────────
+            # ✅ Fixed: properly detect create vs update
+            raw_id = data.get('id')
+            save_id = int(raw_id) if str(raw_id).strip() not in ('', 'null', 'None', '0') and raw_id else None
+
+            # ---------------- Nullable Fields ----------------
             nullable_fk_fields = [
-                'style_type_id', 'season_id', 'buyer_style_id',
-                'gray_fabric_type_id', 'sustain_fab_id', 'booking_acc_id',
-                'buyer_dept_id', 'revised_ex_factory_date',
+                'style_type_id',
+                'season_id',
+                'buyer_style_id',
+                'gray_fabric_type_id',
+                'sustain_fab_id',
+                'booking_acc_id',
+                'buyer_dept_id',
+                'revised_ex_factory_date',
             ]
+
             for field in nullable_fk_fields:
                 if data.get(field) in ('', 'null', 0, '0', None):
                     data[field] = None
 
-            # ── Clean multi-select fields ─────────────────────────────────
+            # ---------------- Multi Select ----------------
             for field in ['emplishment_id', 'fabric_type_id']:
                 val = data.get(field)
+
                 if isinstance(val, list):
                     data[field] = ','.join(str(v) for v in val)
                 elif val is None:
@@ -59,147 +80,314 @@ class OrderEntrySaveAPI(APIView, UserMixin):
             data['updated_by'] = '1'
             data['session_id'] = '1'
 
-            # ── UPDATE ────────────────────────────────────────────────────
+            spaces_service = SpacesService()
+
+            # =========================================================
+            # UPDATE
+            # =========================================================
             if save_id:
+
                 try:
-                    
-                    instance = CbrEntry.objects.get(id=save_id, tenant_id=tenant_id)
+                    instance = CbrEntry.objects.get(
+                        id=save_id,
+                        tenant_id=tenant_id
+                    )
+
                 except CbrEntry.DoesNotExist:
-                    return api_response('false', 1, 'error', 'CBR Entry not found', '', '')
+                    return api_response(
+                        'false',
+                        1,
+                        'error',
+                        'CBR Entry not found',
+                        '',
+                        ''
+                    )
 
-                cbr_img_url = data.get('cbr_img_url', '')
-                if cbr_img_url:
-                    img_data         = _save_cbr_image('cbr_entry', data.get('cbr_no'), cbr_img_url)
-                    data['cbr_img_url'] = img_data.get('url') or cbr_img_url
+                # ---------------- Upload Image ----------------
+                cbr_img_base64 = data.get('style_image_base64', '')
 
-                if str(instance.revised_ex_factory_date) != str(data.get('revised_ex_factory_date', '')):
+                if cbr_img_base64 and 'base64' in cbr_img_base64:
+
+                    old_url = instance.cbr_img_url
+
+                    if old_url:
+                        try:
+                            old_key = old_url.split(
+                                settings.DO_SPACES_CDN_URL + '/'
+                            )[1]
+                            spaces_service.delete(old_key)
+                        except Exception:
+                            pass
+
+                    img_data = spaces_service.upload_base64(
+                        cbr_img_base64,
+                        tenant_id,
+                        'cbr_entry'
+                    )
+                    data['cbr_img_url'] = img_data.get('url')
+
+                if str(instance.revised_ex_factory_date) != str(
+                    data.get('revised_ex_factory_date', '')
+                ):
                     data['plan_revised'] = 0
 
-                serializer = CbrEntrySerializer(instance, data=data, partial=True)
+                serializer = CbrEntrySerializer(
+                    instance,
+                    data=data,
+                    partial=True
+                )
+
                 if not serializer.is_valid():
-                    return api_response('false', 1, 'error', 'Validation failed', serializer.errors, '')
+                    return api_response(
+                        'false',
+                        1,
+                        'error',
+                        'Validation failed',
+                        serializer.errors,
+                        ''
+                    )
 
-                cbr_entry = serializer.save(updated_time=timezone.now())
+                cbr_entry = serializer.save(
+                    updated_time=timezone.now()
+                )
 
-                # ── Capacity update ───────────────────────────────────────
-                if data.get('allocate_type') == 'full' and data.get('type') == 'inhouse':
+                # ---------------- Capacity Update ----------------
+                if (
+                    data.get('allocate_type') == 'full'
+                    and data.get('type') == 'inhouse'
+                ):
+
                     month         = data.get('month')
                     pre_month     = data.get('pre_month')
                     cmp_id        = data.get('cmp_id')
-                    order_qty     = int(data.get('order_qty',     0))
+                    order_qty     = int(data.get('order_qty', 0))
                     pre_order_qty = int(data.get('pre_order_qty', 0))
 
                     if month != pre_month or order_qty != pre_order_qty:
+
                         with connection.cursor() as cursor:
+
                             if month != pre_month:
+
                                 cursor.execute(
-                                    "UPDATE tr_capacity_entry SET allotted_pcs = allotted_pcs - %s "
-                                    "WHERE month = %s AND cmp_id = %s AND tenant_id = %s",
+                                    """
+                                    UPDATE tr_capacity_entry
+                                    SET allotted_pcs = allotted_pcs - %s
+                                    WHERE month = %s
+                                    AND cmp_id = %s
+                                    AND tenant_id = %s
+                                    """,
                                     [pre_order_qty, pre_month, cmp_id, tenant_id]
                                 )
+
                                 cursor.execute(
-                                    "SELECT COUNT(*) FROM tr_capacity_entry "
-                                    "WHERE month = %s AND cmp_id = %s AND tenant_id = %s",
+                                    """
+                                    SELECT COUNT(*)
+                                    FROM tr_capacity_entry
+                                    WHERE month = %s
+                                    AND cmp_id = %s
+                                    AND tenant_id = %s
+                                    """,
                                     [month, cmp_id, tenant_id]
                                 )
+
                                 cnt = cursor.fetchone()[0]
+
                                 if cnt > 0:
                                     cursor.execute(
-                                        "UPDATE tr_capacity_entry SET allotted_pcs = allotted_pcs + %s "
-                                        "WHERE month = %s AND cmp_id = %s AND tenant_id = %s",
+                                        """
+                                        UPDATE tr_capacity_entry
+                                        SET allotted_pcs = allotted_pcs + %s
+                                        WHERE month = %s
+                                        AND cmp_id = %s
+                                        AND tenant_id = %s
+                                        """,
                                         [order_qty, month, cmp_id, tenant_id]
                                     )
                                 else:
                                     cursor.execute(
-                                        "INSERT INTO tr_capacity_entry "
-                                        "(month, cmp_id, allotted_pcs, working_days, tenant_id, created_time, updated_time) "
-                                        "VALUES (%s, %s, %s, 26, %s, NOW(), NOW())",
+                                        """
+                                        INSERT INTO tr_capacity_entry
+                                        (
+                                            month,
+                                            cmp_id,
+                                            allotted_pcs,
+                                            working_days,
+                                            tenant_id,
+                                            created_time,
+                                            updated_time
+                                        )
+                                        VALUES (%s,%s,%s,26,%s,NOW(),NOW())
+                                        """,
                                         [month, cmp_id, order_qty, tenant_id]
                                     )
+
                             else:
+
                                 diff = order_qty - pre_order_qty
+
                                 cursor.execute(
-                                    "UPDATE tr_capacity_entry SET allotted_pcs = allotted_pcs + %s "
-                                    "WHERE month = %s AND cmp_id = %s AND tenant_id = %s",
+                                    """
+                                    UPDATE tr_capacity_entry
+                                    SET allotted_pcs = allotted_pcs + %s
+                                    WHERE month = %s
+                                    AND cmp_id = %s
+                                    AND tenant_id = %s
+                                    """,
                                     [diff, month, cmp_id, tenant_id]
                                 )
 
-                # ── Embellishment details ─────────────────────────────────
+                # ---------------- Embellishment ----------------
                 emblish_list = data.get('emblish_list', [])
+
                 for item in emblish_list:
+
                     emb_data = {
-                        'cbr_entry':      cbr_entry.id,
+                        'cbr_entry'     : cbr_entry.id,
                         'emblish_mas_id': item.get('emblish_mas_id'),
-                        'per_garment':    item.get('per_garment',   0),
-                        'order_tot_qty':  item.get('order_tot_qty', 0),
-                        'created_by':     '1',
-                        'updated_by':     '1',
-                        'session_id':     '1',
-                         'tenant':      tenant_id,  
+                        'per_garment'   : item.get('per_garment', 0),
+                        'order_tot_qty' : item.get('order_tot_qty', 0),
+                        'created_by'    : '1',
+                        'updated_by'    : '1',
+                        'session_id'    : '1',
+                        'tenant'        : tenant_id,
                     }
+
                     item_id = item.get('id') or None
+
                     if item_id:
                         try:
                             emb_instance = CbrEntryEmblishDet.objects.get(id=item_id)
-                            emb_ser      = CbrEntryEmblishDetSerializer(emb_instance, data=emb_data, partial=True)
+                            emb_ser = CbrEntryEmblishDetSerializer(
+                                emb_instance,
+                                data=emb_data,
+                                partial=True
+                            )
                         except CbrEntryEmblishDet.DoesNotExist:
                             emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
                     else:
                         emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
 
                     if not emb_ser.is_valid():
-                        return api_response('false', 1, 'error', 'Embellishment validation failed', emb_ser.errors, '')
+                        return api_response(
+                            'false',
+                            1,
+                            'error',
+                            'Embellishment validation failed',
+                            emb_ser.errors,
+                            ''
+                        )
+
                     emb_ser.save()
 
-                    diff_qty = int(item.get('order_tot_qty', 0)) - int(item.get('pre_order_tot_qty', 0))
-                    _add_allotted_capacity(data.get('month'), item.get('emblish_mas_id'), diff_qty, tenant_id)
+                    diff_qty = (
+                        int(item.get('order_tot_qty', 0))
+                        - int(item.get('pre_order_tot_qty', 0))
+                    )
 
-                return api_response('true', 0, 'success', 'CBR ENTRY Updated!', '', '')
+                    _add_allotted_capacity(
+                        data.get('month'),
+                        item.get('emblish_mas_id'),
+                        diff_qty,
+                        tenant_id
+                    )
 
-            # ── CREATE ────────────────────────────────────────────────────
+                return api_response(
+                    'true',
+                    0,
+                    'success',
+                    'CBR ENTRY Updated!',
+                    '',
+                    ''
+                )
+
+            # =========================================================
+            # CREATE
+            # =========================================================
             else:
-               
-                if CbrEntry.objects.filter(style_id=data.get('style_id'), tenant_id=tenant_id).exists():
-                    return api_response('true', 1, 'error', 'Style No Already Exists In Order Entry!', '', '')
 
-                max_cbr        = CbrEntry.objects.filter(tenant_id=tenant_id).aggregate(
-                                     max_no=Max('cbr_no')
-                                 )['max_no'] or 0
+                if CbrEntry.objects.filter(
+                    style_id=data.get('style_id'),
+                    tenant_id=tenant_id
+                ).exists():
+                    return api_response(
+                        'true',
+                        1,
+                        'error',
+                        'Style No Already Exists In Order Entry!',
+                        '',
+                        ''
+                    )
+
+                max_cbr = (
+                    CbrEntry.objects.filter(
+                        tenant_id=tenant_id
+                    ).aggregate(
+                        max_no=Max('cbr_no')
+                    )['max_no'] or 0
+                )
+
                 data['cbr_no'] = max_cbr + 1
 
-                cbr_img_url = data.get('cbr_img_url', '')
-                if cbr_img_url:
-                    img_data         = _save_cbr_image('cbr_entry', data['cbr_no'], cbr_img_url)
-                    data['cbr_img_url'] = img_data.get('url') or cbr_img_url
+                # ---------------- Upload Image ----------------
+                cbr_img_base64 = data.get('style_image_base64', '')
+
+                if cbr_img_base64 and 'base64' in cbr_img_base64:
+                    img_data = spaces_service.upload_base64(
+                        cbr_img_base64,
+                        tenant_id,
+                        'cbr_entry'
+                    )
+                    data['cbr_img_url'] = img_data.get('url')
 
                 serializer = CbrEntrySerializer(data=data)
-                if not serializer.is_valid():
-                    return api_response('false', 1, 'error', 'Validation failed', serializer.errors, '')
 
-               
+                if not serializer.is_valid():
+                    return api_response(
+                        'false',
+                        1,
+                        'error',
+                        'Validation failed',
+                        serializer.errors,
+                        ''
+                    )
+
                 cbr_entry = serializer.save(
                     tenant_id=tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now()
                 )
 
-                # ── Embellishment details ─────────────────────────────────
+                # ---------------- Embellishment ----------------
                 emblish_list = data.get('emblish_list', [])
+
                 for item in emblish_list:
-                    emb_data = {                        
-                        'cbr_entry':      cbr_entry.id,
+
+                    emb_data = {
+                        'cbr_entry'     : cbr_entry.id,
                         'emblish_mas_id': item.get('emblish_mas_id'),
-                        'per_garment':    item.get('per_garment',   0),
-                        'order_tot_qty':  item.get('order_tot_qty', 0),
-                        'created_by':     '1',
-                        'updated_by':     '1',
-                        'session_id':     '1',
-                        'tenant':      tenant_id,   
+                        'per_garment'   : item.get('per_garment', 0),
+                        'order_tot_qty' : item.get('order_tot_qty', 0),
+                        'created_by'    : '1',
+                        'updated_by'    : '1',
+                        'session_id'    : '1',
+                        'tenant'        : tenant_id,
                     }
+
                     emb_ser = CbrEntryEmblishDetSerializer(data=emb_data)
+
                     if not emb_ser.is_valid():
-                        return api_response('false', 1, 'error', 'Embellishment validation failed', emb_ser.errors, '')
+                        return api_response(
+                            'false',
+                            1,
+                            'error',
+                            'Embellishment validation failed',
+                            emb_ser.errors,
+                            ''
+                        )
+
                     emb_ser.save()
+
                     _add_allotted_capacity(
                         data.get('month'),
                         item.get('emblish_mas_id'),
@@ -207,13 +395,28 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                         tenant_id
                     )
 
-                return api_response('true', 0, 'success', 'CBR ENTRY Saved!', data['cbr_no'], '')
+                return api_response(
+                    'true',
+                    0,
+                    'success',
+                    'CBR ENTRY Saved!',
+                    data['cbr_no'],
+                    ''
+                )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
-   
 
+            import traceback
+            print(traceback.format_exc())
+
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================
