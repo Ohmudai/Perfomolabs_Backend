@@ -140,9 +140,8 @@ REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "")
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    # Authentication
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
 }
 
 SIMPLE_JWT = {
