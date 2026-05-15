@@ -8,9 +8,11 @@ from core.models import (Department)
 from core.models.user.users import (User)
 
 from apps.maintanance.models import (
-    Asset, AssetCategory, AssetModel, Vendor, Location, 
+    Asset, AssetCategory, AssetModel, Vendor, Location,
     AssetDocument, AssetMovement, DepreciationRecord,
-    AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
+    AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog,
+    AssetRequisition, AssetRequisitionItem,
+    PurchaseOrder, PurchaseOrderItem
 )
 from datetime import date
 
@@ -114,30 +116,68 @@ class AssetDocumentSerializer(serializers.ModelSerializer):
 class AssetMovementSerializer(serializers.ModelSerializer):
     from_location_name = serializers.CharField(source='from_location.name', read_only=True, default=None)
     to_location_name = serializers.CharField(source='to_location.name', read_only=True, default=None)
-    from_user_name = serializers.SerializerMethodField()
-    to_user_name = serializers.SerializerMethodField()
+    approved_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = AssetMovement
         fields = [
-            'id', 'asset', 'movement_type',
+            'id', 'asset', 'transfer_type',
             'from_location', 'from_location_name',
             'to_location', 'to_location_name',
-            'from_user', 'from_user_name',
-            'to_user', 'to_user_name',
-            'movement_date', 'status',
-            'condition_before', 'condition_after',
-            'purpose', 'notes', 'created_at'
+            'transfer_date', 'return_date', 'reason', 'status',
+            'condition_before', 'rejection_comment',
+            'received_at',
+            'approved_by', 'approved_by_name',
+            'created_at'
         ]
 
-    def get_from_user_name(self, obj):
-        if obj.from_user:
-            return f"{obj.from_user.first_name} {obj.from_user.last_name}".strip()
+    def get_approved_by_name(self, obj):
+        if obj.approved_by:
+            return f"{obj.approved_by.first_name} {obj.approved_by.last_name}".strip()
         return None
 
-    def get_to_user_name(self, obj):
-        if obj.to_user:
-            return f"{obj.to_user.first_name} {obj.to_user.last_name}".strip()
+
+# ================= REQUISITION SERIALIZERS =================
+
+class AssetRequisitionItemSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(source='asset_category.name', read_only=True)
+    sub_category_name = serializers.CharField(source='asset_sub_category.name', read_only=True)
+    model_name = serializers.CharField(source='asset_model.model_name', read_only=True)
+
+    class Meta:
+        model = AssetRequisitionItem
+        fields = [
+            'id', 'asset_category', 'category_name',
+            'asset_sub_category', 'sub_category_name',
+            'asset_model', 'model_name', 'quantity_requested'
+        ]
+
+
+class AssetRequisitionSerializer(serializers.ModelSerializer):
+    requested_by_name = serializers.CharField(source='requested_by.get_full_name', read_only=True)
+    department_name = serializers.CharField(source='department.name', read_only=True)
+    requester_location_name = serializers.CharField(source='requester_location.name', read_only=True, default=None)
+    approved_by_name = serializers.SerializerMethodField()
+    items = AssetRequisitionItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = AssetRequisition
+        fields = [
+            'id', 'requisition_no', 'requested_by', 'requested_by_name',
+            'department', 'department_name',
+            'requester_location', 'requester_location_name',
+            'request_date',
+            'status', 'approval_step',
+            'approved_by', 'approved_by_name', 'approval_comment',
+            'priority', 'purpose', 'justification',
+            'expected_delivery_date', 'special_requirements',
+            'attachments', 'notes', 'items'
+        ]
+        read_only_fields = ['id', 'requisition_no', 'request_date']
+
+    def get_approved_by_name(self, obj):
+        if obj.approved_by:
+            return f"{obj.approved_by.first_name} {obj.approved_by.last_name}".strip()
         return None
 
 
@@ -148,6 +188,7 @@ class AssetListSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True, default=None)
     location_name = serializers.CharField(source='location.name', read_only=True, default=None)
     department_name = serializers.CharField(source='department.name', read_only=True, default=None)
+    assigned_user_code = serializers.CharField(source='assigned_user.employee_code', read_only=True, default=None)
     assigned_user_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -157,14 +198,15 @@ class AssetListSerializer(serializers.ModelSerializer):
             'category', 'category_name',
             'status', 'condition', 'current_value',
             'location', 'location_name',
+            'floor', 'line',
             'department', 'department_name',
-            'assigned_user', 'assigned_user_name',
+            'assigned_user', 'assigned_user_code', 'assigned_user_name',
             'qr_code'
         ]
 
     def get_assigned_user_name(self, obj):
         if obj.assigned_user:
-            return f"{obj.assigned_user.first_name} {obj.assigned_user.last_name}".strip()
+            return obj.assigned_user.get_full_name()
         return None
 
 
@@ -175,7 +217,9 @@ class AssetSerializer(serializers.ModelSerializer):
     vendor_name = serializers.CharField(source='vendor.name', read_only=True, default=None)
     location_name = serializers.CharField(source='location.name', read_only=True, default=None)
     department_name = serializers.CharField(source='department.name', read_only=True, default=None)
+    assigned_user_code = serializers.CharField(source='assigned_user.employee_code', read_only=True, default=None)
     assigned_user_name = serializers.SerializerMethodField()
+    assigned_user_full_name = serializers.SerializerMethodField()
 
     # Nested read data
     documents = AssetDocumentSerializer(source='assetdocument_set', many=True, read_only=True)
@@ -198,11 +242,13 @@ class AssetSerializer(serializers.ModelSerializer):
             'current_value', 'accumulated_depreciation',
             'status', 'condition',
             'location', 'location_name',
+            'floor', 'line',
             'department', 'department_name',
-            'assigned_user', 'assigned_user_name',
+            'assigned_user', 'assigned_user_code', 'assigned_user_name', 'assigned_user_full_name',
             'last_maintenance_date', 'next_maintenance_date', 'last_scan',
             'notes',
             'installation_status', 'installed_by',
+            'gr_date',
             'documents', 'movements', 'depreciation_history',
             'created_at', 'updated_at'
         ]
@@ -213,6 +259,11 @@ class AssetSerializer(serializers.ModelSerializer):
         ]
 
     def get_assigned_user_name(self, obj):
+        if obj.assigned_user:
+            return obj.assigned_user.get_full_name()
+        return None
+
+    def get_assigned_user_full_name(self, obj):
         if obj.assigned_user:
             return f"{obj.assigned_user.first_name} {obj.assigned_user.last_name}".strip()
         return None
@@ -363,3 +414,93 @@ class ActivityLogSerializer(serializers.ModelSerializer):
             'data_before', 'data_after', 'description', 'timestamp'
         ]
         read_only_fields = ['id', 'timestamp']
+
+
+# ================= PURCHASE ORDER SERIALIZERS =================
+
+class PurchaseOrderItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PurchaseOrderItem
+        fields = [
+            'id', 'sno',
+            'hsn_code', 'item_description', 'specification',
+            'quantity', 'unit', 'rate', 'taxable_value',
+            'cgst_percent', 'cgst_amount',
+            'sgst_percent', 'sgst_amount',
+            'igst_percent', 'igst_amount',
+            'total_amount',
+        ]
+
+
+class PurchaseOrderSerializer(serializers.ModelSerializer):
+    items = PurchaseOrderItemSerializer(many=True, read_only=True)
+    vendor_display_name = serializers.CharField(
+        source='vendor.name', read_only=True, default=None
+    )
+
+    class Meta:
+        model = PurchaseOrder
+        fields = [
+            'id', 'po_number', 'status', 'document_type',
+
+            # Company Header
+            'company_name', 'company_pan', 'company_cin', 'company_gstin',
+
+            # Vendor Details
+            'vendor', 'vendor_display_name',
+            'vendor_name', 'vendor_address', 'vendor_state',
+            'vendor_pin_code', 'vendor_gstin', 'vendor_code',
+
+            # PO Info
+            'po_date', 'quotation_number', 'quotation_date',
+
+            # Shipping Details
+            'ship_to', 'mode_of_dispatch', 'valid_upto',
+            'payment_terms', 'po_creation_date',
+
+            # Summary (auto-calculated)
+            'total_quantity', 'total_taxable_value',
+            'total_cgst_amount', 'total_sgst_amount', 'total_igst_amount',
+            'grand_total', 'amount_in_words',
+
+            # Terms & Conditions
+            'terms_payment', 'terms_delivery', 'terms_taxes',
+            'terms_freight', 'notes',
+
+            # Approval
+            'prepared_by', 'approved_by_name', 'accepted_by',
+
+            # Asset PO Fields
+            'account_assignment', 'asset_number',
+            'purchasing_organization', 'purchasing_group',
+            'company_code', 'plant_id',
+
+            # Nested items
+            'items',
+
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'po_number', 'created_at', 'updated_at']
+
+
+class PurchaseOrderListSerializer(serializers.ModelSerializer):
+    """Lightweight serializer for the PO list view."""
+    grn_id = serializers.SerializerMethodField()
+    vendor_display_name = serializers.CharField(
+        source='vendor.name', read_only=True, default=None
+    )
+
+    class Meta:
+        model = PurchaseOrder
+        fields = [
+            'id', 'po_number', 'po_date', 'status', 'document_type',
+            'workflow_status', 'workflow_approved_at',
+            'vendor_name', 'vendor_display_name',
+            'grand_total', 'amount_in_words',
+            'prepared_by', 'created_at', 'grn_id'
+        ]
+
+    def get_grn_id(self, obj):
+        # Return the ID of the first non-deleted GRN linked to this PO
+        grn = obj.grns.filter(deleted_at__isnull=True).first()
+        return grn.id if grn else None
