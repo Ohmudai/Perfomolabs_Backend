@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -117,6 +118,7 @@ class AdminUserAPI(APIView):
                 first_name=data.get("first_name"),
                 last_name=data.get("last_name"),
                 phone=data.get("phone"),
+                is_active=data.get("is_active", True),
                 is_super_admin=data.get("is_super_admin", True),
                 role_id=data.get("role_id", 4),
                 created_by=admin_user.admin_user_id
@@ -139,4 +141,63 @@ class AdminUserAPI(APIView):
         except Exception as e:
             return Response({"status": "error", "message": str(e)}, status=500)
 
+
+    def put(self, request, id):
+        try:
+            admin_user, error_response = self.get_admin_user(request)
+            if error_response:
+                return error_response
+
+            user = AdminUser.objects.filter(admin_user_id=id, deleted_at__isnull=True).first()
+            if not user:
+                return Response({"error": "Admin user not found"}, status=404)
+
+            data = request.data
+
+            if data.get("email") and AdminUser.objects.filter(email=data["email"], deleted_at__isnull=True).exclude(admin_user_id=id).exists():
+                return Response({"error": "Admin user already exists with this email"}, status=400)
+
+            for field in ["username", "email", "first_name", "last_name", "phone", "is_active", "is_super_admin", "role_id"]:
+                if field in data:
+                    setattr(user, field, data[field])
+
+            if data.get("password"):
+                user.password_hash = bcrypt.hashpw(
+                    data["password"].encode("utf-8"),
+                    bcrypt.gensalt()
+                ).decode("utf-8")
+
+            user.save()
+
+            serializer = AdminUserSerializer(user)
+            return Response(
+                {
+                    "status": "success",
+                    "message": "User updated successfully",
+                    "data": serializer.data
+                }
+            )
+        except Exception as e:
+            return Response({"status": "error", "message": str(e)}, status=500)
+
+
+    def delete(self, request):
+        try:
+            _, error_response = self.get_admin_user(request)
+            if error_response:
+                return error_response
+
+            ids = request.data.get("ids", [])
+            if not ids:
+                return Response({"error": "No user IDs provided"}, status=400)
+
+            users = AdminUser.objects.filter(admin_user_id__in=ids, deleted_at__isnull=True)
+            users_count = users.count()
+            if users is None or users_count == 0:
+                return Response({"error": "No valid users found to delete"}, status=404)
+            users.update(deleted_at = timezone.now())
+
+            return Response({"status": "success", "message": f"{users_count} Users deleted successfully"})
+        except Exception as e:
+            return Response({"status": "error", "message": str(e)}, status=500)
         
