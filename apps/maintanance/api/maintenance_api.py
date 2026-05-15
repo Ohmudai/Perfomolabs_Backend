@@ -1,6 +1,6 @@
 """
 Maintenance Module – API Views
-Follows the same patterns as asset_api.py (JsonResponse, AllowAny, csrf_exempt).
+Follows the same patterns as asset_api.py (JsonResponse, AllowAny, csrf_exempt, UserMixin).
 """
 import json
 
@@ -11,9 +11,10 @@ from django.utils import timezone
 from django.shortcuts import get_object_or_404
 
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 
 from core.models import Tenant
+from core.mixins.user_mixin import UserMixin
 
 from apps.maintanance.models import (
     Asset, MaintenanceRequest, Technician, MaintenanceLog,
@@ -35,11 +36,15 @@ from apps.maintanance.serializers.maintenance_serializers import (
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
+_mixin = UserMixin()
+
 def _get_tenant(request):
-    """Return the Tenant object for the current request."""
-    if request.user and request.user.is_authenticated and hasattr(request.user, 'tenant'):
-        return request.user.tenant
-    return None
+    """Return the Tenant object for the current request by decoding the JWT Authorization header."""
+    user, _ = _mixin.get_user(request)
+    if user and hasattr(user, 'tenant'):
+        return user.tenant
+    # Fallback: return first tenant (mirrors asset_api.py pattern)
+    return Tenant.objects.first()
 
 
 def _log_activity(tenant, user_label, action, module, record_id, description):
@@ -91,7 +96,8 @@ def _err(message='Error', errors=None, status=400):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestListCreateAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """
@@ -163,7 +169,8 @@ class MaintenanceRequestListCreateAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestDetailAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def _get_obj(self, request, pk):
         try:
@@ -208,7 +215,8 @@ class MaintenanceRequestDetailAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestAssignAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def patch(self, request, pk):
         """PATCH /api/work-orders/<pk>/assign/  Body: { technician_id }"""
@@ -245,7 +253,8 @@ class MaintenanceRequestAssignAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestStatusAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     VALID_STATUSES = {'Open', 'Assigned', 'In Progress', 'Completed', 'Closed'}
 
@@ -280,7 +289,8 @@ class MaintenanceRequestStatusAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestLogsAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         """GET /api/work-orders/<pk>/logs/"""
@@ -332,7 +342,8 @@ class MaintenanceRequestLogsAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceAttachmentAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         """GET /api/work-orders/<pk>/attachments/"""
@@ -380,7 +391,8 @@ class MaintenanceAttachmentAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenancePartsUsageAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         """GET /api/work-orders/<pk>/parts/"""
@@ -428,7 +440,8 @@ class MaintenancePartsUsageAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestCloseAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def patch(self, request, pk):
         """
@@ -487,7 +500,8 @@ class MaintenanceRequestCloseAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceHistoryAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, asset_id):
         """GET /api/assets/<asset_id>/maintenance-history/"""
@@ -515,7 +529,8 @@ class MaintenanceHistoryAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class TechnicianListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """GET /api/technicians/"""
@@ -533,7 +548,8 @@ class TechnicianListAPI(APIView):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class SparePartListAPI(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         """GET /api/spare-parts/"""
