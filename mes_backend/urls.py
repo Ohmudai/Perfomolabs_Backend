@@ -69,6 +69,7 @@ from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInse
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec,PartSBForLineISsue,getBundleStkDetData
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
+from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
 
 from apps.maintanance.api.asset_api import (
      AssetListCreateAPI, AssetDetailAPI,
@@ -981,8 +982,6 @@ urlpatterns = [
     path("api/pl_template_mas/<int:id>/", PlTemplateMasDetailAPI.as_view()),
     path("api/pl_template_mas/list/",     PlTemplateMasListAPI.as_view()),
     path("api/pl_template_sb/",                       PlTemplateSBAPI.as_view()),
-    path("api/pl_template_sb_plan/",                  PlTemplateSBForPlanAPI.as_view()),
-    path("api/pl_template_sb_plan/<int:edit>/",       PlTemplateSBForPlanAPI.as_view()),
     path("api/pl_template_activity/<int:pk>/",        PlTemplateActivityGetAPI.as_view()),
     path("api/pl_template_activity_clone/<int:pk>/",  PlTemplateActivityCloneAPI.as_view()),
     path("api/pl_template_activity_save/",            PlTemplateActivitySaveAPI.as_view()),
@@ -1016,6 +1015,28 @@ urlpatterns = [
     path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
     # All schedule execution logs (cross-schedule)
     path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
+
+
+    ##Planning
+    ##Planning
+
+    path("api/pl_cbr_sb/",                           PlCbrSBForPlanAPI.as_view()),
+    path("api/plan/cbr_det/<int:cbr_id>/",           GetCbrDetAPI.as_view()),
+    path("api/pl_template_sb_plan/",                 PlTemplateSBForPlanAPI.as_view()),
+    path('api/template_activity/<int:template_id>/<int:fin_year>/<int:cbr_id>/', GetTemplateActivityAPI.as_view(), name='get-template-activity'),
+    path('api/planning/save/', AddPlanningAPI.as_view(), name='add-planning'),
+
+    path('api/planning/<int:plan_id>/',                         GetPlanningAPI.as_view(),                name='get-planning'),
+    path('api/planning/clone/<int:cbr_id>/',                    GetClonePlanningDetAPI.as_view(),         name='get-clone-planning'),
+    path('api/planning/clone/<int:cbr_id>/<int:current_cbr_id>/', GetClonePlanningDetAPI.as_view(),      name='get-clone-planning-with-current'),
+    path('api/planning/delete/<int:plan_id>/',                  DeletePlanningAPI.as_view(),              name='delete-planning'),
+    path('api/planning/manual-update/',                         UpdateManualPlanningDatesAPI.as_view(),   name='update-manual-planning'),
+    path('api/planning/auto-update/<int:plan_id>/',             UpdateAutoPlanningDatesAPI.as_view(),     name='update-auto-planning'),
+    path('api/planning/list/', ListPlanEntryAPI.as_view(), name='list-plan-entry'),
+
+    ##Planning
+    ##Planning
+    ##Planning
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -137,15 +137,15 @@ class PlTemplateSBForPlanAPI(APIView, UserMixin):
     permission_classes     = [AllowAny]
     authentication_classes = []
 
-    def post(self, request, edit=None):
+    def post(self, request, template_id=None):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        if edit:
+        if template_id:
             data = RawQueryService.fetch_all(
                 "SELECT id AS value, name FROM pl_template_mas WHERE id = %s AND tenant_id = %s",
-                [edit, tenant_id]
+                [template_id, tenant_id]
             )
         else:
             data = RawQueryService.fetch_all(

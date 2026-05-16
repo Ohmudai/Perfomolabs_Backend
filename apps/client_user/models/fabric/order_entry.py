@@ -18,10 +18,11 @@ from apps.client_user.models.Common.buyer import BuyerMas
 from apps.client_user.models.Common.buyer_dept import BuyerDeptMas
 
 
+
 class CbrEntry(models.Model):
 
     # ── Row 1: Style, MM, Merchant, Buyer ────────────────────
-    style = models.ForeignKey(OrderStyleNoMas, on_delete=models.RESTRICT, db_column="style_id", related_name="cbr_entries")
+    style = models.ForeignKey(OrderStyleNoMas, on_delete=models.RESTRICT, db_column="style_id", related_name="cbr_entries")   
     mm = models.ForeignKey(MarketingManagerMas, on_delete=models.RESTRICT, db_column="mm_id", related_name="cbr_entries")
     merchant = models.ForeignKey(MerchantMas, on_delete=models.RESTRICT, db_column="merchant_id", related_name="cbr_entries")
     buyer = models.ForeignKey(BuyerMas, on_delete=models.RESTRICT, db_column="buyer_id", related_name="cbr_entries")
@@ -72,6 +73,11 @@ class CbrEntry(models.Model):
         on_delete=models.CASCADE,null=True,
         db_column='cmp_id'   # matches your existing MySQL column
     )
+
+    plan = models.ForeignKey(
+    'client_user.PlPlanEntryMas',
+    on_delete=models.CASCADE,
+    null=True, db_column='plan_id')
 
     # ── Audit ─────────────────────────────────────────────────
     created_time = models.DateTimeField(auto_now_add=True)

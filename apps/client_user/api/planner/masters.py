@@ -128,8 +128,8 @@ class GetTeamsSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        query = "SELECT id AS value, name FROM pl_team_mas WHERE status = %s AND tenant_id = %s;"
-        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        query = "SELECT id AS value, name FROM pl_team_mas WHERE status = %s;"
+        data  = RawQueryService.fetch_all(query, [1])
         return api_response('false', '', 'success', '', data, '', 200)
     
 
