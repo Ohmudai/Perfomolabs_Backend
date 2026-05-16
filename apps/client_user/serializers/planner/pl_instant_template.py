@@ -1,25 +1,58 @@
 from rest_framework import serializers
 from apps.client_user.models.planner.pl_instant_template_mas import PlInstantTemplateMas, PlInstantTemplateActivity
+from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
+from apps.client_user.serializers.planner.pl_config import UserConfigSerializer
+from django.db.models.expressions import RawSQL
+
+
+class GetUserDataSerializer(serializers.ModelSerializer) : 
+
+    name = serializers.SerializerMethodField()
+
+
+    value = serializers.CharField(
+        source='user.user_id',
+        read_only=True
+    )
+
+    class Meta:
+        model = PlUserConfigModel
+        fields = ['name', 'value']
+
+    def get_name(self, obj):
+        first_name = obj.user.first_name or ""
+        last_name = obj.user.last_name or ""
+
+        return f"{first_name}    {last_name}".strip()
 
 class PlInstantTemplateActivitySerializer(serializers.ModelSerializer):
 
-    activity_name = serializers.CharField(
+    task_name = serializers.CharField(
         source='activity.name',
         read_only=True
     )
 
-    src_activity_name = serializers.SerializerMethodField()
+    activity_behavior = serializers.CharField(
+        source='activity.activity_behavior',
+        read_only=True
+    )
 
-    # Returns -1 for NULL (OrderSheet), actual id otherwise
-    src_activity_id = serializers.SerializerMethodField()
+    responsible_id = serializers.CharField(
+        source='activity.responsible_id.id',
+        read_only=True
+    )
 
+    responsible_users = serializers.SerializerMethodField()
+
+    
     class Meta:
         model  = PlInstantTemplateActivity
         fields = [
             'id',
             'template_mas',
             'activity',
-            'activity_name',
+            'task_name',
+            'responsible_id',
             'duration',
             'sequence',
             'tenant',
@@ -27,6 +60,8 @@ class PlInstantTemplateActivitySerializer(serializers.ModelSerializer):
             'updated_time',
             'created_by',
             'updated_by',
+            'responsible_users',
+            'activity_behavior',
         ]
         extra_kwargs = {
             'created_time': {'required': False},
@@ -40,14 +75,19 @@ class PlInstantTemplateActivitySerializer(serializers.ModelSerializer):
             'sequence': {'required': False},
         }
 
-    def get_src_activity_id(self, obj):
-        # NULL in DB → -1 for frontend (OrderSheet)
-        return obj.src_activity_id if obj.src_activity_id is not None else -1
 
-    def get_src_activity_name(self, obj):
-        # NULL in DB → 'OrderSheet' for frontend
-        return obj.src_activity.name if obj.src_activity is not None else 'OrderSheet'
+    def get_responsible_users(self, obj):
 
+        queryset = PlUserConfigModel.objects.annotate(
+            found=RawSQL("FIND_IN_SET(%s, res_ids)", (obj.activity.responsible_id.id,))
+        ).filter(found__gt=0)
+
+        serializer = GetUserDataSerializer(queryset, many=True)
+
+
+        return serializer.data
+
+    
     def create(self, validated_data):
         activity = PlInstantTemplateActivity.objects.create(**validated_data)
         return activity
