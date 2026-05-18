@@ -55,7 +55,7 @@ class DepartmentAPI(APIView):
                 )
 
             queryset = queryset.filter(
-                tenant_id=company.tenant_id,
+                # tenant_id=company.tenant_id,
                 company_id=company_id
             )
 
