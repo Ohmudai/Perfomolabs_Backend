@@ -17,12 +17,17 @@ class RoleAPI(APIView):
         auth_header = request.headers.get("Authorization")
         if not auth_header:
             return None, Response({"error": "No token"}, status=401)
+
         token = auth_header.split(" ")[1]
         decoded = AccessToken(token)
+
         user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+
         admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+
         if not admin_user or not admin_user.is_super_admin:
             return None, Response({"error": "Forbidden"}, status=403)
+
         return admin_user, None
 
     def get(self, request, role_id=None):
@@ -52,12 +57,12 @@ class RoleAPI(APIView):
         return Response({"status": "success", "data": roles})
 
     def post(self, request):
-        _, error = self.get_admin_user(request)
+        admin_user, error = self.get_admin_user(request)
         if error:
             return error
 
         name = request.data.get("name")
-        tenant = request.data.get("tenant_id")
+        tenant = admin_user.tenant_id
         company = request.data.get("company_id")
         permissions = request.data.get("permissions", [])
 
