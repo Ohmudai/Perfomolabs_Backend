@@ -21,6 +21,8 @@ from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
+from core.api.terms_conditions_admin_api import TermsAndConditionAPI
+from core.api.terms_and_conditions_user_api import TermsAndConditionAPIUser
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
 from core.api.unified_auth_api import UnifiedLoginAPI
 from core.api.logout_api import AdminLogoutAPI, UserLogoutAPI
@@ -118,7 +120,7 @@ from apps.client_user.api.common.color_bulk_upload import ColorBulkUploadAPI
 from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
 from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
-
+from core.api.terms_popup_check_api import TermsPopupCheckAPIView
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
@@ -380,7 +382,16 @@ urlpatterns = [
     path("api/defect-category/<int:id>/", DefectCategoryMasDetailAPI.as_view()),
     path("api/masters/defect_category_sb/", getDefectCategorySB.as_view()),
 
+    #terms and conditions admin panel api
+    path("api/admin/terms-and-conditions/", TermsAndConditionAPI.as_view(), name="terms-and-conditions"),
+    path("api/admin/terms-and-conditions/<int:id>/", TermsAndConditionAPI.as_view(), name="terms-and-conditions-detail"),
 
+
+    path("api/user-terms-acceptance/", TermsPopupCheckAPIView.as_view(), name="terms-popup-check"),
+
+    #terms and conditions Mes-ts api
+    path("api/user/terms-and-conditions/", TermsAndConditionAPIUser.as_view(), name="terms-and-conditions-users"),
+      path("api/user/terms-and-conditions/<int:id>/", TermsAndConditionAPIUser.as_view(), name="terms-and-conditions-user-detail"),
     #Defect Category Master
     #Defect Category Master
 
