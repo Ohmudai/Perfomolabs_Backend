@@ -1775,7 +1775,7 @@ class AssetRequisitionAPI(APIView):
             # User and Department lookups
             requested_by = None
             if data.get('requested_by'):
-                requested_by = User.objects.select_related('location').filter(pk=data['requested_by']).first()
+                requested_by = User.objects.filter(pk=data['requested_by']).first()
             
             department = None
             if data.get('department'):
@@ -1785,7 +1785,7 @@ class AssetRequisitionAPI(APIView):
             requester_location = None
             if data.get('requester_location'):
                 requester_location = Location.objects.filter(pk=data['requester_location']).first()
-            elif requested_by and requested_by.location:
+            elif requested_by and hasattr(requested_by, 'location'):
                 requester_location = requested_by.location
 
             # Determine status and approval step

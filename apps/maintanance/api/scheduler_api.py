@@ -2,7 +2,7 @@
 Maintenance Scheduler – API Views
 ===================================
 Follows the exact same patterns as maintenance_api.py:
-  JsonResponse, _ok/_err helpers, csrf_exempt, IsAuthenticated, _get_tenant.
+  JsonResponse, _ok/_err helpers, csrf_exempt, AllowAny, UserMixin, _get_tenant.
 
 Endpoints implemented
 ----------------------
@@ -23,7 +23,10 @@ from django.utils.decorators import method_decorator
 from django.utils import timezone
 
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
+
+from core.mixins.user_mixin import UserMixin
+from core.models import Tenant
 
 from apps.maintanance.models import (
     MaintenanceSchedule,
@@ -46,10 +49,14 @@ logger = logging.getLogger(__name__)
 
 # ── Shared helpers (mirrors maintenance_api.py exactly) ───────────────────────
 
+_mixin = UserMixin()
+
 def _get_tenant(request):
-    if request.user and request.user.is_authenticated and hasattr(request.user, 'tenant'):
-        return request.user.tenant
-    return None
+    """Return Tenant by decoding the JWT Authorization header (same as asset_api.py/masters.py)."""
+    user, _ = _mixin.get_user(request)
+    if user and hasattr(user, 'tenant'):
+        return user.tenant
+    return Tenant.objects.first()
 
 
 def _ok(data=None, message='Success', status=200):
@@ -107,7 +114,8 @@ class MaintenanceScheduleListCreateAPI(APIView):
         Body: asset_id, frequency, next_due_date (optional), status (optional),
               priority, description, technician_id, defect_type_id
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         tenant = _get_tenant(request)
@@ -177,7 +185,8 @@ class MaintenanceScheduleDetailAPI(APIView):
     PATCH  /api/schedules/<pk>/  – partial update
     DELETE /api/schedules/<pk>/  – soft-delete (sets status=Cancelled + deleted_at)
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def _get_obj(self, request, pk):
         try:
@@ -262,7 +271,8 @@ class ScheduleLogsAPI(APIView):
         Execution history for a specific schedule.
         Filters: status
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, pk):
         try:
@@ -298,7 +308,8 @@ class AllScheduleLogsAPI(APIView):
         All execution logs for the tenant.
         Filters: schedule_id, status, start_date, end_date
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         tenant = _get_tenant(request)
@@ -341,7 +352,8 @@ class RunSchedulerNowAPI(APIView):
         Immediately triggers the scheduler for the current tenant.
         Returns execution summary.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         tenant = _get_tenant(request)
@@ -383,7 +395,8 @@ class ScheduleAlertAPI(APIView):
           - overdue   : Active schedules past their due date
           - upcoming  : Active schedules due within 2 days (configurable via ?days=N)
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         tenant = _get_tenant(request)
