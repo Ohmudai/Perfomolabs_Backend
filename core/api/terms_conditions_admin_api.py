@@ -152,7 +152,7 @@ class TermsAndConditionAPI(APIView):
             serializer = TermsAndConditionSerializer(terms, data=request.data, partial=True)
             if serializer.is_valid():
                 was_modified=True
-                serializer.save(updated_by=admin_user, version=version)
+                serializer.save(updated_by=admin_user, version=version, updated_at=timezone.now())
                 return Response(
                     {
                         "status": "success",

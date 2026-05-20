@@ -48,7 +48,7 @@ class RoleAPI(APIView):
                     "company_id":  role.company.id if role.company else None,
                     "company_name": role.company.name if role.company else None,
                     "type": role.type if role.company else "user", 
-                    "permissions": role.permissions
+                    # "permissions": role.permissions
                 }
             })
         roles = list(
@@ -109,22 +109,22 @@ class RoleAPI(APIView):
         role.type = request.data.get("type", role.type)
         # role.tenant_id = request.data.get("tenant_id", role.tenant_id)
         
-        permissions = request.data.get("permissions", role.permissions)
+        # permissions = request.data.get("permissions", role.permissions)
 
         new_company = request.data.get("company_id")
         if new_company and not Company.objects.filter(id=new_company).exists():
             return Response({"error": "Invalid company"}, status=400)
         role.company_id = new_company or role.company_id
 
-        if permissions:
-            valid_permissions = Permission.objects.filter(
-                slug__in=permissions
-            ).values_list("slug", flat=True)
+        # if permissions:
+        #     valid_permissions = Permission.objects.filter(
+        #         slug__in=permissions
+        #     ).values_list("slug", flat=True)
 
-            if set(permissions) != set(valid_permissions):
-                return Response({"error": "Invalid permissions"}, status=400)
+        #     if set(permissions) != set(valid_permissions):
+        #         return Response({"error": "Invalid permissions"}, status=400)
 
-        role.permissions = permissions
+        # role.permissions = permissions
         role.save()
 
         return Response({"status": "success", "message": "Role updated"})

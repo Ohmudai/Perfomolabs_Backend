@@ -44,7 +44,7 @@ class TermsAndCondition(models.Model):
         related_name='terms_conditions_created'
     )
 
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(blank=True, null=True)
 
     updated_by = models.ForeignKey(
         AdminUser,

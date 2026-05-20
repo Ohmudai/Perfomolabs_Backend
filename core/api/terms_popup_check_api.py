@@ -131,6 +131,7 @@ class TermsPopupCheckAPIView(APIView):
             if not latest_terms:
                 latest_terms = TermsAndCondition.objects.filter(
                     terms_type="GLOBAL",
+                    company_id=None,
                     is_active=True,
                     deleted_at__isnull=True
                 ).first()
