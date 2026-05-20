@@ -61,7 +61,10 @@ CORS_ALLOWED_ORIGINS = [
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
     "http://localhost:65080",
-    "http://localhost:63763"
+    "http://localhost:64925",
+    "http://localhost:52567",
+    "http://localhost:52741",
+    "http://localhost:53610"
     
 ]
 
@@ -139,9 +142,8 @@ REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "")
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        # "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    # Authentication
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
 }
 
 SIMPLE_JWT = {
@@ -170,15 +172,20 @@ LOGGING = {
     },
 }
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = os.getenv("EMAIL_USER")
-EMAIL_HOST_PASSWORD = os.getenv("APP_PASSWORD")
-DEFAULT_FROM_EMAIL = os.getenv("EMAIL_USER")
-
+BREVO_API_KEY = os.getenv("BREVO_API_KEY")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 60
+CELERY_TASK_SOFT_TIME_LIMIT = 180
+# CELERY_BROKER_URL = "redis://139.59.71.145:6379/0"
+# CELERY_RESULT_BACKEND = "redis://139.59.71.145:6379/0"
 ASGI_APPLICATION = "mes_backend.asgi.application"
+SERVER_REDIS_HOST = os.getenv("SERVER_REDIS_HOST")
+SERVER_REDIS_PORT = os.getenv("SERVER_REDIS_PORT")
+SERVER_REDIS_PASSWORD = os.getenv("SERVER_REDIS_PASSWORD")
+CELERY_BROKER_URL = f"redis://:{SERVER_REDIS_PASSWORD}@{SERVER_REDIS_HOST}:{SERVER_REDIS_PORT}/0"
+CELERY_RESULT_BACKEND = f"redis://:{SERVER_REDIS_PASSWORD}@{SERVER_REDIS_HOST}:{SERVER_REDIS_PORT}/0"
+
 
 CHANNEL_LAYERS = {
     "default": {
@@ -200,3 +207,11 @@ AUTH_USER_MODEL = 'core.User'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 # CORS_ALLOW_ALL_ORIGINS = True
+
+
+DO_SPACES_KEY=os.getenv("DO_SPACES_KEY")
+DO_SPACES_SECRET=os.getenv("DO_SPACES_SECRET")
+DO_SPACES_BUCKET=os.getenv("DO_SPACES_BUCKET")
+DO_SPACES_REGION=os.getenv("DO_SPACES_REGION")
+DO_SPACES_ENDPOINT=os.getenv("DO_SPACES_ENDPOINT")
+DO_SPACES_CDN_URL=os.getenv("DO_SPACES_CDN_URL")

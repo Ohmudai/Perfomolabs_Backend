@@ -17,12 +17,17 @@ class RoleAPI(APIView):
         auth_header = request.headers.get("Authorization")
         if not auth_header:
             return None, Response({"error": "No token"}, status=401)
+
         token = auth_header.split(" ")[1]
         decoded = AccessToken(token)
+
         user_id = decoded.get("user_id") or decoded.get("admin_user_id")
+
         admin_user = AdminUser.objects.filter(admin_user_id=user_id).first()
+
         if not admin_user or not admin_user.is_super_admin:
             return None, Response({"error": "Forbidden"}, status=403)
+
         return admin_user, None
 
     def get(self, request, role_id=None):
@@ -38,40 +43,43 @@ class RoleAPI(APIView):
                 "data": {
                     "id": role.id,
                     "name": role.name,
-                    "tenant_id": role.tenant.id,
-                    "tenant_name": role.tenant.name,
+                    # "tenant_id": role.tenant.id,
+                    # "tenant_name": role.tenant.name,
                     "company_id":  role.company.id if role.company else None,
                     "company_name": role.company.name if role.company else None,
+                    "type": role.type if role.company else "user", 
                     "permissions": role.permissions
                 }
             })
         roles = list(
             Role.objects.filter(deleted_at__isnull=True)
-            .values("id", "name", "tenant_id", "tenant__name","company_id","company__name", "permissions")
+            .values("id", "name", "company_id","company__name", "type", "permissions")
         )
         return Response({"status": "success", "data": roles})
 
     def post(self, request):
-        _, error = self.get_admin_user(request)
+        admin_user, error = self.get_admin_user(request)
         if error:
             return error
 
         name = request.data.get("name")
-        tenant = request.data.get("tenant_id")
+        # tenant = admin_user.tenant_id
+        role_type=request.data.get("type")
         company = request.data.get("company_id")
         permissions = request.data.get("permissions", [])
 
         if not name:
             return Response({"error": "Name is required"}, status=400)
-        if not tenant:
-            return Response({"error": "Tenant is required"}, status=400)
+        # if not tenant:
+        #     return Response({"error": "Tenant is required"}, status=400)
         if not Company.objects.filter(id=company).exists():
             return Response({"error": "Invalid company"}, status=400)
 
         role = Role.objects.create(
             name=name,
             slug=name.lower().replace(" ", "-"),
-            tenant_id=tenant,
+            type=role_type,
+            # tenant_id=tenant,
             company_id=company,
             permissions=permissions
         )
@@ -81,7 +89,8 @@ class RoleAPI(APIView):
             "data": {
                 "id": role.id,
                 "name": role.name,
-                "tenant_id": role.tenant_id,
+                "type": role.type,
+                # "tenant_id": role.tenant_id,
                 "company_id": role.company_id,
                 "permissions": role.permissions
             }
@@ -97,7 +106,8 @@ class RoleAPI(APIView):
             return Response({"error": "Role not found"}, status=404)
         
         role.name = request.data.get("name", role.name)
-        role.tenant_id = request.data.get("tenant_id", role.tenant_id)
+        role.type = request.data.get("type", role.type)
+        # role.tenant_id = request.data.get("tenant_id", role.tenant_id)
         
         permissions = request.data.get("permissions", role.permissions)
 

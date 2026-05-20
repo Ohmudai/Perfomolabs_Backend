@@ -3,7 +3,7 @@ from core.models.tenant import Tenant
 from core.models.company import Company
 
 class Role(models.Model):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, null=True, blank=True)
     company = models.ForeignKey(Company, on_delete=models.CASCADE, default=1)
     
     name = models.CharField(max_length=100)

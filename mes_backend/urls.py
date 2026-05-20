@@ -69,13 +69,24 @@ from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerM
 from apps.client_user.api.fabric.fab_issue import getIssueSB
 
 from apps.maintanance.api.asset_api import (
-    AssetListCreateAPI, AssetDetailAPI,
+     AssetListCreateAPI, AssetDetailAPI,
     AssetCategoryListAPI, AssetModelListAPI, VendorListAPI,
-    LocationListAPI, DepartmentListAPI, UserListAPI,
+    LocationListAPI, DepartmentListAPI, UserListAPI, 
     GenerateAssetTagAPI, GenerateQRCodeAPI, FetchQRCodeAPI,
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
+    AssetTransferAPI, AssetTransferDetailAPI,
+    AssetRequisitionAPI, AssetRequisitionDetailAPI,
+    AvailableAssetListAPI, AssetAllocationAPI, AssetTransferApprovalAPI,
+    AssetRequisitionApprovalAPI,
+    PurchaseOrderListCreateAPI, PurchaseOrderDetailAPI, GeneratePONumberAPI,
+    POApproveAPI,
+    GRNListCreateAPI, GRNDetailAPI,
+    QCInspectAPI,
+    InventoryStockAPI,
+    GoodsIssueListCreateAPI,
+    PurchaseRequisitionListCreateAPI, PurchaseRequisitionDetailAPI, GeneratePRNumberAPI,
     UserMasterListCreateAPI, UserMasterDetailAPI
 )
 
@@ -89,11 +100,34 @@ from apps.maintanance.api.master_api import (
     AMCLookupBySerialAPI,
     DepreciationMasterListCreateAPI, DepreciationMasterDetailAPI,
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
-    ActivityLogListAPI
+    ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI
+)
+from apps.maintanance.api.maintenance_api import (
+    MaintenanceRequestListCreateAPI,
+    MaintenanceRequestDetailAPI,
+    MaintenanceRequestAssignAPI,
+    MaintenanceRequestStatusAPI,
+    MaintenanceRequestLogsAPI,
+    MaintenanceRequestCloseAPI,
+    MaintenancePartsUsageAPI,
+    MaintenanceAttachmentAPI,
+    MaintenanceHistoryAPI,
+    TechnicianListAPI,
+    SparePartListAPI,
+)
+
+from apps.maintanance.api.scheduler_api import (
+    MaintenanceScheduleListCreateAPI,
+    MaintenanceScheduleDetailAPI,
+    ScheduleLogsAPI,
+    AllScheduleLogsAPI,
+    RunSchedulerNowAPI,
+    ScheduleAlertAPI,
 )
 from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
 from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
+from core.api.admin_users_api import AdminUserAPI
 from core.api.admin_user_detail_api import AdminUserBulkDeleteAPI
 from core.api.admin_normal_user_api import AdminNormalUserDetailAPI
 from core.api.admin_normal_user_api import AdminBulkUserDeleteAPI
@@ -138,13 +172,23 @@ from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntryS
 )
 
 
-from apps.client_user.api.common.planning_masters import BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
+from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
 
 from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
 from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
 from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
 from core.api.client_user_uplod_api import UserBulkUploadAPI
+
+
+# Karthii-planner
+# Karthii-planner
+
+from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig
+from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI
+
+# Karthii-planner
+# Karthii-planner
 
 urlpatterns = [
     # Django Admin Panel
@@ -313,42 +357,51 @@ urlpatterns = [
     # Asset Reports
     path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
 
-    
-    # Asset CRUD
-    path("api/assets/", AssetListCreateAPI.as_view(), name="asset-list-create"),
-    path("api/assets/<int:pk>/", AssetDetailAPI.as_view(), name="asset-detail"),
+     # Asset Transfer
+    path("api/transfers/", AssetTransferAPI.as_view(), name="asset-transfer"),
+    path("api/transfers/<int:pk>/", AssetTransferDetailAPI.as_view(), name="asset-transfer-detail"),
 
-    # Supporting APIs
-    path("api/asset-categories/", AssetCategoryListAPI.as_view(), name="asset-category-list"),
-    path("api/asset-models/", AssetModelListAPI.as_view(), name="asset-model-list"),
-    path("api/asset-vendors/", VendorListAPI.as_view(), name="asset-vendor-list"),
-    path("api/asset-locations/", LocationListAPI.as_view(), name="asset-location-list"),
-    path("api/asset-departments/", DepartmentListAPI.as_view(), name="asset-department-list"),
-    path("api/asset-users/", UserListAPI.as_view(), name="asset-user-list"),
+    # Asset Requisition
+    path("api/requisitions/", AssetRequisitionAPI.as_view(), name="asset-requisition"),
+    path("api/requisitions/<int:pk>/", AssetRequisitionDetailAPI.as_view(), name="asset-requisition-detail"),
 
-    # User Master CRUD
-    path("api/user-master/", UserMasterListCreateAPI.as_view(), name="user-master-list-create"),
-    path("api/user-master/<int:pk>/", UserMasterDetailAPI.as_view(), name="user-master-detail"),
+    # Stock Allocation
+    path("api/assets/available/", AvailableAssetListAPI.as_view(), name="asset-available-list"),
+    path("api/assets/allocate/", AssetAllocationAPI.as_view(), name="asset-allocate"),
 
-    # Utility APIs
-    path("api/assets/generate-tag/", GenerateAssetTagAPI.as_view(), name="asset-generate-tag"),
-    path("api/assets/<int:pk>/generate-qr/", GenerateQRCodeAPI.as_view(), name="asset-generate-qr"),
-    path("api/assets/<int:pk>/qr-code/", FetchQRCodeAPI.as_view(), name="asset-fetch-qr"),
-    path("api/assets/<int:pk>/documents/", AssetDocumentUploadAPI.as_view(), name="asset-document-upload"),
-    path("api/assets/<int:pk>/documents/<int:doc_id>/", AssetDocumentDeleteAPI.as_view(), name="asset-document-delete"),
 
-    # Depreciation APIs
-    path("api/assets/<int:pk>/depreciation/calculate/", CalculateDepreciationAPI.as_view(), name="asset-depreciation-calculate"),
-    path("api/assets/<int:pk>/depreciation/history/", DepreciationHistoryAPI.as_view(), name="asset-depreciation-history"),
+    # Transfer Approval
+    path("api/transfers/pending/", AssetTransferApprovalAPI.as_view(), name="asset-transfer-pending"),
+    path("api/transfers/approval/", AssetTransferApprovalAPI.as_view(), name="asset-transfer-approval"),
 
-    # PO Validation
-    path("api/assets/validate-po/", ValidatePurchaseOrderAPI.as_view(), name="asset-validate-po"),
+    # Requisition Approval
+    path("api/requisitions/approval/", AssetRequisitionApprovalAPI.as_view(), name="asset-requisition-approval"),
 
-    # Bulk Upload
-    path("api/assets/bulk-upload/", AssetBulkUploadAPI.as_view(), name="asset-bulk-upload"),
+    # Purchase Order CRUD
+    path("api/purchase-orders/", PurchaseOrderListCreateAPI.as_view(), name="purchase-order-list-create"),
+    path("api/purchase-orders/generate-number/", GeneratePONumberAPI.as_view(), name="purchase-order-generate-number"),
+    path("api/purchase-orders/<int:pk>/approve/", POApproveAPI.as_view(), name="purchase-order-approve"),
+    path("api/purchase-orders/<int:pk>/", PurchaseOrderDetailAPI.as_view(), name="purchase-order-detail"),
 
-    # Asset Reports
-    path("api/assets/report/", AssetReportAPI.as_view(), name="asset-report"),
+    # Purchase Requisition (Asset) CRUD
+    path("api/asset-purchase-requisitions/", PurchaseRequisitionListCreateAPI.as_view(), name="asset-pr-list-create"),
+    path("api/asset-purchase-requisitions/generate-number/", GeneratePRNumberAPI.as_view(), name="asset-pr-generate-number"),
+    path("api/asset-purchase-requisitions/<int:pk>/", PurchaseRequisitionDetailAPI.as_view(), name="asset-pr-detail"),
+
+    # Inventory Workflow — GRN
+    path("api/inventory/grn/", GRNListCreateAPI.as_view(), name="grn-list-create"),
+    path("api/inventory/grn/<int:pk>/", GRNDetailAPI.as_view(), name="grn-detail"),
+
+    # Inventory Workflow — QC
+    path("api/inventory/qc/", QCInspectAPI.as_view(), name="qc-inspect"),
+
+    # Inventory Workflow — Stock
+    path("api/inventory/stock/", InventoryStockAPI.as_view(), name="inventory-stock"),
+
+    # Inventory Workflow — GI
+    path("api/inventory/gi/", GoodsIssueListCreateAPI.as_view(), name="gi-list-create"),
+
+  
 
     # fabric_trans
     # fabric_trans
@@ -549,6 +602,11 @@ urlpatterns = [
     path("api/category-master/", CategoryMasterListCreateAPI.as_view(), name="category-master-list-create"),
     path("api/category-master/<int:pk>/", CategoryMasterDetailAPI.as_view(), name="category-master-detail"),
 
+    # Technician Master CRUD
+    path("api/technician-master/", TechnicianMasterListCreateAPI.as_view(), name="technician-master-list-create"),
+    path("api/technician-master/generate-id/", GenerateTechnicianIdAPI.as_view(), name="technician-master-generate-id"),
+    path("api/technician-master/<int:pk>/", TechnicianMasterDetailAPI.as_view(), name="technician-master-detail"),
+
     # Activity Logs
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
 
@@ -617,6 +675,11 @@ urlpatterns = [
     path("api/size/bulk-upload/", SizeBulkUploadAPI.as_view()),
     path("api/company/bulk-upload/", CompanyBulkUploadAPI.as_view()),
     path("api/sizegroup/bulk-upload/", SizeGroupBulkUploadAPI.as_view()),
+
+
+    #Admin user Apis
+    path("api/admin/user/<int:id>/", AdminUserAPI.as_view(), name="admin-user"),
+      path("api/admin/user/", AdminUserAPI.as_view(), name="admin-user"),
 
 
     # menu config
@@ -865,8 +928,80 @@ urlpatterns = [
     ## Size Master
     ## Size Master
 
+    ##Responsibility Master
+    ##Responsibility Master
+
+
+    path('api/responsibility/list/',        GetResponsibilityList.as_view()),
+    path('api/responsibility',         ResponsibilityMasAPI.as_view()),
+    path('api/responsibility/<id>/', ResponsibilityMasDetailAPI.as_view()),
+    path('api/responsibility_sb/',          GetResponsibilitySB.as_view()),
+
+    ##Responsibility Master
+
+    ##Activity Master
+    ##Activity Master
+
+    path('api/activity/list/',        GetActivityList.as_view()),
+    path('api/activity',         ActivityMasAPI.as_view()),
+    path('api/activity/<int:id>/', ActivityMasDetailAPI.as_view()),
+    path('api/activity_sb/',          GetActivitySB.as_view()),
+    
+
+    ##Activity Master
+    ##Activity Master
+
     path('api/size_group_sb/',          GetSizeGroupSB.as_view()),
     
+
+
+    # Karthik - planner
+    # Karthik - planner
+    path('api/planner/team/list/',        GetTeamsList.as_view()),
+    path('api/planner/team',         TeamsModelAPI.as_view()),
+    path('api/planner/team/<id>/', TeamsDetailAPI.as_view()),
+    path('api/planner/team_sb/',          GetTeamsSB.as_view()),
+    path('api/planner/users_sb/',          GetUserSBPl.as_view()),
+
+    
+    path('api/planner/istyle/list/',        GetIstyleList.as_view()),
+    path('api/planner/istyle',         IstyleModelAPI.as_view()),
+    path('api/planner/istyle/<id>/', IstyleDetailAPI.as_view()),
+    path('api/planner/team_sb/',          IstyleSB.as_view()),
+
+
+    path("api/planner/list_user/",listUsers.as_view()), 
+    path("api/planner/get_user_config/<int:user_id>/",getUserConfig.as_view()), 
+    path("api/planner/save_config/",SaveUserConfig.as_view()), 
+
+    # Karthik - planner
+    # Karthik - planner
+
+     # ── Maintenance Module ────────────────────────────────────────────────────
+    # Work Orders (Maintenance Requests)
+    path("api/work-orders/",                              MaintenanceRequestListCreateAPI.as_view(), name="work-order-list-create"),
+    path("api/work-orders/<int:pk>/",                     MaintenanceRequestDetailAPI.as_view(),     name="work-order-detail"),
+    path("api/work-orders/<int:pk>/assign/",              MaintenanceRequestAssignAPI.as_view(),     name="work-order-assign"),
+    path("api/work-orders/<int:pk>/status/",              MaintenanceRequestStatusAPI.as_view(),     name="work-order-status"),
+    path("api/work-orders/<int:pk>/logs/",                MaintenanceRequestLogsAPI.as_view(),       name="work-order-logs"),
+    path("api/work-orders/<int:pk>/close/",               MaintenanceRequestCloseAPI.as_view(),      name="work-order-close"),
+    path("api/work-orders/<int:pk>/parts/",               MaintenancePartsUsageAPI.as_view(),        name="work-order-parts"),
+    path("api/work-orders/<int:pk>/attachments/",         MaintenanceAttachmentAPI.as_view(),        name="work-order-attachments"),
+    # Technicians & Spare Parts
+    path("api/technicians/",                              TechnicianListAPI.as_view(),               name="technician-list"),
+    path("api/spare-parts/",                              SparePartListAPI.as_view(),                name="spare-part-list"),
+    # Asset Maintenance History
+    path("api/assets/<int:asset_id>/maintenance-history/", MaintenanceHistoryAPI.as_view(),          name="maintenance-history"),
+
+    # ── Maintenance Scheduler ────────────────────────────────────────────────
+    # Schedule CRUD
+    path("api/schedules/",                          MaintenanceScheduleListCreateAPI.as_view(), name="schedule-list-create"),
+    path("api/schedules/alerts/",                   ScheduleAlertAPI.as_view(),                 name="schedule-alerts"),
+    path("api/schedules/run-now/",                  RunSchedulerNowAPI.as_view(),               name="schedule-run-now"),
+    path("api/schedules/<int:pk>/",                 MaintenanceScheduleDetailAPI.as_view(),     name="schedule-detail"),
+    path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
+    # All schedule execution logs (cross-schedule)
+    path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

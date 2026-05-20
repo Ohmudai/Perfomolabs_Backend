@@ -55,7 +55,7 @@ class DepartmentAPI(APIView):
                 )
 
             queryset = queryset.filter(
-                tenant_id=company.tenant_id,
+                # tenant_id=company.tenant_id,
                 company_id=company_id
             )
 
@@ -138,7 +138,7 @@ class DepartmentAPI(APIView):
             return error
         
         department_ids = request.data.get("department_ids",[])
-        print(request.data, type(request.data.get("department_ids")))
+     
 
         if department_ids is None:
          return Response({"error": "department_ids is required"}, status=400)

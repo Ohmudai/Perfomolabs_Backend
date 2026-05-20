@@ -3,14 +3,14 @@ from core.models import (Department)
 from core.models.user.users import (User)
 
 class UserLoginSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=True)
+    identifier = serializers.CharField(required=True)
     password = serializers.CharField(required=True, write_only=True)
 
-    def validate_email(self, value):
-        email = value.strip().lower()
-        if not email:
-            raise serializers.ValidationError("Email is required")
-        return email
+    def validate_identifier(self, value):
+        identifier = value.strip().lower()
+        if not identifier:
+            raise serializers.ValidationError("Identifier is required")
+        return identifier
 
     def validate_password(self, value):
         password = value.strip()
@@ -23,7 +23,7 @@ class UserLoginSerializer(serializers.Serializer):
         return password
 
     def validate(self, data):
-        allowed_fields = {"email", "password"}
+        allowed_fields = {"identifier", "password"}
         extra_fields = set(self.initial_data.keys()) - allowed_fields
 
         if extra_fields:

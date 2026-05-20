@@ -31,7 +31,7 @@ class TenantAPI(APIView):
         if error:
             return error
 
-        if tenant_id:
+        if tenant_id: 
             tenant = Tenant.objects.filter(id=tenant_id, deleted_at__isnull=True).select_related("company").first()
             if not tenant:
                 return Response({"error": "Tenant not found"}, status=404)
