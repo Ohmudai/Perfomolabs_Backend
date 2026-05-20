@@ -14,7 +14,7 @@ from apps.maintanance.models import (
     MaintenanceSchedule,
     ScheduleLog,
     Asset,
-    Technician,
+    TechnicianMaster,
     DefectType,
 )
 from apps.maintanance.services.schedule_service import calculate_next_due_date
@@ -31,7 +31,7 @@ class ScheduleAssetSerializer(serializers.ModelSerializer):
 
 class ScheduleTechnicianSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Technician
+        model = TechnicianMaster
         fields = ['id', 'name', 'type', 'availability_status']
 
 
@@ -53,7 +53,7 @@ class MaintenanceScheduleSerializer(serializers.ModelSerializer):
         write_only=True,
     )
     technician_id = serializers.PrimaryKeyRelatedField(
-        queryset=Technician.objects.filter(is_active=True, deleted_at__isnull=True),
+        queryset=TechnicianMaster.objects.filter(is_active=True, deleted_at__isnull=True),
         source='assigned_technician',
         write_only=True,
         required=False,

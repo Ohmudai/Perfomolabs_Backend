@@ -19,14 +19,14 @@ from core.models import (Department, Company, Tenant, User)
 
 from apps.maintanance.models import (
     AssetModel, AssetCategory, Vendor, Location, Asset,
-    AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog
+    AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog, TechnicianMaster
 )
 from core.serializers.user_auth_serializer import (DepartmentSerializer)
 
 from apps.maintanance.serializers.asset_serializer import (
     AssetModelSerializer, AssetCategorySerializer, LocationSerializer,
     AMCContractSerializer, AMCMachineMappingSerializer,
-    DepreciationMasterSerializer, ActivityLogSerializer
+    DepreciationMasterSerializer, ActivityLogSerializer, TechnicianMasterSerializer
 )
 
 try:
@@ -903,11 +903,7 @@ class ModelNumberBulkUploadAPI(APIView):
                             name=category_name, tenant=tenant,
                             defaults={
                                 'code': category_name[:5].upper(),
-                                'category_type': 'General',
-                                'depreciation_method': 'Straight Line',
-                                'default_depreciation_rate': 10,
-                                'useful_life_years': 5,
-                                'salvage_value': 0
+                                'category_type': 'General'
                             }
                         )
 
@@ -1642,10 +1638,6 @@ class CategoryMasterListCreateAPI(APIView):
                         'name': sub_name,
                         'code': child_code,
                         'category_type': parent_obj.category_type,
-                        'depreciation_method': parent_obj.depreciation_method,
-                        'default_depreciation_rate': parent_obj.default_depreciation_rate,
-                        'useful_life_years': parent_obj.useful_life_years,
-                        'salvage_value': parent_obj.salvage_value,
                         'requires_maintenance': parent_obj.requires_maintenance,
                         'maintenance_frequency_days': parent_obj.maintenance_frequency_days,
                         'description': parent_obj.description,
@@ -1725,10 +1717,6 @@ class CategoryMasterDetailAPI(APIView):
 
                 # Sync configuration fields to the parent as well
                 if 'category_type' in data: parent_obj.category_type = data['category_type']
-                if 'depreciation_method' in data: parent_obj.depreciation_method = data['depreciation_method']
-                if 'default_depreciation_rate' in data: parent_obj.default_depreciation_rate = data['default_depreciation_rate']
-                if 'useful_life_years' in data: parent_obj.useful_life_years = data['useful_life_years']
-                if 'salvage_value' in data: parent_obj.salvage_value = data['salvage_value']
                 if 'requires_maintenance' in data: parent_obj.requires_maintenance = data['requires_maintenance']
                 if 'maintenance_frequency_days' in data: parent_obj.maintenance_frequency_days = data['maintenance_frequency_days']
                 if 'description' in data: parent_obj.description = data['description']
@@ -1812,3 +1800,154 @@ class ActivityLogListAPI(APIView):
             )
         except Exception as e:
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
+
+
+# ================= TECHNICIAN MASTER CRUD =================
+
+@method_decorator(csrf_exempt, name='dispatch')
+class TechnicianMasterListCreateAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        admin_user, auth_err = get_admin_user(request)
+        tenant, company = get_default_tenant_and_company(admin_user)
+
+        search_query = request.GET.get('search', '')
+
+        queryset = TechnicianMaster.objects.filter(tenant=tenant)
+
+        if search_query:
+            queryset = queryset.filter(
+                Q(first_name__icontains=search_query) |
+                Q(last_name__icontains=search_query) |
+                Q(technician_id__icontains=search_query)
+            )
+
+        paginator = MasterPagination()
+        paginated_queryset = paginator.paginate_queryset(queryset, request)
+        serializer = TechnicianMasterSerializer(paginated_queryset, many=True)
+
+        return JsonResponse({
+            'status': True,
+            'result': serializer.data,
+            'totalRecords': paginator.page.paginator.count,
+            'totalPages': paginator.page.paginator.num_pages,
+            'currentPage': paginator.page.number
+        })
+
+    def post(self, request):
+        admin_user, auth_err = get_admin_user(request)
+        tenant, company = get_default_tenant_and_company(admin_user)
+
+        data = parse_request_data(request)
+        
+        serializer = TechnicianMasterSerializer(data=data)
+        if serializer.is_valid():
+            tech = serializer.save(tenant=tenant)
+            ActivityLog.objects.create(
+                tenant=tenant,
+                user=admin_user.first_name if admin_user else "System",
+                action="CREATE",
+                module="Technician Master",
+                record_id=tech.id,
+                description=f"Created Technician {tech.technician_id}"
+            )
+            return JsonResponse({'status': True, 'message': 'Technician saved successfully', 'result': serializer.data})
+        return JsonResponse({'status': False, 'message': 'Validation Failed', 'errors': serializer.errors}, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class TechnicianMasterDetailAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk, tenant):
+        try:
+            return TechnicianMaster.objects.get(pk=pk, tenant=tenant)
+        except TechnicianMaster.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        admin_user, auth_err = get_admin_user(request)
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        tech = self.get_object(pk, tenant)
+        if not tech:
+            return JsonResponse({'status': False, 'message': 'Technician not found'}, status=404)
+
+        serializer = TechnicianMasterSerializer(tech)
+        return JsonResponse({'status': True, 'result': serializer.data})
+
+    def put(self, request, pk):
+        admin_user, auth_err = get_admin_user(request)
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        tech = self.get_object(pk, tenant)
+        if not tech:
+            return JsonResponse({'status': False, 'message': 'Technician not found'}, status=404)
+
+        data = parse_request_data(request)
+        data.pop('technician_id', None)  # Prevent ID update
+
+        old_data = TechnicianMasterSerializer(tech).data
+
+        serializer = TechnicianMasterSerializer(tech, data=data, partial=True)
+        if serializer.is_valid():
+            tech = serializer.save()
+            ActivityLog.objects.create(
+                tenant=tenant,
+                user=admin_user.first_name if admin_user else "System",
+                action="UPDATE",
+                module="Technician Master",
+                record_id=tech.id,
+                data_before=old_data,
+                data_after=serializer.data,
+                description=f"Updated Technician {tech.technician_id}"
+            )
+            return JsonResponse({'status': True, 'message': 'Technician updated successfully', 'result': serializer.data})
+        return JsonResponse({'status': False, 'message': 'Validation Failed', 'errors': serializer.errors}, status=400)
+
+    def delete(self, request, pk):
+        admin_user, auth_err = get_admin_user(request)
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        tech = self.get_object(pk, tenant)
+        if not tech:
+            return JsonResponse({'status': False, 'message': 'Technician not found'}, status=404)
+
+        tech_id = tech.technician_id
+        tech.delete()
+
+        ActivityLog.objects.create(
+            tenant=tenant,
+            user=admin_user.first_name if admin_user else "System",
+            action="DELETE",
+            module="Technician Master",
+            record_id=pk,
+            description=f"Deleted Technician {tech_id}"
+        )
+
+        return JsonResponse({'status': True, 'message': 'Technician deleted successfully'})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class GenerateTechnicianIdAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        try:
+            last = TechnicianMaster.objects.order_by('-id').first()
+            number = (last.id + 1) if last else 1
+            preview = f"TECH-{number:05d}"
+            while TechnicianMaster.objects.filter(technician_id=preview).exists():
+                number += 1
+                preview = f"TECH-{number:05d}"
+            return JsonResponse({
+                'result': {'technician_id': preview},
+                'status': True,
+                'message': 'Technician ID generated'
+            })
+        except Exception as e:
+            return JsonResponse({'message': str(e), 'status': False}, status=400)

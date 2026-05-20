@@ -79,11 +79,7 @@ def get_or_create_category(name, tenant):
         name=name_str,
         tenant=tenant,
         code=name_str[:5].upper(),
-        category_type="General",
-        depreciation_method="Straight Line",
-        default_depreciation_rate=10,
-        useful_life_years=5,
-        salvage_value=0
+        category_type="General"
     )
 
 
@@ -2526,9 +2522,40 @@ class AssetRequisitionApprovalAPI(APIView):
     Multi-step requisition approval:
       Step 1: Maintenance Manager approves → status = MM_Approved
       Step 2: GM / Admin approves → status = Approved
+
+    Authorization: JWT Bearer token is decoded to resolve the acting user's
+    role.  The role name is stored as role.type (lowercased) at login time,
+    so we compare lower-cased values consistently.
     """
     permission_classes = [AllowAny]
     authentication_classes = []
+
+    # Roles allowed at each approval step (lowercased to match login output)
+    _MM_ROLES   = {'maintenance manager'}
+    _GM_ROLES   = {'gm'}
+    _ALL_APPROVER_ROLES = _MM_ROLES | _GM_ROLES
+
+    def _get_acting_role(self, request):
+        """
+        Decode the Bearer JWT and return the acting user's role string
+        (lowercased role.type), or None if authentication fails.
+
+        Uses the exact same pattern as UserMasterListCreateAPI.get_admin_user().
+        """
+        auth_header = request.headers.get('Authorization', '')
+        if not auth_header:
+            return None, JsonResponse({'message': 'Authentication required', 'status': False}, status=401)
+        try:
+            token = auth_header.split(' ')[1]
+            decoded = AccessToken(token)
+            user_id = decoded.get('user_id') or decoded.get('admin_user_id')
+            acting_user = User.objects.select_related('role').filter(user_id=user_id).first()
+            if not acting_user:
+                return None, JsonResponse({'message': 'User not found', 'status': False}, status=403)
+            role_name = str(acting_user.role.type).lower() if acting_user.role else ''
+            return role_name, None
+        except Exception:
+            return None, JsonResponse({'message': 'Invalid or expired token', 'status': False}, status=401)
 
     def get(self, request):
         """Fetch requisitions pending approval"""
@@ -2555,14 +2582,26 @@ class AssetRequisitionApprovalAPI(APIView):
             return JsonResponse({'message': str(e), 'status': False}, status=400)
 
     def post(self, request):
-        """Approve or reject a requisition"""
+        """Approve or reject a requisition (role-gated)"""
         from django.db import transaction
+
+        # ── Authorisation ─────────────────────────────────────────────────────
+        acting_role, auth_error = self._get_acting_role(request)
+        if auth_error:
+            return auth_error
+
+        if acting_role not in self._ALL_APPROVER_ROLES:
+            return JsonResponse({
+                'message': 'You do not have permission to approve or reject requisitions.',
+                'status': False, 'toast': 'true', 'type': 'error'
+            }, status=403)
+        # ─────────────────────────────────────────────────────────────────────
+
         try:
             data = parse_request_data(request)
             requisition_id = data.get('requisition_id')
             action = data.get('action')  # 'Approve' or 'Reject'
             comment = data.get('comment', '').strip()
-
 
             if not requisition_id:
                 return JsonResponse({'message': 'Requisition ID is required', 'status': False}, status=400)
@@ -2581,7 +2620,12 @@ class AssetRequisitionApprovalAPI(APIView):
 
                 if action == 'Approve':
                     if req.approval_step == 1 and req.status == 'Pending':
-                        # Step 1 Approval
+                        # Step 1: only Maintenance Manager may approve
+                        if acting_role not in self._MM_ROLES:
+                            return JsonResponse({
+                                'message': 'Only the Maintenance Manager can approve at this stage.',
+                                'status': False, 'toast': 'true', 'type': 'error'
+                            }, status=403)
                         req.status = 'MM_Approved'
                         req.approval_step = 2
                         req.approval_comment = comment or 'Approved'
@@ -2589,15 +2633,20 @@ class AssetRequisitionApprovalAPI(APIView):
 
                         ActivityLog.objects.create(
                             tenant=req.tenant,
-                            user='System',
+                            user=acting_role,
                             action='REQUISITION_MM_APPROVE',
                             module='Asset',
                             record_id=req.id,
-                            description=f'Requisition {req.requisition_no} approved'
+                            description=f'Requisition {req.requisition_no} approved by Maintenance Manager'
                         )
 
                     elif req.approval_step == 2 and req.status == 'MM_Approved':
-                        # Step 2: Full Approval
+                        # Step 2: only GM may approve
+                        if acting_role not in self._GM_ROLES:
+                            return JsonResponse({
+                                'message': 'Only the GM can approve at this stage.',
+                                'status': False, 'toast': 'true', 'type': 'error'
+                            }, status=403)
                         req.status = 'Approved'
                         req.approval_step = 3
                         req.approval_comment = comment or 'Approved'
@@ -2605,11 +2654,11 @@ class AssetRequisitionApprovalAPI(APIView):
 
                         ActivityLog.objects.create(
                             tenant=req.tenant,
-                            user='System',
+                            user=acting_role,
                             action='REQUISITION_APPROVE',
                             module='Asset',
                             record_id=req.id,
-                            description=f'Requisition {req.requisition_no} fully approved'
+                            description=f'Requisition {req.requisition_no} fully approved by GM'
                         )
                     else:
                         return JsonResponse({
@@ -2617,14 +2666,14 @@ class AssetRequisitionApprovalAPI(APIView):
                             'status': False
                         }, status=400)
 
-                else:  # Reject
+                else:  # Reject — both MM and GM may reject
                     req.status = 'Rejected'
                     req.approval_comment = comment
                     req.save()
 
                     ActivityLog.objects.create(
                         tenant=req.tenant,
-                        user='System',
+                        user=acting_role,
                         action='REQUISITION_REJECT',
                         module='Asset',
                         record_id=req.id,

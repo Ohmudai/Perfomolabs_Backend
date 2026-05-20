@@ -132,23 +132,17 @@ class Location(BaseModel):
 # ================= ASSET CORE =================
 class AssetCategory(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
- 
+
     name = models.CharField(max_length=191)
     code = models.CharField(max_length=50)
     category_type = models.CharField(max_length=100)
- 
-    depreciation_method = models.CharField(max_length=100)
-    default_depreciation_rate = models.FloatField()
- 
-    useful_life_years = models.IntegerField()
-    salvage_value = models.FloatField()
- 
+
     requires_maintenance = models.BooleanField(default=False)
     maintenance_frequency_days = models.IntegerField(null=True, blank=True)
- 
+
     description = models.TextField(null=True, blank=True)
     parent = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True)
- 
+
     is_active = models.BooleanField(default=True)
  
  
@@ -981,7 +975,7 @@ class MaintenanceRequest(BaseModel):
         related_name='created_maintenance_requests'
     )
     assigned_to = models.ForeignKey(
-        Technician, on_delete=models.SET_NULL, null=True, blank=True,
+        'TechnicianMaster', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='assigned_requests'
     )
 
@@ -1007,7 +1001,7 @@ class MaintenanceLog(BaseModel):
         MaintenanceRequest, on_delete=models.CASCADE, related_name='logs'
     )
     technician = models.ForeignKey(
-        Technician, on_delete=models.SET_NULL, null=True,
+        'TechnicianMaster', on_delete=models.SET_NULL, null=True,
         related_name='maintenance_logs'
     )
 
@@ -1134,7 +1128,7 @@ class MaintenanceResolution(BaseModel):
     resolution_summary = models.TextField()
 
     resolved_by = models.ForeignKey(
-        Technician, on_delete=models.SET_NULL, null=True,
+        'TechnicianMaster', on_delete=models.SET_NULL, null=True,
         related_name='resolutions'
     )
     resolved_at = models.DateTimeField(null=True, blank=True)
@@ -1200,7 +1194,7 @@ class MaintenanceSchedule(BaseModel):
         help_text='Description of the scheduled maintenance task'
     )
     assigned_technician = models.ForeignKey(
-        Technician, on_delete=models.SET_NULL, null=True, blank=True,
+        'TechnicianMaster', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='scheduled_maintenance',
         help_text='Default technician assignment for generated requests'
     )
@@ -1424,3 +1418,42 @@ class GoodsIssue(BaseModel):
 
     class Meta:
         ordering = ['-created_at']
+
+# ================= TECHNICIAN MASTER =================
+class TechnicianMaster(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    technician_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    email = models.EmailField(null=True, blank=True)
+    phone_number = models.CharField(max_length=20, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    @property
+    def name(self):
+        return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def phone(self):
+        return self.phone_number
+
+    @property
+    def type(self):
+        return 'Internal'
+
+    @property
+    def availability_status(self):
+        return 'Available' if self.is_active else 'Inactive'
+
+    def save(self, *args, **kwargs):
+        if not self.technician_id:
+            last = TechnicianMaster.objects.order_by('-id').first()
+            number = (last.id + 1) if last else 1
+            self.technician_id = f"TECH-{number:05d}"
+            while TechnicianMaster.objects.filter(technician_id=self.technician_id).exists():
+                number += 1
+                self.technician_id = f"TECH-{number:05d}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.technician_id} - {self.first_name} {self.last_name}"

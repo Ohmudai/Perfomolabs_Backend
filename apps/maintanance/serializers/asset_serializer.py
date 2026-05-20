@@ -12,7 +12,7 @@ from apps.maintanance.models import (
     AssetDocument, AssetMovement, DepreciationRecord,
     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog,
     AssetRequisition, AssetRequisitionItem,
-    PurchaseOrder, PurchaseOrderItem
+    PurchaseOrder, PurchaseOrderItem, TechnicianMaster
 )
 from datetime import date
 
@@ -24,8 +24,6 @@ class AssetCategorySerializer(serializers.ModelSerializer):
         model = AssetCategory
         fields = [
             'id', 'name', 'code', 'category_type',
-            'depreciation_method', 'default_depreciation_rate',
-            'useful_life_years', 'salvage_value',
             'requires_maintenance', 'maintenance_frequency_days',
             'description', 'parent', 'is_active'
         ]
@@ -504,3 +502,11 @@ class PurchaseOrderListSerializer(serializers.ModelSerializer):
         # Return the ID of the first non-deleted GRN linked to this PO
         grn = obj.grns.filter(deleted_at__isnull=True).first()
         return grn.id if grn else None
+
+class TechnicianMasterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TechnicianMaster
+        fields = [
+            'id', 'technician_id', 'first_name', 'last_name',
+            'email', 'phone_number', 'is_active', 'created_at', 'updated_at'
+        ]

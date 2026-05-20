@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from apps.maintanance.models import (
-    Technician, MaintenanceRequest, MaintenanceLog,
+    TechnicianMaster, MaintenanceRequest, MaintenanceLog,
     MaintenanceAttachment, SparePart, MaintenancePartsUsage,
     MaintenanceResolution, DefectType, Asset
 )
@@ -57,7 +57,7 @@ class TechnicianSerializer(serializers.ModelSerializer):
     department = serializers.SerializerMethodField()
 
     class Meta:
-        model = Technician
+        model = TechnicianMaster
         fields = [
             'id', 'name', 'email', 'phone',
             'type', 'department', 'availability_status', 'is_active'
