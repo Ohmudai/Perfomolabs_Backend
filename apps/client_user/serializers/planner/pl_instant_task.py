@@ -1,0 +1,223 @@
+from rest_framework import serializers
+from apps.client_user.models.planner.pl_instant_task import PlInstantTaskMasModel
+from apps.client_user.models.planner.pl_instant_task_det import PlInstantTaskDetModel
+from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDetModel
+from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
+
+from django.db.models.expressions import RawSQL
+
+from apps.client_user.serializers.planner.pl_instant_template import GetUserDataSerializer 
+from apps.client_user.services.instant_task_service import  update_task_status
+
+
+
+class InstantTaskDetSerializer(serializers.ModelSerializer):
+    
+    
+    task_name = serializers.CharField(source='activity.name',read_only=True)
+    user_name = serializers.CharField(source='user.first_name',read_only=True)
+    scan_by = serializers.CharField(source='eligible_user.first_name',read_only=True)
+    
+    responsible_users = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model  = PlInstantTaskDetModel
+        fields = ['id', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity', 'eligible_user', 'instant_mas_id', 'user', 'plan_end_date', 'plan_st_date','src_activity','step','tenant', 'task_name','responsible_users','user_name','scan_by']
+
+        extra_kwargs = {
+            'created_time': {'required': False},
+            'updated_time': {'required': False},
+            'created_by':   {'required': False},
+            'updated_by':   {'required': False},
+            'tenant':       {'required': False},
+        }
+
+
+    def get_responsible_users(self, obj):
+
+        queryset = PlUserConfigModel.objects.annotate(
+            found=RawSQL("FIND_IN_SET(%s, res_ids)", (obj.activity.responsible_id.id,))
+        ).filter(found__gt=0)
+
+        serializer = GetUserDataSerializer(queryset, many=True)
+
+
+        return serializer.data
+
+class InstantTaskMasSerializer(serializers.ModelSerializer):
+
+    instant_list = InstantTaskDetSerializer(many=True,source='plinstanttaskdetmodel_set')
+
+ 
+    class Meta:
+        model  = PlInstantTaskMasModel
+        fields = [
+           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'buyer','buyer_id', 'instant_style', 'team', 'template','instant_list','tenant'
+        ]
+        extra_kwargs = {
+            'approved':            {'required': False},
+            'buyer_status':            {'required': False},
+            'completed':              {'required': False},
+            'updated_by':              {'required': False},
+            'updated_time':                  {'required': False},            
+            'created_by':                  {'required': False},            
+            'created_time':                  {'required': False},         
+        }
+
+    def create(self, validated_data):
+
+        team = validated_data.get('team')
+
+        print(team.approval_required)
+
+        if team.approval_required == False :
+
+            validated_data['approved'] =  '1'
+        
+        instant_list = validated_data.pop('plinstanttaskdetmodel_set',[])
+        
+
+        instant_mas = PlInstantTaskMasModel.objects.create(**validated_data)
+
+        saved_ids = {}
+
+        PlUserInstantDetModel.objects.filter(instant_mas=instant_mas).delete() 
+
+        for tk in instant_list :
+            validated_data.pop('responsible_users ',[])
+
+            PlInstantTaskDetModel.objects.create(instant_mas=instant_mas, **tk)
+
+            if team.approval_required == False :
+
+                obj = PlUserInstantDetModel.objects.create(instant_mas=instant_mas, **tk)
+                
+                update_task_status(obj.id); 
+
+                
+                saved_ids[tk['step']] = obj.id
+
+
+    
+        if team.approval_required == False :
+
+            steps = list(saved_ids.keys())
+
+            first_step_id = saved_ids[steps[0]]
+
+            for i in range(0, len(steps), 2):
+                if i + 1 < len(steps):
+                    id1 = saved_ids[steps[i]]
+                    id2 = saved_ids[steps[i + 1]]
+
+                    PlUserInstantDetModel.objects.filter(id = id1).update(issue_entry_id = id2,qr_id = first_step_id)
+                    PlUserInstantDetModel.objects.filter(id = id2).update(issue_entry_id = id1,qr_id = first_step_id)
+
+        return instant_mas
+    
+    def update(self, instance, validated_data):
+        
+        team = validated_data.get('team')
+
+        # Child data
+        instant_list = validated_data.pop(
+            'plinstanttaskdetmodel_set',
+            []
+        )
+
+        # Update parent
+        for key, value in validated_data.items():
+            setattr(instance, key, value)
+
+        instance.save()
+
+        # Update/Create child rows
+
+        
+        saved_ids = {}
+
+        PlUserInstantDetModel.objects.filter(instant_mas=instance).delete() 
+
+        for item in instant_list:
+
+            item.pop('responsible_users', None)
+
+            child_id = item.get('id')
+
+            if child_id:
+
+                try:
+                    child = instance.plinstanttaskdetmodel_set.get(
+                        id=child_id
+                    )
+
+                    for key, value in item.items():
+                        setattr(child, key, value)
+
+                    child.save()
+
+                except PlInstantTaskDetModel.DoesNotExist:
+                    pass
+
+            else:
+                PlInstantTaskDetModel.objects.create(
+                    instant_mas=instance,
+                    **item
+                )
+
+
+            if team.approval_required == False :
+                obj = PlUserInstantDetModel.objects.create(
+                instant_mas=instance,
+                    **item
+                )
+                
+                update_task_status(obj.id); 
+
+                # use step as key
+                saved_ids[item['step']] = obj.id
+        
+        if team.approval_required == False :
+            
+            steps = list(saved_ids.keys())
+
+            first_step_id = saved_ids[steps[0]]
+
+            for i in range(0, len(steps), 2):
+                if i + 1 < len(steps):
+                    id1 = saved_ids[steps[i]]
+                    id2 = saved_ids[steps[i + 1]]
+                    
+                    PlUserInstantDetModel.objects.filter(id = id1).update(issue_entry_id = id2,qr_id = first_step_id)
+                    PlUserInstantDetModel.objects.filter(id = id2).update(issue_entry_id = id1,qr_id = first_step_id)
+                    
+        return instance
+
+class InstantTaskMasListSerializer(serializers.ModelSerializer):
+    
+    buyer_name = serializers.CharField(source='buyer.name', read_only=True)
+    style_no = serializers.CharField(source='instant_style.name', read_only=True)
+    team_name = serializers.CharField(source='team.name', read_only=True)
+    template_name = serializers.CharField(source='template.name', read_only=True)
+ 
+    class Meta:
+        model  = PlInstantTaskMasModel
+        fields = [
+           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'buyer', 'instant_style', 'team', 'template','buyer_name','style_no','team_name','template_name'
+        ] 
+
+class InstantTaskMasListAppSerializer(serializers.ModelSerializer):
+    
+    buyer_name = serializers.CharField(source='buyer.name', read_only=True)
+    style_no = serializers.CharField(source='instant_style.name', read_only=True)
+    team_name = serializers.CharField(source='team.name', read_only=True)
+    template_name = serializers.CharField(source='template.name', read_only=True)
+
+    
+    instant_list = InstantTaskDetSerializer(many=True,source='plinstanttaskdetmodel_set')
+ 
+    class Meta:
+        model  = PlInstantTaskMasModel
+        fields = [
+           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'buyer', 'instant_style', 'team', 'template','buyer_name','style_no','team_name','template_name','instant_list'
+        ] 

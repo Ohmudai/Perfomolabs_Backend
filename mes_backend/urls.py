@@ -191,7 +191,7 @@ from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, Te
 
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
 
-from apps.client_user.api.planner.itask import GetInstantTmpData
+from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp
 
 # Karthii-planner
 # Karthii-planner
@@ -979,10 +979,18 @@ urlpatterns = [
     path("api/planner/pl_itemplate_mas/",          PlInstantTemplateMasAPI.as_view()),
     path("api/planner/pl_itemplate_mas/<int:id>/", PlInstantTemplateMasDetailAPI.as_view()),
     path("api/planner/pl_itemplate_mas/list/",     PlInstantTemplateMasListAPI.as_view()),
-    path("api/planner/pl_inst_tem_act/<int:pk>/",        PlInstantTemplateActivityGetAPI.as_view()),
-    path("api/planner/pl_inst_tem_act_save/",            PlInstantTemplateActivitySaveAPI.as_view()),
-    path('api/planner/is_temp_sb/',          GetITemplateSB.as_view()),
-    path('api/planner/get_tmp_act/<int:template_mas_id>/',          GetInstantTmpData.as_view()),
+    path("api/planner/pl_inst_tem_act/<int:pk>/",  PlInstantTemplateActivityGetAPI.as_view()),
+    path("api/planner/pl_inst_tem_act_save/",      PlInstantTemplateActivitySaveAPI.as_view()),
+    path('api/planner/is_temp_sb/',                 GetITemplateSB.as_view()),
+    path('api/planner/get_tmp_act/<int:template_mas_id>/',  GetInstantTmpData.as_view()),
+
+
+    path('api/planner/save_itask/',          SaveInstantTask.as_view()),
+    path('api/planner/list_itask/',          getInstantTaskList.as_view()),
+    path('api/planner/get_itask/<int:id>/',          GetInstantMasData.as_view()),
+    path('api/planner/delete_itask/<int:id>/',          DeleteItaskData.as_view()),
+    path('api/planner/update_app/<int:plan_id>/<int:value>/',          UpdateApp.as_view()),
+    path('api/planner/list_itask_app/',          getInstantTaskListApp.as_view()),
 
     # Karthik - planner
     # Karthik - planner
