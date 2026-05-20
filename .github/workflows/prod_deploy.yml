@@ -464,8 +464,44 @@ jobs:
               -e REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}" \
               -e RESET_PASS_URL="${{ secrets.RESET_PASS_URL }}" \
               -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
+              -e DO_SPACES_KEY="${{ secrets.DO_SPACES_KEY }}" \
+              -e DO_SPACES_SECRET="${{ secrets.DO_SPACES_SECRET }}" \
+              -e DO_SPACES_BUCKET="${{ secrets.DO_SPACES_BUCKET }}" \
+              -e DO_SPACES_REGION="${{ secrets.DO_SPACES_REGION }}" \
+              -e DO_SPACES_ENDPOINT="${{ secrets.DO_SPACES_ENDPOINT }}" \
+              -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
+              -e ENVIRONMENT="${{ secrets.PROD_ENVIRONMENT }}" \
               -e DEBUG="False" \
               $IMAGE_NAME
+
+            echo "Starting Celery worker..."
+            docker run -d \
+              --name mes-prod-celery \
+              --network $NETWORK_NAME \
+              --restart unless-stopped \
+              -e DJANGO_SETTINGS_MODULE=mes_backend.settings \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_PROD }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_PROD }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_PROD }}" \
+              -e DB_HOST="$MYSQL_CONTAINER" \
+              -e DB_PORT="3306" \
+              -e SERVER_REDIS_HOST="${{ secrets.SERVER_REDIS_HOST }}" \
+              -e SERVER_REDIS_PORT="${{ secrets.SERVER_REDIS_PORT }}" \
+              -e SERVER_REDIS_PASSWORD="${{ secrets.SERVER_REDIS_PASSWORD }}" \
+              -e BREVO_API_KEY="${{ secrets.BREVO_API_KEY }}" \
+              -e DEFAULT_FROM_EMAIL="${{ secrets.DEFAULT_FROM_EMAIL }}" \
+              -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
+              -e EMAIL_USER="${{ secrets.EMAIL_USER }}" \
+              -e APP_PASSWORD="${{ secrets.EMAIL_APP_PASSWORD }}" \
+              -e DO_SPACES_KEY="${{ secrets.DO_SPACES_KEY }}" \
+              -e DO_SPACES_SECRET="${{ secrets.DO_SPACES_SECRET }}" \
+              -e DO_SPACES_BUCKET="${{ secrets.DO_SPACES_BUCKET }}" \
+              -e DO_SPACES_REGION="${{ secrets.DO_SPACES_REGION }}" \
+              -e DO_SPACES_ENDPOINT="${{ secrets.DO_SPACES_ENDPOINT }}" \
+              -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
+              -e ENVIRONMENT="${{ secrets.PROD_ENVIRONMENT }}" \
+              $IMAGE_NAME \
+              celery -A mes_backend worker -l info
 
             echo "Deployment completed successfully"
             docker ps | grep -E "mes-prod-backend|mes-mysql-dbs"

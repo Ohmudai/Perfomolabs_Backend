@@ -140,9 +140,8 @@ REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "")
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        # "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    # Authentication
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
 }
 
 SIMPLE_JWT = {
@@ -206,3 +205,11 @@ AUTH_USER_MODEL = 'core.User'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 # CORS_ALLOW_ALL_ORIGINS = True
+
+
+DO_SPACES_KEY=os.getenv("DO_SPACES_KEY")
+DO_SPACES_SECRET=os.getenv("DO_SPACES_SECRET")
+DO_SPACES_BUCKET=os.getenv("DO_SPACES_BUCKET")
+DO_SPACES_REGION=os.getenv("DO_SPACES_REGION")
+DO_SPACES_ENDPOINT=os.getenv("DO_SPACES_ENDPOINT")
+DO_SPACES_CDN_URL=os.getenv("DO_SPACES_CDN_URL")
