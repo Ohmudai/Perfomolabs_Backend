@@ -100,7 +100,7 @@ from apps.maintanance.api.master_api import (
     AMCLookupBySerialAPI,
     DepreciationMasterListCreateAPI, DepreciationMasterDetailAPI,
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
-    ActivityLogListAPI
+    ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI
 )
 from apps.maintanance.api.maintenance_api import (
     MaintenanceRequestListCreateAPI,
@@ -600,6 +600,11 @@ urlpatterns = [
     # Category Master CRUD
     path("api/category-master/", CategoryMasterListCreateAPI.as_view(), name="category-master-list-create"),
     path("api/category-master/<int:pk>/", CategoryMasterDetailAPI.as_view(), name="category-master-detail"),
+
+    # Technician Master CRUD
+    path("api/technician-master/", TechnicianMasterListCreateAPI.as_view(), name="technician-master-list-create"),
+    path("api/technician-master/generate-id/", GenerateTechnicianIdAPI.as_view(), name="technician-master-generate-id"),
+    path("api/technician-master/<int:pk>/", TechnicianMasterDetailAPI.as_view(), name="technician-master-detail"),
 
     # Activity Logs
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),

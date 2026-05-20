@@ -17,7 +17,7 @@ from core.models import Tenant
 from core.mixins.user_mixin import UserMixin
 
 from apps.maintanance.models import (
-    Asset, MaintenanceRequest, Technician, MaintenanceLog,
+    Asset, MaintenanceRequest, TechnicianMaster, MaintenanceLog,
     MaintenanceAttachment, SparePart, MaintenancePartsUsage,
     MaintenanceResolution, ActivityLog, Notification,
 )
@@ -232,8 +232,8 @@ class MaintenanceRequestAssignAPI(APIView):
             return _err('technician_id is required')
 
         try:
-            technician = Technician.objects.get(pk=technician_id, tenant=tenant, is_active=True)
-        except Technician.DoesNotExist:
+            technician = TechnicianMaster.objects.get(pk=technician_id, tenant=tenant, is_active=True)
+        except TechnicianMaster.DoesNotExist:
             return _err('Technician not found', status=404)
 
         mr.assigned_to = technician
@@ -535,10 +535,10 @@ class TechnicianListAPI(APIView):
     def get(self, request):
         """GET /api/technicians/"""
         tenant = _get_tenant(request)
-        technicians = Technician.objects.filter(
+        technicians = TechnicianMaster.objects.filter(
             tenant=tenant,
             is_active=True, deleted_at__isnull=True
-        ).order_by('name')
+        ).order_by('first_name')
         return _ok(data=TechnicianSerializer(technicians, many=True).data)
 
 
