@@ -70,6 +70,8 @@ from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerM
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.client_user.api.planner.to_do import GetToDoListAPI
+from apps.client_user.api.planner.activity import ListCbrEntryForActivityCompletionAPI,GetCbrToDoListForResponsibleDataAPI
+from apps.client_user.api.planner.sample_cost import PlSampleCostEntryAPI,PlSampleCostEntryListAPI,PlSampleCostEntryDetailAPI,PlSampleCostEntryViewAPI
 from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
 
 from apps.maintanance.api.asset_api import (
@@ -1052,6 +1054,46 @@ urlpatterns = [
 
     ##ToDo
     ##ToDo
+
+    ##Sample Cost
+    ##Sample Cost
+
+    path(
+        'api/pl_sample_cost_entry/',
+        PlSampleCostEntryAPI.as_view(),
+        name='pl-sample-cost-entry'
+    ),
+
+    path(
+        'api/pl_sample_cost_entry/list/',
+        PlSampleCostEntryListAPI.as_view(),
+        name='pl-sample-cost-entry-list'
+    ),
+
+    path(
+        'api/pl_sample_cost_entry/<str:date>/',
+        PlSampleCostEntryDetailAPI.as_view(),
+        name='pl-sample-cost-entry-detail'
+    ),
+
+    path(
+        'api/pl_sample_cost_entry/view/<str:date>/',
+        PlSampleCostEntryViewAPI.as_view(),
+        name='pl-sample-cost-entry-view'
+    ),
+
+    ##Sample Cost
+    ##Sample Cost
+    ##Sample Cost
+
+    ##Activity Completion
+    ##Activity Completion
+
+    path('api/cbr/activity-completion/list/', ListCbrEntryForActivityCompletionAPI.as_view(), name='cbr-activity-completion-list'),
+    path('api/cbr/todo/responsible/<int:cbr_id>/', GetCbrToDoListForResponsibleDataAPI.as_view(), name='cbr-todo-responsible'),
+
+    ##Activity Completion
+    ##Activity Completion
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

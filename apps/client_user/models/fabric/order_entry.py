@@ -93,6 +93,7 @@ class CbrEntry(models.Model):
     po_type = models.CharField(max_length=255, blank=True)
     p_ref_no = models.CharField(max_length=255, blank=True)
     plan_revised = models.IntegerField(default=0)
+    party_id = models.IntegerField(default=0)
     no_of_stitch = models.IntegerField(default=0)
     po_qty = models.IntegerField(default=0)
     cbr_img_url = models.TextField(null=True, blank=True)

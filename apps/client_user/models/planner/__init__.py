@@ -7,3 +7,4 @@ from apps.client_user.models.planner.pl_template_mas import PlTemplateMas, PlTem
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas, PlPlanEntryDet, PlPlanResponsibilityDet
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.planner.revised_plan_entry_det_log import RevisedPlanEntryDetLog
+from apps.client_user.models.planner.pl_sample_cost import PlSamplePcCostEntry
