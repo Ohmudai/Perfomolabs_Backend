@@ -2003,7 +2003,6 @@ class PartyDetailAPI(APIView, UserMixin):
             'type': 'success'
         }, status=200)
 
-
 @method_decorator(csrf_exempt, name='dispatch')
 class CurrencyListCreateAPI(APIView, UserMixin):
 
@@ -2018,14 +2017,20 @@ class CurrencyListCreateAPI(APIView, UserMixin):
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            currencies = CurrencyMas.objects.filter(tenant_id= admin_user.tenant_id).order_by('-id')
+
+            currencies = CurrencyMas.objects.filter(
+                tenant_id=admin_user.tenant_id
+            ).order_by('-id')
 
             paginator = MasterPagination()
             result_page = paginator.paginate_queryset(currencies, request)
 
             serializer = CurrencySerializer(result_page, many=True)
 
-            return paginator.get_paginated_response(serializer.data, message='Currencies fetched successfully')
+            return paginator.get_paginated_response(
+                serializer.data,
+                message='Currencies fetched successfully'
+            )
 
         except Exception as e:
             return JsonResponse({
@@ -2038,19 +2043,21 @@ class CurrencyListCreateAPI(APIView, UserMixin):
 
     def post(self, request):
         """
-        Create new currency
+        Create Currency
         """
         try:
             admin_user, error = self.get_user_or_error(request)
             if error:
                 return error
-            data = parse_request_data(request)
+
+            data = parse_request_data(request)          
+           
 
             serializer = CurrencySerializer(data=data)
 
             if serializer.is_valid():
-
                 currency = serializer.save(
+                    tenant_id=admin_user.tenant_id,
                     created_time=timezone.now(),
                     updated_time=timezone.now(),
                     created_by=data.get('created_by', 'admin'),
@@ -2065,21 +2072,18 @@ class CurrencyListCreateAPI(APIView, UserMixin):
                     'type': 'success'
                 }, status=201)
 
-            else:
+            error_messages = []
+            for field, errors in serializer.errors.items():
+                for error in errors:
+                    error_messages.append(str(error))
 
-                error_messages = []
-
-                for field, errors in serializer.errors.items():
-                    for error in errors:
-                        error_messages.append(str(error))
-
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': ' | '.join(error_messages),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
 
         except Exception as e:
             return JsonResponse({
@@ -2099,18 +2103,22 @@ class CurrencyDetailAPI(APIView, UserMixin):
 
     def get_object(self, pk, admin_user):
         try:
-            return CurrencyMas.objects.get(pk=pk)
+            return CurrencyMas.objects.get(
+                pk=pk,
+                tenant_id=admin_user.tenant_id
+            )
         except CurrencyMas.DoesNotExist:
             return None
 
     def get(self, request, pk):
         """
-        Retrieve currency
+        Retrieve Currency
         """
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
-        currency = self.get_object(pk,admin_user)
+
+        currency = self.get_object(pk, admin_user)
 
         if not currency:
             return JsonResponse({
@@ -2133,30 +2141,37 @@ class CurrencyDetailAPI(APIView, UserMixin):
 
     def post(self, request, pk):
         """
-        Update currency
+        Update Currency
         """
-        admin_user, error = self.get_user_or_error(request)
-        if error:
-            return error
-        currency = self.get_object(pk, admin_user)
-
-        if not currency:
-            return JsonResponse({
-                'result': None,
-                'status': False,
-                'message': 'Currency not found',
-                'toast': 'true',
-                'type': 'error'
-            }, status=404)
-
         try:
-            data = parse_request_data(request)
+            admin_user, error = self.get_user_or_error(request)
+            if error:
+                return error
 
-            serializer = CurrencySerializer(currency, data=data, partial=True)
+            currency = self.get_object(pk, admin_user)
+
+            if not currency:
+                return JsonResponse({
+                    'result': None,
+                    'status': False,
+                    'message': 'Currency not found',
+                    'toast': 'true',
+                    'type': 'error'
+                }, status=404)
+
+            data = parse_request_data(request)         
+
+            serializer = CurrencySerializer(
+                currency,
+                data=data,
+                partial=True
+            )
 
             if serializer.is_valid():
-
-                currency = serializer.save(updated_time=timezone.now())
+                currency = serializer.save(
+                    updated_time=timezone.now(),
+                    updated_by=data.get('updated_by', 'admin')
+                )
 
                 return JsonResponse({
                     'result': CurrencySerializer(currency).data,
@@ -2166,21 +2181,18 @@ class CurrencyDetailAPI(APIView, UserMixin):
                     'type': 'success'
                 }, status=200)
 
-            else:
+            error_messages = []
+            for field, errors in serializer.errors.items():
+                for error in errors:
+                    error_messages.append(str(error))
 
-                error_messages = []
-
-                for field, errors in serializer.errors.items():
-                    for error in errors:
-                        error_messages.append(str(error))
-
-                return JsonResponse({
-                    'result': None,
-                    'status': False,
-                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
-                    'toast': 'true',
-                    'type': 'error'
-                }, status=400)
+            return JsonResponse({
+                'result': None,
+                'status': False,
+                'message': ' | '.join(error_messages),
+                'toast': 'true',
+                'type': 'error'
+            }, status=400)
 
         except Exception as e:
             return JsonResponse({
@@ -2193,11 +2205,12 @@ class CurrencyDetailAPI(APIView, UserMixin):
 
     def delete(self, request, pk):
         """
-        Delete currency
+        Delete Currency
         """
         admin_user, error = self.get_user_or_error(request)
         if error:
             return error
+
         currency = self.get_object(pk, admin_user)
 
         if not currency:

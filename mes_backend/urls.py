@@ -69,7 +69,8 @@ from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInse
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec,PartSBForLineISsue,getBundleStkDetData
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
-from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
+from apps.client_user.api.planner.to_do import GetToDoListAPI
+from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
 
 from apps.maintanance.api.asset_api import (
      AssetListCreateAPI, AssetDetailAPI,
@@ -1027,13 +1028,13 @@ urlpatterns = [
     ##Planning
 
     path("api/pl_cbr_sb/",                           PlCbrSBForPlanAPI.as_view()),
+    path("api/pl_clone_cbr_sb/",                     PlCloneCbrSBForPlanAPI.as_view()),
     path("api/plan/cbr_det/<int:cbr_id>/",           GetCbrDetAPI.as_view()),
     path("api/pl_template_sb_plan/",                 PlTemplateSBForPlanAPI.as_view()),
     path('api/template_activity/<int:template_id>/<int:fin_year>/<int:cbr_id>/', GetTemplateActivityAPI.as_view(), name='get-template-activity'),
     path('api/planning/save/', AddPlanningAPI.as_view(), name='add-planning'),
 
     path('api/planning/<int:plan_id>/',                         GetPlanningAPI.as_view(),                name='get-planning'),
-    path('api/planning/clone/<int:cbr_id>/',                    GetClonePlanningDetAPI.as_view(),         name='get-clone-planning'),
     path('api/planning/clone/<int:cbr_id>/<int:current_cbr_id>/', GetClonePlanningDetAPI.as_view(),      name='get-clone-planning-with-current'),
     path('api/planning/delete/<int:plan_id>/',                  DeletePlanningAPI.as_view(),              name='delete-planning'),
     path('api/planning/manual-update/',                         UpdateManualPlanningDatesAPI.as_view(),   name='update-manual-planning'),
@@ -1043,6 +1044,14 @@ urlpatterns = [
     ##Planning
     ##Planning
     ##Planning
+
+    ##ToDo
+    ##ToDo
+    
+    path('api/todo/list/', GetToDoListAPI.as_view(), name='todo-list'),
+
+    ##ToDo
+    ##ToDo
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

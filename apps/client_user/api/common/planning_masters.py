@@ -414,6 +414,9 @@ class CurrencyMasDetailAPI(APIView, UserMixin):
         return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
 
 
+import json
+from datetime import datetime
+
 class getCurrencySB(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
@@ -421,11 +424,64 @@ class getCurrencySB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
 
-        Query = "SELECT id AS value, name FROM currency_mas WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
-        return api_response('false', '', 'success', '', size_data, '', 200)
+        query = """
+            SELECT id AS value, name, fin_year_rates
+            FROM currency_mas
+            WHERE status = %s
+            AND tenant_id = %s
+        """
+
+        currency_data = RawQueryService.fetch_all(
+            query,
+            [1, tenant_id]
+        )
+
+        # Current FY
+        today = datetime.now()
+        fy_start = today.year if today.month >= 4 else today.year - 1
+        fy_label = f"{fy_start}-{str(fy_start + 1)[-2:]}"
+
+        result = []
+
+        for item in currency_data:
+            current_rate = None
+            rates = item.get("fin_year_rates")
+
+            # JSON string -> Python list
+            if isinstance(rates, str):
+                try:
+                    rates = json.loads(rates)
+                except Exception:
+                    rates = []
+
+            if not rates:
+                rates = []
+
+            for rate_obj in rates:
+                if isinstance(rate_obj, dict) and rate_obj.get("label") == fy_label:
+                    current_rate = rate_obj.get("rate")
+                    break
+
+            result.append({
+                "value": item["value"],
+                "name": item["name"],
+                "rate": current_rate
+            })
+
+        return api_response(
+            'false',
+            '',
+            'success',
+            '',
+            result,
+            '',
+            200
+        )
 
 
 ## ─── Order Style No ────────────────────────────────────────────────────────────

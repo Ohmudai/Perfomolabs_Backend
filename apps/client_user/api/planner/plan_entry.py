@@ -47,6 +47,28 @@ class PlCbrSBForPlanAPI(APIView, UserMixin):
             )
 
         return api_response('false', 0, 'success', '', data, '')
+
+class PlCloneCbrSBForPlanAPI(APIView, UserMixin):
+    permission_classes     = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, edit=None):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        if edit:
+            data = RawQueryService.fetch_all(
+                "SELECT id AS value,cbr_no as name FROM cbr_entry WHERE id = %s AND tenant_id = %s",
+                [edit, tenant_id]
+            )
+        else:
+            data = RawQueryService.fetch_all(
+                "SELECT id AS value, cbr_no as name FROM cbr_entry WHERE ifnull(plan_id,0) != 0 AND tenant_id = %s ORDER BY cbr_no ASC",
+                [tenant_id]
+            )
+
+        return api_response('false', 0, 'success', '', data, '')
     
 
 class GetCbrDetAPI(APIView, UserMixin):
@@ -108,7 +130,8 @@ class GetCbrDetAPI(APIView, UserMixin):
         }
 
         readonly_activitys = RawQueryService.fetch_all(
-            "SELECT id AS activity_id FROM activity_mas WHERE plan_days_edit_flg = 0"
+            "SELECT id AS activity_id FROM activity_mas WHERE plan_days_edit_flg = 0 AND tenant_id = %s",
+            [tenant_id]
         )
         data['readonly_activitys'] = readonly_activitys
 
@@ -300,14 +323,13 @@ def update_eligible_user(plan_mas_id, tenant_id):
         return {'status': False, 'activity_id': None}
 
     # ── fetch config once ─────────────────────────────────────
-    # config = (
-    #     PlCmpConfigModel.objects
-    #     .filter(tenant_id=tenant_id)
-    #     .values('outward_person_id')
-    #     .first()
-    # )
-    # courier_user         = config['outward_person_id'] if config else None
-    courier_user = 22
+    config = (
+        PlCmpConfigModel.objects
+        .filter(tenant_id=tenant_id)
+        .values('outward_person_id')
+        .first()
+    )
+    courier_user         = config['outward_person_id'] if config else None   
     file_hand_over_person = None   # map to your config field if exists
     grey_booking_person   = None   # map to your config field if exists
 
@@ -679,23 +701,22 @@ class AddPlanningAPI(APIView, UserMixin):
                 act_entry_date = cbr.created_time.date() if cbr.created_time else None
 
                 # ── 4. first_activity for this company ────────────────
-                # if cmp_id and cmp_id != 0:
-                #     config = (
-                #         PlCmpConfigModel.objects
-                #         .filter(cmp_id=cmp_id, tenant_id=tenant_id)
-                #         .values('first_activity_id')
-                #         .first()
-                #     )
-                # else:
-                #     config = (
-                #         PlCmpConfigModel.objects
-                #         .filter(tenant_id=tenant_id)
-                #         .values('first_activity_id')
-                #         .first()
-                #     )
-                # first_activity_id = config['first_activity_id'] if config else None
-
-                first_activity_id = None
+                if cmp_id and cmp_id != 0:
+                    config = (
+                        PlCmpConfigModel.objects
+                        .filter(cmp_id=cmp_id, tenant_id=tenant_id)
+                        .values('first_activity_id')
+                        .first()
+                    )
+                else:
+                    config = (
+                        PlCmpConfigModel.objects
+                        .filter(tenant_id=tenant_id)
+                        .values('first_activity_id')
+                        .first()
+                    )
+                first_activity_id = config['first_activity_id'] if config else None
+          
 
                 # ── 5. color-wise PO details for CBR ─────────────────
                 # color_wise = list(
@@ -1101,7 +1122,7 @@ class GetPlanningAPI(APIView, UserMixin):
             'weekly_holiday':          '',
             'readonly_activitys':      list(
                 ActivityMas.objects
-                .filter(plan_days_edit_flg=0)
+                .filter(plan_days_edit_flg=0, tenant_id=tenant_id)
                 .values('id')
             ),
             'removedIds':              [],
@@ -1362,7 +1383,22 @@ class UpdateManualPlanningDatesAPI(APIView, UserMixin):
                     .get(id=postdata['cbr_id'], tenant_id=tenant_id)
                 )
                 act_entry_date    = cbr.created_time.date() if cbr.created_time else None
-                first_activity_id = None  # wire up PlCmpConfigModel when ready
+
+                if cbr.cmp_id and cbr.cmp_id != 0:
+                    config = (
+                        PlCmpConfigModel.objects
+                        .filter(cmp_id=cbr.cmp_id, tenant_id=tenant_id)
+                        .values('first_activity_id')
+                        .first()
+                    )
+                else:
+                    config = (
+                        PlCmpConfigModel.objects
+                        .filter(tenant_id=tenant_id)
+                        .values('first_activity_id')
+                        .first()
+                    )
+                first_activity_id = config['first_activity_id'] if config else None              
 
                 # ── update / create entry dets ────────────────────────
                 for item in postdata.get('template_activity_det', []):
