@@ -7,3 +7,4 @@ class TermsAndConditionSerializer(serializers.ModelSerializer):
     class Meta:
         model = TermsAndCondition
         fields = "__all__"
+        read_only_fields = ['version']

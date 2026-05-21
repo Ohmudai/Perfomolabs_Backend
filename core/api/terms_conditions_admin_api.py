@@ -45,7 +45,7 @@ class TermsAndConditionAPI(APIView):
             if (error_response):
                 return error_response
             queryset = TermsAndCondition.objects.filter(
-                 deleted_at__isnull=True , is_active=True
+                 deleted_at__isnull=True 
                 )
             
             if id:
@@ -84,19 +84,23 @@ class TermsAndConditionAPI(APIView):
                 last_terms = TermsAndCondition.objects.filter(
                 company_id=company_id,
                 deleted_at__isnull=True
-                 ).order_by('-id').first()
-                base_version = request.data.get("version")
-                version= base_version
-                count = 1
+                 ).order_by('-version').first()
+                # base_version = request.data.get("version")
+                # version= base_version
+                # count = 1
                 was_modified = False
                 # Check if version already exists for same company
+                if last_terms:
+                    base_version = last_terms.version +1
+                else:
+                    base_version = 1
+                version= base_version
                 while TermsAndCondition.objects.filter(
                      company_id=company_id,
                      version=version,
                     deleted_at__isnull=True
                     ).exists():
-                        version = f"{base_version}.{count}"
-                        count += 1
+
                         was_modified=True
             # Make previous terms inactive for same company
                 TermsAndCondition.objects.filter(
@@ -127,26 +131,31 @@ class TermsAndConditionAPI(APIView):
             admin_user, error_response = self.get_admin_user(request)
             if (error_response):
                 return error_response
+            was_modified = False
             
             terms = TermsAndCondition.objects.filter(id=id, deleted_at__isnull=True).first()
             if not terms:
                 return Response({"error": "Terms and conditions not found"}, status=404)
+            else:
+                version=terms.version+1
+                was_modified = True
             company_id = terms.company_id
             
-            base_version = request.data.get("version")
-            version= base_version
-            count = 1
-            was_modified = False
+            # base_version = request.data.get("version")
+            # version= base_version
+            # count = 1
+            
                 # Check if version already exists for same company
-            while TermsAndCondition.objects.filter(
-                     company_id=company_id,
-                     version=version,
-                    deleted_at__isnull=True,
-                    is_active=True
-                    ).exists():
-                        version = f"{base_version}.{count}"
-                        count += 1
-                        was_modified=True
+            # while TermsAndCondition.objects.filter(
+            #          company_id=company_id,
+            #          version=terms.version,
+            #         deleted_at__isnull=True,
+            #         is_active=True
+            #         ).exists():
+            #             version = f"{base_version}.{count}"
+            #             count += 1
+            #             version = terms.version + 1
+            #             was_modified=True
         
             
             serializer = TermsAndConditionSerializer(terms, data=request.data, partial=True)
