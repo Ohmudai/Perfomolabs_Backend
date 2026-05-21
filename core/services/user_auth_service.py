@@ -173,6 +173,7 @@ class UserAuthService:
                 "favicon": str(user.company.favicon) if user.company else None,
                 "role": str(user.role.type).lower() if user.role else None,
                 "is_active": str(user.is_active).lower() if user.is_active else None,
+                "company_id": user.company_id,
                 "role_id" : user.role_id,
                 "menu_rights" : menu_serializer.data
             }
