@@ -30,7 +30,7 @@ class TermsAndCondition(models.Model):
 
     content = models.TextField()
 
-    version = models.CharField(max_length=50)
+    version = models.PositiveIntegerField(default=1)
 
     is_active = models.BooleanField(default=True)
 
