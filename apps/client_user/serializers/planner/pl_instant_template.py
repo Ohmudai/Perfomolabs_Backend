@@ -36,6 +36,10 @@ class PlInstantTemplateActivitySerializer(serializers.ModelSerializer):
         source='activity.activity_behavior',
         read_only=True
     )
+    activity_type = serializers.CharField(
+        source='activity.activity_type',
+        read_only=True
+    )
 
     responsible_id = serializers.CharField(
         source='activity.responsible_id.id',
@@ -62,6 +66,7 @@ class PlInstantTemplateActivitySerializer(serializers.ModelSerializer):
             'updated_by',
             'responsible_users',
             'activity_behavior',
+            'activity_type',
         ]
         extra_kwargs = {
             'created_time': {'required': False},

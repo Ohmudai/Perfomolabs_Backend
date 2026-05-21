@@ -16,6 +16,43 @@ def get_max_task_no():
 
     return max_no + 1 if max_no else 1
 
+def update_issue_entry_id(id):
+
+    query = "select id, activity_behavior,activity_id, src_activity_id, instant_mas_id from pl_user_instant_det where  id = %s;"
+
+    data = RawQueryService.fetch_all(query, [id])
+
+    if not data:
+        return
+
+    actBehavior = data[0]
+
+    issue_entry_id = 0 
+
+    if actBehavior['activity_behavior'] == 'normal' :
+
+      issue_entry_id = actBehavior['id']
+    
+    elif actBehavior['activity_behavior'] == 'internal_issue' :
+
+        q1 = "select id as issue_entry_id from pl_user_instant_det where  instant_mas_id = %s and src_activity_id = %s;"
+
+        issue_data = RawQueryService.fetch_one(q1, [actBehavior['instant_mas_id'], actBehavior['activity_id']])
+
+        issue_entry_id = issue_data['issue_entry_id']
+
+    elif actBehavior['activity_behavior'] == 'internal_receipt' :
+
+        q2 = "select id as issue_entry_id from pl_user_instant_det where  instant_mas_id = %s and activity_id = %s;"
+
+        rec_data = RawQueryService.fetch_one(q2, [actBehavior['instant_mas_id'], actBehavior['src_activity_id']])
+        
+        issue_entry_id = rec_data['issue_entry_id']
+
+    PlUserInstantDetModel.objects.filter(id=id).update(issue_entry_id=issue_entry_id)
+    
+
+
 
 def update_task_status(id):
 

@@ -7,7 +7,7 @@ from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
 from django.db.models.expressions import RawSQL
 
 from apps.client_user.serializers.planner.pl_instant_template import GetUserDataSerializer 
-from apps.client_user.services.instant_task_service import  update_task_status
+from apps.client_user.services.instant_task_service import  update_task_status, update_issue_entry_id
 
 
 
@@ -18,11 +18,14 @@ class InstantTaskDetSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.first_name',read_only=True)
     scan_by = serializers.CharField(source='eligible_user.first_name',read_only=True)
     
+    
     responsible_users = serializers.SerializerMethodField(read_only=True)
+    activity_behavior = serializers.CharField(required=False)
+    activity_type = serializers.CharField(required=False)
 
     class Meta:
         model  = PlInstantTaskDetModel
-        fields = ['id', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity', 'eligible_user', 'instant_mas_id', 'user', 'plan_end_date', 'plan_st_date','src_activity','step','tenant', 'task_name','responsible_users','user_name','scan_by']
+        fields = ['id', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity', 'eligible_user', 'instant_mas_id', 'user', 'plan_end_date', 'plan_st_date','src_activity','step','tenant', 'task_name','responsible_users','user_name','scan_by','activity_behavior','activity_type']
 
         extra_kwargs = {
             'created_time': {'required': False},
@@ -79,39 +82,32 @@ class InstantTaskMasSerializer(serializers.ModelSerializer):
 
         instant_mas = PlInstantTaskMasModel.objects.create(**validated_data)
 
-        saved_ids = {}
-
         PlUserInstantDetModel.objects.filter(instant_mas=instant_mas).delete() 
+
+        Task_ids = []
 
         for tk in instant_list :
             validated_data.pop('responsible_users ',[])
+            
+            activity_behavior = tk.pop('activity_behavior', None)
+            activity_type = tk.pop('activity_type', None)
+
+
 
             PlInstantTaskDetModel.objects.create(instant_mas=instant_mas, **tk)
 
             if team.approval_required == False :
 
+
+                tk['activity_behavior'] = activity_behavior
+                tk['activity_type'] = activity_type
                 obj = PlUserInstantDetModel.objects.create(instant_mas=instant_mas, **tk)
                 
-                update_task_status(obj.id); 
+                update_task_status(obj.id)
+                Task_ids.append(obj.id)
 
-                
-                saved_ids[tk['step']] = obj.id
-
-
-    
-        if team.approval_required == False :
-
-            steps = list(saved_ids.keys())
-
-            first_step_id = saved_ids[steps[0]]
-
-            for i in range(0, len(steps), 2):
-                if i + 1 < len(steps):
-                    id1 = saved_ids[steps[i]]
-                    id2 = saved_ids[steps[i + 1]]
-
-                    PlUserInstantDetModel.objects.filter(id = id1).update(issue_entry_id = id2,qr_id = first_step_id)
-                    PlUserInstantDetModel.objects.filter(id = id2).update(issue_entry_id = id1,qr_id = first_step_id)
+        for ti in Task_ids :
+            update_issue_entry_id(ti)
 
         return instant_mas
     
@@ -132,13 +128,16 @@ class InstantTaskMasSerializer(serializers.ModelSerializer):
         instance.save()
 
         # Update/Create child rows
-
-        
-        saved_ids = {}
-
+       
         PlUserInstantDetModel.objects.filter(instant_mas=instance).delete() 
 
+        Task_ids = []
+
         for item in instant_list:
+            
+            activity_behavior = item.pop('activity_behavior', None)
+            activity_type = item.pop('activity_type', None)
+
 
             item.pop('responsible_users', None)
 
@@ -167,30 +166,21 @@ class InstantTaskMasSerializer(serializers.ModelSerializer):
 
 
             if team.approval_required == False :
+                
+                item['activity_behavior'] = activity_behavior
+                item['activity_type'] = activity_type
+
                 obj = PlUserInstantDetModel.objects.create(
                 instant_mas=instance,
                     **item
                 )
                 
-                update_task_status(obj.id); 
-
-                # use step as key
-                saved_ids[item['step']] = obj.id
+                update_task_status(obj.id)                 
+                Task_ids.append(obj.id)
         
-        if team.approval_required == False :
-            
-            steps = list(saved_ids.keys())
-
-            first_step_id = saved_ids[steps[0]]
-
-            for i in range(0, len(steps), 2):
-                if i + 1 < len(steps):
-                    id1 = saved_ids[steps[i]]
-                    id2 = saved_ids[steps[i + 1]]
-                    
-                    PlUserInstantDetModel.objects.filter(id = id1).update(issue_entry_id = id2,qr_id = first_step_id)
-                    PlUserInstantDetModel.objects.filter(id = id2).update(issue_entry_id = id1,qr_id = first_step_id)
-                    
+        for ti in Task_ids :
+            update_issue_entry_id(ti)
+        
         return instance
 
 class InstantTaskMasListSerializer(serializers.ModelSerializer):

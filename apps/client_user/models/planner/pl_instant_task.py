@@ -26,6 +26,8 @@ class PlInstantTaskMasModel(models.Model):
 
     completed = models.CharField(max_length=255, blank=True)
     buyer_status = models.CharField(max_length=255, blank=True)
+    remarks = models.CharField(max_length=255, blank=True)
+    cc_no = models.CharField(max_length=100, blank=True)
 
     created_time = models.DateTimeField(auto_now_add=True) 
     updated_time = models.DateTimeField(auto_now=True)

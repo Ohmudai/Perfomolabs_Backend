@@ -16,8 +16,9 @@ from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDet
 from apps.client_user.serializers.planner.pl_instant_template import  PlInstantTemplateActivitySerializer
 from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasSerializer
 from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasListSerializer, InstantTaskMasListAppSerializer
+from apps.client_user.serializers.planner.pl_instant_task_cmp import  InstantTaskCmpSerializer, UserTaskDetSerializer , InstantTaskDetSerializer
 
-from apps.client_user.services.instant_task_service import  update_task_status
+from apps.client_user.services.instant_task_service import  update_task_status, update_issue_entry_id
 
 from core.services.api_response import api_response
 from apps.client_user.services.instant_task_service import get_max_task_no
@@ -182,42 +183,22 @@ class UpdateApp(APIView, UserMixin):
 
             PlInstantTaskMasModel.objects.filter(id=plan_id).update(approved=1)
 
-            query = "select instant_mas_id, step, user_id, activity_id,(select activity_behavior from activity_mas where id = pl_instant_task_det.activity_id) as activity_behavior, plan_st_date, plan_end_date, eligible_user_id from pl_instant_task_det where instant_mas_id = %s;"
+            query = "select instant_mas_id, step, user_id, activity_id,(select activity_behavior from activity_mas where id = pl_instant_task_det.activity_id) as activity_behavior,(select activity_type from activity_mas where id = pl_instant_task_det.activity_id) as activity_type, plan_st_date, plan_end_date, eligible_user_id from pl_instant_task_det where instant_mas_id = %s;"
 
             data = RawQueryService.fetch_all(query, [plan_id])
             
-            saved_ids = {}
-
             for index, dt in enumerate(data):
-
-                if dt['activity_behavior'] == 'normal' :
-                    dt['src_activity_id'] = dt['activity_id']
-
-                if dt['activity_behavior'] == 'internal_issue' :
-                    dt['src_activity_id'] = dt['activity_id']
-
-                if dt['activity_behavior'] == 'internal_receipt' :
+                if index == 0 :
+                     dt['src_activity_id'] = dt['activity_id']
+                else :
                     dt['src_activity_id'] = data[index - 1]['activity_id']
 
                 dt['tenant_id'] = tenant_id
 
                 obj = PlUserInstantDetModel.objects.create(instant_mas=instant_mas, **dt)
                 
-                update_task_status(obj.id); 
-                
-                saved_ids[dt['step']] = obj.id
-            
-            steps = list(saved_ids.keys())
-
-            first_step_id = saved_ids[steps[0]]
-
-            for i in range(0, len(steps), 2):
-                if i + 1 < len(steps):
-                    id1 = saved_ids[steps[i]]
-                    id2 = saved_ids[steps[i + 1]]
-
-                    PlUserInstantDetModel.objects.filter(id = id1).update(issue_entry_id = id2,qr_id = first_step_id)
-                    PlUserInstantDetModel.objects.filter(id = id2).update(issue_entry_id = id1,qr_id = first_step_id)
+                update_task_status(obj.id);                 
+                update_issue_entry_id(obj.id);                 
 
             return api_response('true','', 'success','Instant Task Approved Successfully', '','',200)
 
@@ -234,3 +215,201 @@ class UpdateApp(APIView, UserMixin):
             PlUserInstantDetModel.objects.filter(instant_mas_id=plan_id).delete()
            
             return api_response('true','', 'success','Instant Task Rejected Successfully', '','',200)
+
+
+class GetInstantMasCompData(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+          
+        RawData = PlInstantTaskMasModel.objects.select_related(
+        'team','buyer', 'instant_style', 'template').get(id = id, tenant_id = tenant_id)
+        
+        serializer = InstantTaskCmpSerializer(RawData)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
+class getActivityInfo(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request, id,type):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+          
+        RawData = PlUserInstantDetModel.objects.select_related(
+        'activity','eligible_user', 'instant_mas', 'src_activity').get(id = id, tenant_id = tenant_id)
+        
+        serializer = UserTaskDetSerializer(RawData)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
+    
+
+class StartITask(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+
+        post_data = request.data
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        save_id = post_data.get('id')
+        complete_date = timezone.now()
+
+        some_src_not_finished = False
+        src_act_name = False
+
+        if post_data.get('step') != 1 :
+
+            query = "select src_activity_id ,(select name from activity_mas where id = pl_user_instant_det.activity_id) as activity_name, act_st_date, act_end_date from pl_user_instant_det where instant_mas_id = %s and activity_id = %s and (select type from activity_mas where id = pl_user_instant_det.activity_id) != 'sourcing' and completed = %s;"
+
+            preActData = RawQueryService.fetch_all(query, [post_data.get('instant_mas_id'), post_data.get('src_activity_id'),0])
+
+            for pre in preActData :
+
+                if some_src_not_finished == False :
+
+                    if pre['act_end_date'] == None :
+
+                        some_src_not_finished = True
+                        src_act_name = pre['activity_name']
+
+        if some_src_not_finished :
+            
+            return api_response('true','', 'warning', src_act_name + ' not Closed', '','',200)
+        
+        else :
+
+            
+            if post_data.get('activity_type') == 'finish_only' : 
+
+                if post_data.get('activity_behavior') == 'internal_issue' :
+
+                    PlUserInstantDetModel.objects.filter(id=save_id).update(act_st_date = complete_date, act_end_date = complete_date, completed = 1)
+
+                    PlUserInstantDetModel.objects.filter(issue_entry_id=save_id).update(act_st_date = complete_date)
+                  
+                    update_task_status(save_id);  
+                
+                else :
+                    
+                    PlUserInstantDetModel.objects.filter(id=save_id).update(act_st_date = complete_date, act_end_date = complete_date, completed = 1)
+                    
+
+            return api_response('true','', 'success','Done', '','',200)
+class RejectITask(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+
+        post_data = request.data
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        save_id = post_data.get('id')
+        reject_cnt = post_data.get('reject_cnt')
+        complete_date = timezone.now()
+
+        some_src_not_finished = False
+        src_act_name = False
+
+        if post_data.get('step') != 1 :
+
+            query = "select src_activity_id ,(select name from activity_mas where id = pl_user_instant_det.activity_id) as activity_name, act_st_date, act_end_date from pl_user_instant_det where instant_mas_id = %s and activity_id = %s and (select type from activity_mas where id = pl_user_instant_det.activity_id) != 'sourcing' and completed = %s;"
+
+            preActData = RawQueryService.fetch_all(query, [post_data.get('instant_mas_id'), post_data.get('src_activity_id'),0])
+
+            for pre in preActData :
+
+                if some_src_not_finished == False :
+
+                    if pre['act_end_date'] == None :
+
+                        some_src_not_finished = True
+                        src_act_name = pre['activity_name']
+
+        if some_src_not_finished :
+            
+            return api_response('true','', 'warning', src_act_name + ' not Closed', '','',200)
+        
+        else :
+
+            PlUserInstantDetModel.objects.filter(issue_entry_id=save_id).update(act_st_date = None, act_end_date = None, completed = 0)
+
+            PlUserInstantDetModel.objects.filter(id=save_id).update(act_st_date = None , reject_cnt = reject_cnt + 1)
+            
+            update_task_status(save_id);                                  
+
+            return api_response('true','', 'success','Done', '','',200)
+        
+
+class GetTaskInfo(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+          
+        RawData = PlUserInstantDetModel.objects.get(id = id, tenant_id = tenant_id)
+
+        serializer = InstantTaskDetSerializer(RawData)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
+    
+
+class UpdateITask(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+
+        post_data = request.data
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        save_id = post_data.get('id')
+        remarks = post_data.get('remarks')
+        cc_no = post_data.get('cc_no')
+        buyer_status = post_data.get('buyer_status')
+        complete_date = timezone.now()
+
+
+        if post_data.get('status') != 'rejected' :
+            
+            PlInstantTaskMasModel.objects.filter(id=post_data.get('instant_mas_id')).update(completed = 1, remarks = remarks, cc_no = cc_no, buyer_status = buyer_status)
+
+            PlUserInstantDetModel.objects.filter(id=save_id).update(act_end_date = complete_date,act_st_date = complete_date, completed = 1)
+
+        else : 
+            
+            PlInstantTaskMasModel.objects.filter(id=post_data.get('instant_mas_id')).update(completed = 1, remarks = remarks,  buyer_status = buyer_status)
+
+            PlUserInstantDetModel.objects.filter(issue_entry_id=save_id).update(act_end_date = complete_date,act_st_date = complete_date, completed = 1, reject_cnt = 1)            
+
+    
+        return api_response('true','', 'success','Task updated', '','',200)
+        

@@ -7,11 +7,11 @@ from apps.client_user.models.Common.activity_mas import ActivityMas
 class PlUserInstantDetModel(models.Model):
 
     step = models.IntegerField(null=True, blank=True)
-    issue_entry_id = models.IntegerField(null=True, blank=True)
-    revised_id = models.IntegerField(null=True, blank=True)
+    issue_entry_id = models.IntegerField(null=True, blank=True,default=0)
+    revised_id = models.IntegerField(null=True, blank=True,default=0)
     qr_id = models.IntegerField(null=True, blank=True)
-    completed = models.IntegerField(null=True, blank=True)
-    reject_cnt = models.IntegerField(null=True, blank=True)
+    completed = models.IntegerField(null=True, blank=True, default=0)
+    reject_cnt = models.IntegerField(null=True, blank=True,default=0)
     activity_behavior = models.CharField(null=True, blank=True,max_length=100)
     activity_type = models.CharField(null=True, blank=True,max_length=100)
     plan_st_date = models.DateField(null=True, blank=True)
