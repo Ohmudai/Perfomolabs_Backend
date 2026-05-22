@@ -191,7 +191,7 @@ from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, Te
 
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
 
-from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, StartITask, RejectITask, GetTaskInfo, UpdateITask
+from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, StartITask, RejectITask, GetTaskInfo, UpdateITask, ListUserInstantTasks
 
 # Karthii-planner
 # Karthii-planner
@@ -999,6 +999,9 @@ urlpatterns = [
     path('api/planner/get_itask_cmp/<int:id>/',          GetInstantMasCompData.as_view()),
     path('api/planner/get_task_info/<int:id>/',          GetTaskInfo.as_view()),
     path('api/planner/get_act_info/<int:id>/<str:type>/',          getActivityInfo.as_view()),
+
+    
+    path('api/planner/list_usertasks/',          ListUserInstantTasks.as_view()), 
 
     # Karthik - planner
     # Karthik - planner

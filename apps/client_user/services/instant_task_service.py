@@ -16,6 +16,24 @@ def get_max_task_no():
 
     return max_no + 1 if max_no else 1
 
+
+def get_color_css(status):
+      
+    if status in ['OnTime', 'Upcoming', 'Today']:
+        return 'background-color: #FFE352; color:black'
+
+    elif status in ['Delay', 'Over Delay']:
+        return 'background-color: #FF6B6B; color:white'
+
+    elif status in ['Delay Completed', 'Over Delay Completed']:
+        return 'background-color: #FFB367; color:black'
+
+    elif status == 'OnTime Completed':
+        return 'background-color: #28A745; color:black'
+
+    return ''
+
+
 def update_issue_entry_id(id):
 
     query = "select id, activity_behavior,activity_id, src_activity_id, instant_mas_id from pl_user_instant_det where  id = %s;"

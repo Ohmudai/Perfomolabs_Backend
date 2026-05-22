@@ -15,10 +15,10 @@ from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDet
 
 from apps.client_user.serializers.planner.pl_instant_template import  PlInstantTemplateActivitySerializer
 from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasSerializer
-from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasListSerializer, InstantTaskMasListAppSerializer
+from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasListSerializer, InstantTaskMasListAppSerializer, UserInstantTasksSerializer
 from apps.client_user.serializers.planner.pl_instant_task_cmp import  InstantTaskCmpSerializer, UserTaskDetSerializer , InstantTaskDetSerializer
 
-from apps.client_user.services.instant_task_service import  update_task_status, update_issue_entry_id
+from apps.client_user.services.instant_task_service import  update_task_status, update_issue_entry_id, get_color_css
 
 from core.services.api_response import api_response
 from apps.client_user.services.instant_task_service import get_max_task_no
@@ -412,4 +412,27 @@ class UpdateITask(APIView, UserMixin):
 
     
         return api_response('true','', 'success','Task updated', '','',200)
+
+class ListUserInstantTasks(APIView):
+
+    def post(self, request):
+
+        queryset = PlUserInstantDetModel.objects.all().order_by('id').filter(completed=0)
         
+        search =  request.POST.get('search')
+
+        if search:
+            queryset = queryset.filter(Q(grn_no__icontains=search))
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = UserInstantTasksSerializer(result_page, many=True)
+
+        for dt in serializer.data : 
+
+            dt['status_css'] = get_color_css(dt['status'])
+        
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
