@@ -27,8 +27,8 @@ class PlTemplateMas(models.Model):
 
 
 class PlTemplateActivity(models.Model):
-    template_mas  = models.ForeignKey(PlTemplateMas, on_delete=models.CASCADE, related_name='activities')
-    activity      = models.ForeignKey(ActivityMas, on_delete=models.CASCADE, related_name='template_activities')
+    template_mas  = models.ForeignKey(PlTemplateMas, on_delete=models.CASCADE, related_name='activities',db_column='template_mas_id')
+    activity      = models.ForeignKey(ActivityMas, on_delete=models.CASCADE, related_name='template_activities',db_column='activity_id')
     duration      = models.IntegerField(null=True, blank=True)
     no_of_pcs     = models.IntegerField(null=True, blank=True)
 
@@ -38,7 +38,8 @@ class PlTemplateActivity(models.Model):
         on_delete    = models.SET_NULL,
         related_name = 'src_template_activities',
         null         = True,
-        blank        = True
+        blank        = True,
+        db_column='src_activity_id',
     )
 
     sub_srcs      = models.CharField(max_length=255, null=True, blank=True)
