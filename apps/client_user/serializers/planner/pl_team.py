@@ -8,7 +8,7 @@ class TeamsSerializer(serializers.ModelSerializer):
     class Meta:
         model  = TeamsMasModel
         fields = [
-            'id', 'name', 'status', 'created_time', 'updated_time', 'created_by', 'updated_by',
+            'id', 'name', 'status', 'created_time', 'updated_time', 'created_by', 'updated_by','approval_required'
         ]
         read_only_fields = ['id', 'created_time', 'updated_time']
 

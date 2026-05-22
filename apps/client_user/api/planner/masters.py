@@ -128,8 +128,8 @@ class GetTeamsSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        query = "SELECT id AS value, name FROM pl_team_mas WHERE status = %s AND tenant_id = %s;"
-        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        query = "SELECT id AS value, name FROM pl_team_mas WHERE status = %s;"
+        data  = RawQueryService.fetch_all(query, [1])
         return api_response('false', '', 'success', '', data, '', 200)
     
 
@@ -143,7 +143,7 @@ class GetUserSBPl(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        query = "SELECT user_id AS value, username as name FROM users WHERE is_active = %s AND tenant_id = %s;"
+        query = "SELECT user_id AS value, concat(first_name,' ', last_name) as name FROM users WHERE is_active = %s AND tenant_id = %s;"
         data  = RawQueryService.fetch_all(query, [1, tenant_id])
         return api_response('false', '', 'success', '', data, '', 200)
     
@@ -265,3 +265,17 @@ class IstyleSB(APIView, UserMixin):
         data  = RawQueryService.fetch_all(query, [1, tenant_id])
         return api_response('false', '', 'success', '', data, '', 200)
     
+
+class GetITemplateSB(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        query = "SELECT id AS value, name FROM pl_instant_template_mas WHERE status = %s AND tenant_id = %s;"
+        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        return api_response('false', '', 'success', '', data, '', 200)
