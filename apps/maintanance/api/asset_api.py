@@ -563,7 +563,7 @@ class AssetDetailAPI(APIView):
         }, status=200)
 
 
-# ================= SUPPORTING APIs =================
+# SUPPORTING APIs
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetCategoryListAPI(APIView):
@@ -733,7 +733,7 @@ class UserListAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
         
-# ================= USER MASTER CRUD =================
+# USER MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class UserMasterListCreateAPI(APIView):
@@ -1091,7 +1091,7 @@ class UserMasterDetailAPI(APIView):
             'toast': 'true', 'type': 'success'
         }, status=200)
 
-# ================= UTILITY APIs =================
+# UTILITY APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class GenerateAssetTagAPI(APIView):
@@ -1304,7 +1304,7 @@ class AssetDocumentDeleteAPI(APIView):
             }, status=404)
 
 
-# ================= DEPRECIATION APIs =================
+# DEPRECIATION APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CalculateDepreciationAPI(APIView):
@@ -1430,7 +1430,7 @@ class DepreciationHistoryAPI(APIView):
             }, status=400)
 
 
-# ================= PURCHASE ORDER VALIDATION =================
+# PURCHASE ORDER VALIDATION 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ValidatePurchaseOrderAPI(APIView):
@@ -1479,7 +1479,7 @@ class ValidatePurchaseOrderAPI(APIView):
             }, status=400)
 
 
-# ================= BULK UPLOAD API =================
+# BULK UPLOAD API 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetBulkUploadAPI(APIView):
@@ -1746,7 +1746,7 @@ class AssetBulkUploadAPI(APIView):
             return JsonResponse({'status': False, 'message': f'Server Error during upload: {str(e)}'}, status=400)
 
 
-# ================= ASSET REQUISITION API =================
+# ASSET REQUISITION API 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionAPI(APIView):
     permission_classes = [AllowAny]
@@ -1828,7 +1828,7 @@ class AssetRequisitionAPI(APIView):
                 'message': str(e), 'status': False, 'toast': 'true', 'type': 'error'
             }, status=400)
 
-# ================= ASSET TRANSFER / MOVEMENT API =================
+# ASSET TRANSFER / MOVEMENT API
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetTransferAPI(APIView):
     permission_classes = [AllowAny]
@@ -2111,7 +2111,7 @@ class AssetTransferDetailAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ================= REQUISITION DETAIL API =================
+# REQUISITION DETAIL API
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionDetailAPI(APIView):
     permission_classes = [AllowAny]
@@ -2175,7 +2175,7 @@ class AssetRequisitionDetailAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ================= DYNAMIC REPORT API =================
+# DYNAMIC REPORT API 
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -2297,7 +2297,7 @@ class AssetReportAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-# ================= ASSET ALLOCATION / STOCK CHECK API =================
+# ASSET ALLOCATION / STOCK CHECK API 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AvailableAssetListAPI(APIView):
@@ -2515,7 +2515,7 @@ class AssetTransferApprovalAPI(APIView):
 
 
 
-# ================= REQUISITION APPROVAL API =================
+# REQUISITION APPROVAL API
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionApprovalAPI(APIView):
     """
@@ -2585,7 +2585,7 @@ class AssetRequisitionApprovalAPI(APIView):
         """Approve or reject a requisition (role-gated)"""
         from django.db import transaction
 
-        # ── Authorisation ─────────────────────────────────────────────────────
+        # Authorisation 
         acting_role, auth_error = self._get_acting_role(request)
         if auth_error:
             return auth_error
@@ -2595,7 +2595,7 @@ class AssetRequisitionApprovalAPI(APIView):
                 'message': 'You do not have permission to approve or reject requisitions.',
                 'status': False, 'toast': 'true', 'type': 'error'
             }, status=403)
-        # ─────────────────────────────────────────────────────────────────────
+        
 
         try:
             data = parse_request_data(request)
@@ -2691,7 +2691,7 @@ class AssetRequisitionApprovalAPI(APIView):
             return JsonResponse({'message': str(e), 'status': False}, status=400)
 
 
-# ================= PURCHASE ORDER HELPERS =================
+# PURCHASE ORDER HELPERS 
 
 def _amount_to_words(amount):
     """Convert numeric amount to Indian-format words (e.g. 1,25,500 → One Lakh Twenty Five Thousand Five Hundred Rupees Only)."""
@@ -2792,7 +2792,7 @@ def _recalculate_po_summary(po):
     ])
 
 
-# ================= PURCHASE ORDER APIs =================
+# PURCHASE ORDER APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PurchaseOrderListCreateAPI(APIView):
@@ -3139,9 +3139,9 @@ class GeneratePONumberAPI(APIView):
             return JsonResponse({'message': str(e), 'status': False}, status=400)
 
 
-# ================= INVENTORY WORKFLOW APIs =================
+# INVENTORY WORKFLOW APIs 
 
-# ── PO Approve ────────────────────────────────────────────────────────────────
+# PO Approve 
 @method_decorator(csrf_exempt, name='dispatch')
 class POApproveAPI(APIView):
     """
@@ -3187,7 +3187,7 @@ class POApproveAPI(APIView):
         })
 
 
-# ── GRN APIs ──────────────────────────────────────────────────────────────────
+# GRN APIs 
 @method_decorator(csrf_exempt, name='dispatch')
 class GRNListCreateAPI(APIView):
     """
@@ -3346,7 +3346,7 @@ class GRNDetailAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ── QC APIs ───────────────────────────────────────────────────────────────────
+# QC APIs 
 @method_decorator(csrf_exempt, name='dispatch')
 class QCInspectAPI(APIView):
     """
@@ -3511,7 +3511,7 @@ class QCInspectAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ── Stock API ─────────────────────────────────────────────────────────────────
+# Stock API
 @method_decorator(csrf_exempt, name='dispatch')
 class InventoryStockAPI(APIView):
     """
@@ -3545,7 +3545,7 @@ class InventoryStockAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ── GI APIs ───────────────────────────────────────────────────────────────────
+# GI APIs 
 @method_decorator(csrf_exempt, name='dispatch')
 class GoodsIssueListCreateAPI(APIView):
     """
@@ -3658,7 +3658,7 @@ class GoodsIssueListCreateAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ================= PURCHASE REQUISITION (ASSET) APIs =================
+# PURCHASE REQUISITION (ASSET) APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PurchaseRequisitionListCreateAPI(APIView):

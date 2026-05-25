@@ -135,7 +135,7 @@ class AssetMovementSerializer(serializers.ModelSerializer):
         return None
 
 
-# ================= REQUISITION SERIALIZERS =================
+# REQUISITION SERIALIZERS
 
 class AssetRequisitionItemSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='asset_category.name', read_only=True)
@@ -179,7 +179,7 @@ class AssetRequisitionSerializer(serializers.ModelSerializer):
         return None
 
 
-# ================= MAIN ASSET SERIALIZERS =================
+# MAIN ASSET SERIALIZERS 
 
 class AssetListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for list view"""
@@ -367,7 +367,7 @@ class AssetSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
 
-# ================= AMC CONTRACT SERIALIZER =================
+# AMC CONTRACT SERIALIZER
 
 class AMCContractSerializer(serializers.ModelSerializer):
     vendor_name = serializers.CharField(source='vendor.name', read_only=True, default=None)
@@ -394,7 +394,7 @@ class AMCMachineMappingSerializer(serializers.ModelSerializer):
         ]
 
 
-# ================= DEPRECIATION MASTER SERIALIZER =================
+# DEPRECIATION MASTER SERIALIZER 
 
 class DepreciationMasterSerializer(serializers.ModelSerializer):
     class Meta:
@@ -402,7 +402,7 @@ class DepreciationMasterSerializer(serializers.ModelSerializer):
         fields = ['id', 'method', 'rate', 'description', 'is_active']
 
 
-# ================= ACTIVITY LOG SERIALIZER =================
+# ACTIVITY LOG SERIALIZER
 
 class ActivityLogSerializer(serializers.ModelSerializer):
     class Meta:
@@ -414,7 +414,7 @@ class ActivityLogSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'timestamp']
 
 
-# ================= PURCHASE ORDER SERIALIZERS =================
+#PURCHASE ORDER SERIALIZERS 
 
 class PurchaseOrderItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -510,3 +510,40 @@ class TechnicianMasterSerializer(serializers.ModelSerializer):
             'id', 'technician_id', 'first_name', 'last_name',
             'email', 'phone_number', 'is_active', 'created_at', 'updated_at'
         ]
+
+# CHECKLIST MASTER SERIALIZERS
+
+from apps.maintanance.models import ActivityTemplate, ChecklistMaster, AssetChecklistMapping
+
+class ActivityTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ActivityTemplate
+        fields = ['id', 'name', 'description', 'is_active', 'created_at', 'updated_at']
+
+class ChecklistMasterSerializer(serializers.ModelSerializer):
+    activity_template_name = serializers.CharField(source='activity_template.name', read_only=True, default=None)
+    asset_category_name = serializers.CharField(source='asset_category.name', read_only=True, default=None)
+
+    class Meta:
+        model = ChecklistMaster
+        fields = [
+            'id', 'checklist_id', 'name', 
+            'activity_template', 'activity_template_name',
+            'asset_category', 'asset_category_name',
+            'frequency', 'custom_frequency_days', 'schedule_type',
+            'description', 'status', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'checklist_id', 'created_at', 'updated_at']
+
+class AssetChecklistMappingSerializer(serializers.ModelSerializer):
+    asset_tag = serializers.CharField(source='asset.asset_tag', read_only=True, default=None)
+    checklist_name = serializers.CharField(source='checklist.name', read_only=True, default=None)
+
+    class Meta:
+        model = AssetChecklistMapping
+        fields = [
+            'id', 'asset', 'asset_tag', 
+            'checklist', 'checklist_name', 
+            'is_active', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'created_at', 'updated_at']

@@ -6,13 +6,11 @@ from .asset_api import (
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
-    # Inventory Workflow
     POApproveAPI,
     GRNListCreateAPI, GRNDetailAPI,
     QCInspectAPI,
     InventoryStockAPI,
     GoodsIssueListCreateAPI,
-    # Purchase Requisition (Asset)
     PurchaseRequisitionListCreateAPI, PurchaseRequisitionDetailAPI, GeneratePRNumberAPI,
 )
 

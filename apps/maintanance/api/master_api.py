@@ -19,14 +19,16 @@ from core.models import (Department, Company, Tenant, User)
 
 from apps.maintanance.models import (
     AssetModel, AssetCategory, Vendor, Location, Asset,
-    AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog, TechnicianMaster
+    AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog, TechnicianMaster,
+    ChecklistMaster, ActivityTemplate
 )
 from core.serializers.user_auth_serializer import (DepartmentSerializer)
 
 from apps.maintanance.serializers.asset_serializer import (
     AssetModelSerializer, AssetCategorySerializer, LocationSerializer,
     AMCContractSerializer, AMCMachineMappingSerializer,
-    DepreciationMasterSerializer, ActivityLogSerializer, TechnicianMasterSerializer
+    DepreciationMasterSerializer, ActivityLogSerializer, TechnicianMasterSerializer,
+    ChecklistMasterSerializer, ActivityTemplateSerializer
 )
 
 try:
@@ -91,7 +93,7 @@ def get_default_tenant_and_company(admin_user=None):
     return tenant, company
 
 
-# ================= MODEL NUMBER MASTER CRUD =================
+#  MODEL NUMBER MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ModelNumberMasterListCreateAPI(APIView):
@@ -399,7 +401,7 @@ class ModelNumberMasterDetailAPI(APIView):
         }, status=200)
 
 
-# ================= LOCATION MASTER CRUD =================
+# LOCATION MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class LocationMasterListCreateAPI(APIView):
@@ -612,7 +614,7 @@ class LocationMasterDetailAPI(APIView):
         }, status=200)
 
 
-# ================= DEPARTMENT MASTER CRUD =================
+#  DEPARTMENT MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class DepartmentMasterListCreateAPI(APIView):
@@ -812,7 +814,7 @@ class DepartmentMasterDetailAPI(APIView):
         }, status=200)
 
 
-# ================= BULK UPLOAD: MODEL NUMBER MASTER =================
+#  BULK UPLOAD: MODEL NUMBER MASTER 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ModelNumberBulkUploadAPI(APIView):
@@ -973,7 +975,7 @@ class ModelNumberBulkUploadAPI(APIView):
             }, status=400)
 
 
-# ================= BULK UPLOAD: LOCATION MASTER =================
+#  BULK UPLOAD: LOCATION MASTER 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class LocationBulkUploadAPI(APIView):
@@ -1089,7 +1091,7 @@ class LocationBulkUploadAPI(APIView):
             }, status=400)
 
 
-# ================= HELPER: ACTIVITY LOG =================
+#  HELPER: ACTIVITY LOG 
 
 def log_activity(tenant, user, action, module, record_id=None, data_before=None, data_after=None, description=None):
     """Helper to create activity log entries"""
@@ -1105,10 +1107,10 @@ def log_activity(tenant, user, action, module, record_id=None, data_before=None,
             description=description
         )
     except Exception:
-        pass  # Don't let logging break the main flow
+        pass  
 
 
-# ================= AMC CONTRACT MASTER CRUD =================
+# AMC CONTRACT MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AMCContractListCreateAPI(APIView):
@@ -1267,7 +1269,7 @@ class AMCContractDetailAPI(APIView):
         return JsonResponse({'result': None, 'status': True, 'message': 'AMC Contract deleted', 'toast': 'true', 'type': 'success'}, status=200)
 
 
-# ================= AMC MACHINE MAPPING CRUD =================
+# AMC MACHINE MAPPING CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AMCMachineMappingListCreateAPI(APIView):
@@ -1384,7 +1386,7 @@ class AMCMachineMappingDetailAPI(APIView):
         return JsonResponse({'result': None, 'status': True, 'message': 'Mapping deleted', 'toast': 'true', 'type': 'success'}, status=200)
 
 
-# ================= AMC LOOKUP BY SERIAL NUMBER =================
+#  AMC LOOKUP BY SERIAL NUMBER 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AMCLookupBySerialAPI(APIView):
@@ -1420,7 +1422,7 @@ class AMCLookupBySerialAPI(APIView):
             return JsonResponse({'result': None, 'status': True, 'message': 'No active AMC found for this serial number'}, status=200)
 
 
-# ================= DEPRECIATION MASTER CRUD =================
+# DEPRECIATION MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class DepreciationMasterListCreateAPI(APIView):
@@ -1548,7 +1550,7 @@ class DepreciationMasterDetailAPI(APIView):
         return JsonResponse({'result': None, 'status': True, 'message': 'Deleted', 'toast': 'true', 'type': 'success'}, status=200)
 
 
-# ================= CATEGORY MASTER CRUD =================
+# CATEGORY MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CategoryMasterListCreateAPI(APIView):
@@ -1763,7 +1765,7 @@ class CategoryMasterDetailAPI(APIView):
         return JsonResponse({'result': None, 'status': True, 'message': 'Deleted', 'toast': 'true', 'type': 'success'}, status=200)
 
 
-# ================= ACTIVITY LOG API =================
+# ACTIVITY LOG API 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ActivityLogListAPI(APIView):
@@ -1802,7 +1804,7 @@ class ActivityLogListAPI(APIView):
             return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
 
 
-# ================= TECHNICIAN MASTER CRUD =================
+# TECHNICIAN MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class TechnicianMasterListCreateAPI(APIView):
@@ -1951,3 +1953,168 @@ class GenerateTechnicianIdAPI(APIView):
             })
         except Exception as e:
             return JsonResponse({'message': str(e), 'status': False}, status=400)
+
+
+# ACTIVITY TEMPLATE CRUD 
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ActivityTemplateListCreateAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        try:
+            admin_user, error = get_admin_user(request)
+            if error: return error
+            tenant, _ = get_default_tenant_and_company(admin_user)
+
+            qs = ActivityTemplate.objects.filter(tenant=tenant, is_active=True, deleted_at__isnull=True).order_by('-id')
+            
+            search = request.GET.get('search', '').strip()
+            if search:
+                qs = qs.filter(name__icontains=search)
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(qs, request)
+            serializer = ActivityTemplateSerializer(result_page, many=True)
+            return paginator.get_paginated_response(serializer.data, message='Activity Templates fetched successfully')
+        except Exception as e:
+            return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
+
+    def post(self, request):
+        try:
+            admin_user, error = get_admin_user(request)
+            if error: return error
+            tenant, _ = get_default_tenant_and_company(admin_user)
+
+            data = parse_request_data(request)
+            serializer = ActivityTemplateSerializer(data=data)
+            if serializer.is_valid():
+                obj = serializer.save(tenant=tenant)
+                return JsonResponse({'result': ActivityTemplateSerializer(obj).data, 'status': True, 'message': 'Created', 'toast': 'true', 'type': 'success'}, status=201)
+            return JsonResponse({'result': None, 'status': False, 'message': 'Validation Failed', 'errors': serializer.errors, 'toast': 'true', 'type': 'error'}, status=400)
+        except Exception as e:
+            return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ActivityTemplateDetailAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk, tenant):
+        try:
+            return ActivityTemplate.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+        except ActivityTemplate.DoesNotExist:
+            return None
+
+    def put(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error: return error
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        obj = self.get_object(pk, tenant)
+        if not obj:
+            return JsonResponse({'result': None, 'status': False, 'message': 'Not found', 'toast': 'true', 'type': 'error'}, status=404)
+        
+        data = parse_request_data(request)
+        serializer = ActivityTemplateSerializer(obj, data=data, partial=True)
+        if serializer.is_valid():
+            obj = serializer.save(updated_at=timezone.now())
+            return JsonResponse({'result': ActivityTemplateSerializer(obj).data, 'status': True, 'message': 'Updated', 'toast': 'true', 'type': 'success'}, status=200)
+        return JsonResponse({'result': None, 'status': False, 'message': 'Validation Failed', 'toast': 'true', 'type': 'error'}, status=400)
+
+    def delete(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error: return error
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        obj = self.get_object(pk, tenant)
+        if not obj:
+            return JsonResponse({'result': None, 'status': False, 'message': 'Not found', 'toast': 'true', 'type': 'error'}, status=404)
+        obj.deleted_at = timezone.now()
+        obj.is_active = False
+        obj.save()
+        return JsonResponse({'result': None, 'status': True, 'message': 'Deleted', 'toast': 'true', 'type': 'success'}, status=200)
+
+
+# CHECKLIST MASTER CRUD 
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ChecklistMasterListCreateAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        try:
+            admin_user, error = get_admin_user(request)
+            if error: return error
+            tenant, _ = get_default_tenant_and_company(admin_user)
+
+            qs = ChecklistMaster.objects.filter(tenant=tenant, status='Active', deleted_at__isnull=True).select_related('activity_template', 'asset_category').order_by('-id')
+            
+            search = request.GET.get('search', '').strip()
+            if search:
+                qs = qs.filter(Q(name__icontains=search) | Q(checklist_id__icontains=search))
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(qs, request)
+            serializer = ChecklistMasterSerializer(result_page, many=True)
+            return paginator.get_paginated_response(serializer.data, message='Checklists fetched successfully')
+        except Exception as e:
+            return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
+
+    def post(self, request):
+        try:
+            admin_user, error = get_admin_user(request)
+            if error: return error
+            tenant, _ = get_default_tenant_and_company(admin_user)
+
+            data = parse_request_data(request)
+            serializer = ChecklistMasterSerializer(data=data)
+            if serializer.is_valid():
+                obj = serializer.save(tenant=tenant)
+                return JsonResponse({'result': ChecklistMasterSerializer(obj).data, 'status': True, 'message': 'Created', 'toast': 'true', 'type': 'success'}, status=201)
+            return JsonResponse({'result': None, 'status': False, 'message': 'Validation Failed', 'errors': serializer.errors, 'toast': 'true', 'type': 'error'}, status=400)
+        except Exception as e:
+            return JsonResponse({'result': None, 'status': False, 'message': str(e), 'toast': 'true', 'type': 'error'}, status=400)
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ChecklistMasterDetailAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk, tenant):
+        try:
+            return ChecklistMaster.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+        except ChecklistMaster.DoesNotExist:
+            return None
+
+    def put(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error: return error
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        obj = self.get_object(pk, tenant)
+        if not obj:
+            return JsonResponse({'result': None, 'status': False, 'message': 'Not found', 'toast': 'true', 'type': 'error'}, status=404)
+        
+        data = parse_request_data(request)
+        data.pop('checklist_id', None)
+        serializer = ChecklistMasterSerializer(obj, data=data, partial=True)
+        if serializer.is_valid():
+            obj = serializer.save(updated_at=timezone.now())
+            return JsonResponse({'result': ChecklistMasterSerializer(obj).data, 'status': True, 'message': 'Updated', 'toast': 'true', 'type': 'success'}, status=200)
+        return JsonResponse({'result': None, 'status': False, 'message': 'Validation Failed', 'toast': 'true', 'type': 'error'}, status=400)
+
+    def delete(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error: return error
+        tenant, _ = get_default_tenant_and_company(admin_user)
+
+        obj = self.get_object(pk, tenant)
+        if not obj:
+            return JsonResponse({'result': None, 'status': False, 'message': 'Not found', 'toast': 'true', 'type': 'error'}, status=404)
+        obj.deleted_at = timezone.now()
+        obj.status = 'Inactive'
+        obj.save()
+        return JsonResponse({'result': None, 'status': True, 'message': 'Deleted', 'toast': 'true', 'type': 'success'}, status=200)

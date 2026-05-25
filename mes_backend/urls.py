@@ -100,7 +100,9 @@ from apps.maintanance.api.master_api import (
     AMCLookupBySerialAPI,
     DepreciationMasterListCreateAPI, DepreciationMasterDetailAPI,
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
-    ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI
+    ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI,
+    ChecklistMasterListCreateAPI, ChecklistMasterDetailAPI,
+    ActivityTemplateListCreateAPI, ActivityTemplateDetailAPI
 )
 from apps.maintanance.api.maintenance_api import (
     MaintenanceRequestListCreateAPI,
@@ -114,6 +116,7 @@ from apps.maintanance.api.maintenance_api import (
     MaintenanceHistoryAPI,
     TechnicianListAPI,
     SparePartListAPI,
+    MaintenanceRequestChecklistUpdateAPI,
 )
 
 from apps.maintanance.api.scheduler_api import (
@@ -566,7 +569,7 @@ urlpatterns = [
     ## Lay Entry
 
 
-    # ================= MASTER SECTION APIs =================
+    # MASTER SECTION APIs 
 
     # Model Number Master CRUD
     path("api/model-number-master/", ModelNumberMasterListCreateAPI.as_view(), name="model-number-master-list-create"),
@@ -600,6 +603,14 @@ urlpatterns = [
     # Category Master CRUD
     path("api/category-master/", CategoryMasterListCreateAPI.as_view(), name="category-master-list-create"),
     path("api/category-master/<int:pk>/", CategoryMasterDetailAPI.as_view(), name="category-master-detail"),
+
+    # Checklist Master CRUD
+    path("api/checklist-master/", ChecklistMasterListCreateAPI.as_view(), name="checklist-master-list-create"),
+    path("api/checklist-master/<int:pk>/", ChecklistMasterDetailAPI.as_view(), name="checklist-master-detail"),
+
+    # Activity Template CRUD
+    path("api/activity-template/", ActivityTemplateListCreateAPI.as_view(), name="activity-template-list-create"),
+    path("api/activity-template/<int:pk>/", ActivityTemplateDetailAPI.as_view(), name="activity-template-detail"),
 
     # Technician Master CRUD
     path("api/technician-master/", TechnicianMasterListCreateAPI.as_view(), name="technician-master-list-create"),
@@ -971,7 +982,7 @@ urlpatterns = [
     # Karthik - planner
     # Karthik - planner
 
-     # ── Maintenance Module ────────────────────────────────────────────────────
+    # Maintenance Module
     # Work Orders (Maintenance Requests)
     path("api/work-orders/",                              MaintenanceRequestListCreateAPI.as_view(), name="work-order-list-create"),
     path("api/work-orders/<int:pk>/",                     MaintenanceRequestDetailAPI.as_view(),     name="work-order-detail"),
@@ -981,13 +992,14 @@ urlpatterns = [
     path("api/work-orders/<int:pk>/close/",               MaintenanceRequestCloseAPI.as_view(),      name="work-order-close"),
     path("api/work-orders/<int:pk>/parts/",               MaintenancePartsUsageAPI.as_view(),        name="work-order-parts"),
     path("api/work-orders/<int:pk>/attachments/",         MaintenanceAttachmentAPI.as_view(),        name="work-order-attachments"),
+    path("api/work-orders/<int:pk>/checklists/",          MaintenanceRequestChecklistUpdateAPI.as_view(), name="work-order-checklists"),
     # Technicians & Spare Parts
     path("api/technicians/",                              TechnicianListAPI.as_view(),               name="technician-list"),
     path("api/spare-parts/",                              SparePartListAPI.as_view(),                name="spare-part-list"),
     # Asset Maintenance History
     path("api/assets/<int:asset_id>/maintenance-history/", MaintenanceHistoryAPI.as_view(),          name="maintenance-history"),
 
-    # ── Maintenance Scheduler ────────────────────────────────────────────────
+    # Maintenance Scheduler
     # Schedule CRUD
     path("api/schedules/",                          MaintenanceScheduleListCreateAPI.as_view(), name="schedule-list-create"),
     path("api/schedules/alerts/",                   ScheduleAlertAPI.as_view(),                 name="schedule-alerts"),
