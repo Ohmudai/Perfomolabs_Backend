@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0037_alter_role_tenant'),
+        ('core', '0037_remove_adminuser_full_name_adminuser_first_name_and_more'),
         ('maintanance', '0016_rename_notes_assetmovement_reason_and_more'),
     ]
 

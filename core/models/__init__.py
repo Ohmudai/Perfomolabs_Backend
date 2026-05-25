@@ -32,7 +32,8 @@ from .bulk_upload_log import BulkUploadLog
 from core.models.module import Module
 from core.models.tenant_module_mapping import Tenant
 
-
+#Terms and conditions
+from core.models.terms_and_conditions import TermsAndCondition
 # Menu permission
 # Menu permission
 

@@ -1695,3 +1695,123 @@ All Docker deployments to dev environment (Django backend) on Digital Ocean.
 - **Timestamp**: Mon May 11 06:21:05 UTC 2026
 
 ---
+
+## mes-dev-2026.05.11.0630 - 2026-05-11 06:31
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #30
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.11.0630
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Mon May 11 06:31:22 UTC 2026
+
+---
+
+## mes-dev-2026.05.20.0732 - 2026-05-20 07:34
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #31
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.20.0732
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Wed May 20 07:34:02 UTC 2026
+
+---
+
+## mes-dev-2026.05.20.0738 - 2026-05-20 07:38
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #32
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.20.0738
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Wed May 20 07:38:25 UTC 2026
+
+---
+
+## mes-dev-2026.05.20.0755 - 2026-05-20 07:56
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #33
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.20.0755
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Wed May 20 07:56:22 UTC 2026
+
+---
+
+## mes-dev-2026.05.20.0801 - 2026-05-20 08:02
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #34
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.20.0801
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Wed May 20 08:02:02 UTC 2026
+
+---
+
+## mes-dev-2026.05.20.0853 - 2026-05-20 08:53
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #35
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.20.0853
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Wed May 20 08:53:41 UTC 2026
+
+---
+
+## mes-dev-2026.05.20.0857 - 2026-05-20 08:57
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #35
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.20.0857
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Wed May 20 08:57:28 UTC 2026
+
+---
+
+## mes-dev-2026.05.21.1200 - 2026-05-21 12:01
+- **From**: dev-backend
+- **To**: main
+- **Type**: Reroll
+- **Workflow**: #36
+- **Docker Image**: performolabssolutions/mes-prod-backend:mes-dev-2026.05.21.1200
+- **Database**: MySQL 8.4.8 AMD64
+- **Character Set**: utf8mb4
+- **Collation**: utf8mb4_0900_ai_ci
+- **Platform**: Digital Ocean
+- **Seeders Run**: false
+- **Timestamp**: Thu May 21 12:01:24 UTC 2026
+
+---

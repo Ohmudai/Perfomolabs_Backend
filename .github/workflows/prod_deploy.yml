@@ -462,7 +462,7 @@ jobs:
               -e REDIS_HOST="${{ secrets.REDIS_HOST }}" \
               -e REDIS_PORT="${{ secrets.REDIS_PORT }}" \
               -e REDIS_PASSWORD="${{ secrets.REDIS_PASSWORD }}" \
-              -e RESET_PASS_URL="${{ secrets.RESET_PASS_URL }}" \
+              -e RESET_PASS_URL="${{ secrets.PROD_RESET_PASS_URL }}" \
               -e SECRET_KEY="${{ secrets.DJANGO_SECRET_KEY }}" \
               -e DO_SPACES_KEY="${{ secrets.DO_SPACES_KEY }}" \
               -e DO_SPACES_SECRET="${{ secrets.DO_SPACES_SECRET }}" \

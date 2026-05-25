@@ -4,6 +4,7 @@ from django.db import models
 class TeamsMasModel(models.Model):
     name             = models.CharField(max_length=60)
     status           = models.BooleanField()
+    approval_required = models.BooleanField()
     created_time     = models.DateTimeField()
     updated_time     = models.DateTimeField()
     created_by       = models.CharField(max_length=191)

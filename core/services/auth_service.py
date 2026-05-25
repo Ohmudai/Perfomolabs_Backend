@@ -177,6 +177,7 @@ class AuthService:
             "user": {
                 "id": admin.admin_user_id,
                 "email": admin.email,
+                "username": str(admin.username) if admin.username else None,
                 "role": "SuperAdmin" if admin.is_super_admin else "Admin"
             }
         }, None
