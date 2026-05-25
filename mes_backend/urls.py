@@ -1059,7 +1059,9 @@ urlpatterns = [
     ##Template Master
     ##Template Master
     ##Template Master
-     # ── Maintenance Module ────────────────────────────────────────────────────
+
+    
+    # Maintenance Module
     # Maintenance Module
     # Work Orders (Maintenance Requests)
     path("api/work-orders/",                              MaintenanceRequestListCreateAPI.as_view(), name="work-order-list-create"),
