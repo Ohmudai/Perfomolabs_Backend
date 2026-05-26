@@ -17,6 +17,7 @@ from apps.client_user.models.Common.responsibility_mas import ResponsibilityMas
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.serializers.planner.pl_template import PlTemplateMasSerializer, PlTemplateActivitySerializer
 from apps.client_user.services.raw_query_service import RawQueryService
+from apps.client_user.services.instant_task_service import get_product_config
 from core.mixins.user_mixin import UserMixin
 from core.services.api_response import api_response
 from django.db.models import Q
@@ -148,6 +149,8 @@ class GetTemplateActivityAPI(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        product_config = get_product_config(tenant_id)
 
         # ── Template activities (ordered by sequence) ─────────────────
         template_activities = (
@@ -295,6 +298,7 @@ class GetTemplateActivityAPI(APIView, UserMixin):
             'responsibility_det':    responsibility_det,
             'holidays':              holidays,
             'all_activity':          all_activity,
+            'product_config':          product_config,
         }
 
         return api_response('false', 0, 'success', '', data, '')
