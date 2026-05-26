@@ -13,3 +13,5 @@ from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas, PlPlanEn
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.planner.revised_plan_entry_det_log import RevisedPlanEntryDetLog
 from apps.client_user.models.planner.pl_sample_cost import PlSamplePcCostEntry
+
+from apps.client_user.models.planner.pl_product_config import PlProductConfigModel

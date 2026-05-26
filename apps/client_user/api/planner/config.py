@@ -9,11 +9,13 @@ from django.db.models import Q
 
 from core.models.user.users import User
 from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
+from apps.client_user.models.planner.pl_product_config import PlProductConfigModel
 from apps.client_user.models.planner.pl_company_config import PlCmpConfigModel
 from apps.client_user.models.Common.company import CompanyMas
 
 from apps.client_user.serializers.planner.pl_config import UserListSerializer, UserConfigSerializer
 from apps.client_user.serializers.planner.pl_cmp_config import PlCompanyConfigSerializer
+from apps.client_user.serializers.planner.pl_product_config import ProductConfigSerializer
 from apps.client_user.serializers.common.company_serializer import CompanySerializer
 
 from rest_framework.pagination import PageNumberPagination
@@ -86,8 +88,6 @@ class SaveUserConfig(APIView, UserMixin):
         data['tenant'] = tenant_id
         
         instance = PlUserConfigModel.objects.filter(user = data.get('user'), tenant=tenant_id).first()
-
-        print(instance)
 
         if instance:
                     
@@ -193,3 +193,65 @@ class SaveCmpConfig(APIView, UserMixin):
                 return api_response('true',0, 'success','Config Updated', '','',200)
             else :                
                 return api_response('false',0, '','', serializer.errors,'',200)
+
+
+class SaveProductConfig(APIView, UserMixin):
+
+    def post(self, request):
+
+        data = request.data
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error: return error
+
+
+        data['ie_user_ids'] = ','.join(map(str, data.get('ie_user_ids', [])))
+        data['planner_user_ids'] = ','.join(map(str, data.get('planner_user_ids', [])))
+
+        data['tenant'] = tenant_id
+        
+        instance = PlProductConfigModel.objects.filter(tenant=tenant_id).first()
+
+        if instance:
+                    
+            serializer = ProductConfigSerializer(instance,data=data)
+
+            if serializer.is_valid() :
+                serializer.save()
+                return api_response('true',0, 'success','Config Updated', '','',200)
+            else :                
+                return api_response('false',0, '','', serializer.errors,'',200)
+        
+        else :            
+            
+            serializer = ProductConfigSerializer(data=data)
+
+            if serializer.is_valid() :
+                serializer.save()
+                return api_response('true',0, 'success','Config Updated', '','',200)
+            else :                
+                return api_response('false',0, '','', serializer.errors,'',200)
+
+
+class getProductConfig(APIView,UserMixin):
+
+    def get(self, request):
+        
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error: return error
+
+        queryset = PlProductConfigModel.objects.filter(tenant_id = tenant_id).first()
+
+        if queryset:
+                    
+            serializer = ProductConfigSerializer(queryset)
+
+            data = serializer.data
+            data['ie_user_ids'] = data['ie_user_ids'].split(',')
+            data['planner_user_ids'] = data['planner_user_ids'].split(',')
+
+            return api_response('false',0, '','', data,'',200)
+        
+        else :
+            data = {}
+            return api_response('false',0, '','', data,'',200)

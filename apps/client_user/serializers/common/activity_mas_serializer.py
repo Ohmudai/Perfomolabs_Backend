@@ -30,6 +30,7 @@ class ActivitySerializer(serializers.ModelSerializer):
             'plan_days_edit_flg',
             'qty_required_on_scan',
             'status',
+            'user',
             'created_time',
             'updated_time',
             'created_by',
