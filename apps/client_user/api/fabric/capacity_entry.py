@@ -519,7 +519,7 @@ class CapacityEntryByCompanyMonthAPI(APIView, UserMixin):
             except CapacityEntry.DoesNotExist:
 
                 return api_response(
-                    'true',
+                    'false',
                     0,
                     'success',
                     'new',
