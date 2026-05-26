@@ -436,3 +436,53 @@ class ListUserInstantTasks(APIView):
             dt['status_css'] = get_color_css(dt['status'])
         
         return api_response('false',queryset.count(), '','', serializer.data,'',200)
+    
+
+
+class GetQrData(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        current_user_id, error = self.get_current_user(request)
+
+        post_data = request.data
+        info = post_data.get('id').split('/')
+
+        id = info[0]
+        qr_type = info[1]
+
+        return_data = {}
+
+        if qr_type == 'normal' :
+
+            return True
+
+        else :
+
+            current_task_info = PlUserInstantDetModel.objects.get(id=id)
+            
+            if(current_user_id != current_task_info.eligible_user_id) :
+                
+                return api_response('true','', 'warning','You are not allowed to scan this !!!', '','',200)
+            
+            else :
+                serializer =  InstantTaskDetSerializer(current_task_info)
+
+                data = serializer.data
+
+                data['activity_status'] = (
+                    'need_start'
+                    if data.get('act_st_date') is None
+                    else 'need_finish'
+                )
+
+                data['from_entry'] = 'instant'
+
+        
+        return api_response('false','', 'success','',data,'',200)

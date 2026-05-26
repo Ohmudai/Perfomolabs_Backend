@@ -198,8 +198,8 @@ class ListEmblishCapacityEntryAPI(APIView, UserMixin):
                         row[key] = str(val)
 
             return api_response(
-                'true', 0, 'success',
-                'Embellishment Capacity fetched successfully',
+                'false', 0, 'success',
+                '',
                 {
                     'data':     rows,
                     'rowCount': total_count,

@@ -478,8 +478,8 @@ class OrderEntryListAPI(APIView, UserMixin):
                         row[key] = str(val)
 
             return api_response(
-                'true', 0, 'success',
-                'Order Entries fetched successfully',
+                'false', 0, 'success',
+                '',
                 {'data': rows, 'rowCount': total_count},
                 {
                     'total':       total_count,
