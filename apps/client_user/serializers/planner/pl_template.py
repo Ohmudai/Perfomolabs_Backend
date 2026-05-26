@@ -112,6 +112,7 @@ class PlTemplateMasSerializer(serializers.ModelSerializer):
             'buyer':                   {'required': False},
             'pre_production_duration': {'required': False},
             'production_duration':     {'required': False},
+            'buyer':     {'required': False},
         }
 
     def create(self, validated_data):

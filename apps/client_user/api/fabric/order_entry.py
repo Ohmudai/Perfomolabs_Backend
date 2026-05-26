@@ -565,7 +565,7 @@ class OrderEntryDetailAPI(APIView, UserMixin):
                 det_cols = [c[0] for c in cursor.description]
                 data['emblish_list'] = [dict(zip(det_cols, r)) for r in cursor.fetchall()]
 
-            return api_response('true', 0, 'success', 'Order Entry fetched', data, '')
+            return api_response('false', 0, 'success', '', data, '')
 
         except Exception as e:
             return api_response('false', 1, 'error', str(e), '', '')

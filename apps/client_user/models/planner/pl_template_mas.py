@@ -5,7 +5,7 @@ from apps.client_user.models.Common.activity_mas import ActivityMas
 
 class PlTemplateMas(models.Model):
     name                    = models.CharField(max_length=60)
-    buyer                   = models.ForeignKey(BuyerMas, on_delete=models.CASCADE)
+    buyer                   = models.ForeignKey(BuyerMas, on_delete=models.CASCADE, blank=True,null=True)
     pre_production_duration = models.IntegerField(null=True, blank=True)
     production_duration     = models.IntegerField(null=True, blank=True)
     status                  = models.BooleanField()
