@@ -6,10 +6,21 @@ from apps.client_user.models.planner.pl_product_config import PlProductConfigMod
 class ProductConfigSerializer(serializers.ModelSerializer):
 
 
+    first_src = serializers.SerializerMethodField()
+
     class Meta:
         model = PlProductConfigModel
-        fields = ['id', 'ie_user_ids', 'planner_user_ids', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fho_activity', 'grey_booking_activity', 'preprod_last_activity', 'tenant']
+        fields = ['id', 'ie_user_ids', 'planner_user_ids', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fho_activity', 'grey_booking_activity', 'tna_first_scr_activity','preprod_last_activity', 'tenant','first_src']
 
+    def get_first_src(self,obj) :
+
+        k = {}
+        k['name'] = obj.tna_first_scr_activity.name
+        k['value'] = obj.tna_first_scr_activity.id
+
+        return k
+        
+        
 
     def create(self, validated_data):
         

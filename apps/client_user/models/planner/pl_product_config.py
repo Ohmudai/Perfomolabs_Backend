@@ -12,6 +12,7 @@ class PlProductConfigModel(models.Model):
     fho_activity = models.ForeignKey(ActivityMas, on_delete=models.PROTECT,null=True, blank=True, related_name="c_fho_act")
     grey_booking_activity = models.ForeignKey(ActivityMas, on_delete=models.PROTECT,null=True, blank=True, related_name="c_gb_act")
     preprod_last_activity = models.ForeignKey(ActivityMas, on_delete=models.PROTECT,null=True, blank=True, related_name="c_ppl_act")
+    tna_first_scr_activity = models.ForeignKey(ActivityMas, on_delete=models.PROTECT,null=True, blank=True, related_name="c_src_act")
 
 
     created_by = models.IntegerField(null=True, blank=True)

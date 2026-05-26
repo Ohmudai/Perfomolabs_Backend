@@ -1,6 +1,9 @@
 
 from apps.client_user.models.planner.pl_instant_task import PlInstantTaskMasModel
 from apps.client_user.models.planner.pl_user_instant_det import  PlUserInstantDetModel
+from apps.client_user.models.planner.pl_product_config import  PlProductConfigModel
+from apps.client_user.serializers.planner.pl_product_config import  ProductConfigSerializer
+
 # services/common_service.py
 from django.db.models import Max
 
@@ -158,3 +161,15 @@ def update_task_status(id):
         status=status,
         act_deviation=deviation
     )
+
+@staticmethod
+def get_product_config(tenant_id):
+
+    product = PlProductConfigModel.objects.filter(tenant_id=tenant_id).first()
+
+    if not product:
+        return None
+
+    serializer = ProductConfigSerializer(product)
+
+    return serializer.data
