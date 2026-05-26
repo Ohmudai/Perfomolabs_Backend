@@ -137,7 +137,12 @@ class TermsPopupCheckAPIView(APIView):
                 ).first()
 
             if not latest_terms:
-                return Response({"error": "No active terms found"}, status=404)
+                return Response({
+                "show_popup": False,
+                "updated_terms": False,
+                "terms": None,
+                "message": "No active terms available"
+            }, status=200)
             
             existing_acceptance = UserTermsAcceptance.objects.filter(
                  user=user,
