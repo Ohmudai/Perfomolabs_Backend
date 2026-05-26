@@ -46,7 +46,7 @@ class InstantTaskCmpSerializer(serializers.ModelSerializer):
     class Meta:
         model  = PlInstantTaskMasModel
         fields = [
-           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'buyer', 'instant_style', 'team', 'template','buyer_name','style_no','team_name','template_name','instant_list','tenant'
+           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'buyer', 'instant_style', 'team','assignee', 'template','buyer_name','style_no','team_name','template_name','instant_list','tenant'
         ] 
 
 class UserTaskDetSerializer(serializers.ModelSerializer):    
