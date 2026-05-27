@@ -31,7 +31,7 @@ class PlanUserDet(models.Model):
     act_deviation        = models.IntegerField(null=True, blank=True)
     total_deviation      = models.IntegerField(null=True, blank=True)
     order_deviation      = models.IntegerField(null=True, blank=True)
-    completed            = models.IntegerField(null=True, blank=True)
+    completed = models.IntegerField(default=0, blank=True)
     reject_cnt           = models.IntegerField(null=True, blank=True)
     issue_entry_id       = models.IntegerField(null=True, blank=True)
     qty                  = models.IntegerField(null=True, blank=True)

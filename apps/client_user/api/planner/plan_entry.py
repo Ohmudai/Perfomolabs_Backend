@@ -432,7 +432,9 @@ class AddPlanningAPI(APIView, UserMixin):
                 act_entry_date = cbr.created_time.date() if cbr.created_time else None
 
                 # ── 4. first_activity for this company ────────────────
+
                 if cmp_id and cmp_id != 0:
+                    
                     config = (
                         PlCmpConfigModel.objects
                         .filter(cmp_id=cmp_id, tenant_id=tenant_id)
@@ -446,6 +448,7 @@ class AddPlanningAPI(APIView, UserMixin):
                         .values('first_activity_id')
                         .first()
                     )
+                    
                 first_activity_id = config['first_activity_id'] if config else None
           
 
@@ -497,12 +500,9 @@ class AddPlanningAPI(APIView, UserMixin):
                         # act_st_date / act_end_date / completed
                         act_st_date  = None
                         act_end_date = None
-                        completed    = None
+                        completed    = '0'
 
-                        if (
-                            first_activity_id and
-                            str(first_activity_id) == str(act['activity_id'])
-                        ):
+                        if (first_activity_id and str(first_activity_id) == str(act['activity_id'])):
                             act_st_date  = act_entry_date
                             act_end_date = act_entry_date
                             completed    = 1
@@ -540,7 +540,7 @@ class AddPlanningAPI(APIView, UserMixin):
                 ).update(plan_id=plan_mas_id)
 
                 # ── 8. Validation ─────────────────────────────────────
-                validation = update_eligible_user(plan_mas_id, tenant_id)
+                validation = update_eligible_user(plan_mas_id, tenant_id, cmp_id)
 
                 if not validation['status']:
                     failed_activity_id = validation.get('activity_id')

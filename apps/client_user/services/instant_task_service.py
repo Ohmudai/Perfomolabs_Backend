@@ -181,7 +181,7 @@ def get_product_config(tenant_id):
 
 
 
-def update_eligible_user(plan_mas_id, tenant_id):
+def update_eligible_user(plan_mas_id, tenant_id, cmp_id):
     
     tasks = list(PlanUserDet.objects.filter(plan_mas_id=plan_mas_id))
 
@@ -191,7 +191,7 @@ def update_eligible_user(plan_mas_id, tenant_id):
     # ── fetch config once ─────────────────────────────────────
     config = (
         PlCmpConfigModel.objects
-        .filter(tenant_id=tenant_id)
+        .filter(cmp_id = cmp_id, tenant_id=tenant_id)
         .values('outward_person_id')
         .first()
     )
@@ -210,6 +210,7 @@ def update_eligible_user(plan_mas_id, tenant_id):
             eligible_user = courier_user
 
         elif t.activity_behavior == 'internal_issue':
+
             rec_user = (
                 PlanUserDet.objects
                 .filter(
@@ -223,15 +224,8 @@ def update_eligible_user(plan_mas_id, tenant_id):
             )
             if rec_user:
                 eligible_user = rec_user['user_id']
-            else:
-                if str(t.activity_id) == '15':
-                    eligible_user = file_hand_over_person
-                elif str(t.activity_id) == '10055':
-                    eligible_user = grey_booking_person
-                else:
-                    eligible_user = t.user_id
 
-        else:
+        elif t.activity_behavior == 'internal_receipt':
             issue_user = (
                 PlanUserDet.objects
                 .filter(
@@ -244,7 +238,12 @@ def update_eligible_user(plan_mas_id, tenant_id):
             )
             eligible_user = issue_user['user_id'] if issue_user else None
 
-        print(eligible_user)
+        else :
+
+            spl_user = ActivityMas.objects.filter(id=t.activity_id).values('user_id').first()
+ 
+            eligible_user = spl_user['user_id'] if spl_user else None
+
 
         if not eligible_user:
             return {'status': False, 'activity_id': t.activity_id}
@@ -268,7 +267,6 @@ def update_activity_deviation(plan_mas_id):
             plan_mas_id=plan_mas_id,
             activity_id__in=pre_prod_ids
         )
-        .exclude(activity_id=26)
         .order_by('id')
         .values(
             'id', 'plan_mas_id', 'activity_id', 'src_activity_id',
@@ -305,7 +303,7 @@ def update_activity_deviation(plan_mas_id):
 
         not_started = (not act_st_date) or (str(act_st_date) == '0000-00-00')
 
-        if src_act_id == 26 or src_is_sourcing:
+        if src_is_sourcing:
             # ── sourcing / order-sheet source ────────────────────
             if completed == 0 and not_started:
                 ref_date    = act_st_date or today

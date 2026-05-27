@@ -34,7 +34,7 @@ class PlActivityEntry(models.Model):
         indexes = [
             models.Index(fields=["id"], name="idx_activity_entry_id"),
             models.Index(fields=["cbr"], name="idx_activity_cbr_id"),
-            models.Index(fields=["activity"], name="idx_activity_id"),
+            models.Index(fields=["activity"], name="idx_act_activity_id"),
         ]
 
     def __str__(self):
