@@ -4,8 +4,6 @@ from django.db import models
 class ResponsibilityMas(models.Model):
     name             = models.CharField(max_length=60)
     status           = models.BooleanField()
-    instant_activity = models.BooleanField(default=False)
-    no_instant_tasks = models.IntegerField(default=0)
     created_time     = models.DateTimeField()
     updated_time     = models.DateTimeField()
     created_by       = models.CharField(max_length=191)

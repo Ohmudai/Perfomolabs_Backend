@@ -7,7 +7,7 @@ from core.models.user.users import User
 from apps.client_user.models.planner.pl_activity_entry import PlActivityEntry
 
 
-class PlActivityRejectionDet(models.Model):
+class PlActivityRejDet(models.Model):
     activity_entry      = models.ForeignKey(
         PlActivityEntry,
         on_delete=models.CASCADE,
@@ -75,13 +75,13 @@ class PlActivityRejectionDet(models.Model):
     session_id          = models.CharField(max_length=255)
 
     class Meta:
-        db_table = "pl_activity_rejection_det"
+        db_table = "pl_activity_rej_det"
         indexes = [
-            models.Index(fields=["id"], name="idx_rejection_det_id"),
-            models.Index(fields=["activity_entry"], name="idx_rejection_activity_entry_id"),
-            models.Index(fields=["plan_mas"], name="idx_rejection_plan_mas_id"),
-            models.Index(fields=["cbr"], name="idx_rejection_cbr_id"),
-            models.Index(fields=["activity"], name="idx_rejection_activity_id"),
+            models.Index(fields=["id"], name="idx_rej_det_id"),
+            models.Index(fields=["activity_entry"], name="idx_rej_activity_entry_id"),
+            models.Index(fields=["plan_mas"], name="idx_rej_plan_mas_id"),
+            models.Index(fields=["cbr"], name="idx_rej_cbr_id"),
+            models.Index(fields=["activity"], name="idx_rej_activity_id"),
         ]
 
     def __str__(self):

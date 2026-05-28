@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny
 from apps.client_user.models.planner.pl_template_mas import PlTemplateMas, PlTemplateActivity
 from apps.client_user.serializers.planner.pl_template import PlTemplateMasSerializer, PlTemplateActivitySerializer
 from apps.client_user.services.raw_query_service import RawQueryService
+from apps.client_user.services.instant_task_service import get_product_config
 from core.mixins.user_mixin import UserMixin
 from core.services.api_response import api_response
 from django.db.models import Q
@@ -164,9 +165,12 @@ class PlTemplateActivityGetAPI(APIView, UserMixin):
     authentication_classes = []
 
     def post(self, request, pk):
+
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        product_config = get_product_config(tenant_id)
 
         master = RawQueryService.fetch_one(
             "SELECT * FROM pl_template_mas WHERE id = %s AND tenant_id = %s",
@@ -212,6 +216,7 @@ class PlTemplateActivityGetAPI(APIView, UserMixin):
             'master':            master,
             'template_activity': template_activity,
             'all_activity':      all_activity,
+            'product_config':      product_config,
         }
 
         return api_response('false', 0, 'success', '', data, '')

@@ -1,6 +1,7 @@
 # apps/client_user/models/Common/activity_mas.py
 
 from django.db import models
+from core.models.user.users import User
 
 
 class ActivityMas(models.Model):
@@ -26,6 +27,7 @@ class ActivityMas(models.Model):
         ('normal',           'Normal'),
         ('internal_issue',   'Internal Issue'),
         ('internal_receipt', 'Internal Receipt'),
+        ('close', 'Close'),
     ]
 
     name                 = models.CharField(max_length=120)
@@ -34,7 +36,7 @@ class ActivityMas(models.Model):
                                on_delete=models.SET_NULL,
                                null=True,
                                blank=True,
-                               db_column='responsible_id'
+                               db_column='responsible_id' 
                            )
     type                 = models.CharField(max_length=30, choices=TYPE_CHOICES)
     sourcing_type        = models.CharField(max_length=30, choices=SOURCING_TYPE_CHOICES, null=True, blank=True)
@@ -46,7 +48,8 @@ class ActivityMas(models.Model):
     clr_wise_activity    = models.BooleanField(default=False)
     plan_days_edit_flg   = models.BooleanField(default=False)
     qty_required_on_scan = models.BooleanField(default=False)
-    status               = models.BooleanField(default=True)
+    status               = models.BooleanField(default=True)    
+    user = models.ForeignKey(User, on_delete=models.PROTECT,null=True, blank=True, related_name="act_tk_user")
     created_time         = models.DateTimeField()
     updated_time         = models.DateTimeField()
     created_by           = models.CharField(max_length=191)

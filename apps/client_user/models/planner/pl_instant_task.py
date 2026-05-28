@@ -19,6 +19,7 @@ class PlInstantTaskMasModel(models.Model):
     buyer = models.ForeignKey(BuyerMas, on_delete=models.PROTECT,null=True, blank=True)
     instant_style = models.ForeignKey(InstantStyleMasModel, on_delete=models.PROTECT,null=True, blank=True)
     template = models.ForeignKey(PlInstantTemplateMas, on_delete=models.PROTECT,null=True, blank=True)
+    assignee = models.ForeignKey(User, on_delete=models.PROTECT,null=True, blank=True, related_name="pl_assignee")
     
     tenant        = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
     

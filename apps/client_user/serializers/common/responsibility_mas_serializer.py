@@ -8,7 +8,7 @@ class ResponsibilitySerializer(serializers.ModelSerializer):
     class Meta:
         model  = ResponsibilityMas
         fields = [
-            'id', 'name', 'status', 'instant_activity', 'no_instant_tasks',
+            'id', 'name', 'status', 
             'created_time', 'updated_time', 'created_by', 'updated_by',
         ]
         read_only_fields = ['id', 'created_time', 'updated_time']

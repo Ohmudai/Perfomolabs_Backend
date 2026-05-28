@@ -30,12 +30,13 @@ class ActivitySerializer(serializers.ModelSerializer):
             'plan_days_edit_flg',
             'qty_required_on_scan',
             'status',
+            'user',
             'created_time',
             'updated_time',
             'created_by',
             'updated_by',
         ]
-        read_only_fields = ['id', 'created_time', 'updated_time', 'responsible_name']
+        read_only_fields = ['id', 'created_time','created_by','updated_by', 'updated_time', 'responsible_name']
 
     def validate(self, data):
         instance = self.instance

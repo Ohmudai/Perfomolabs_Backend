@@ -82,10 +82,10 @@ class CapacityEntryListAPI(APIView, UserMixin):
                         row[key] = str(val)
 
             return api_response(
-                'true',
+                'false',
                 0,
                 'success',
-                'Capacity Entries fetched successfully',
+                '',
                 {
                     'data': rows,
                     'rowCount': total_count,
@@ -519,7 +519,7 @@ class CapacityEntryByCompanyMonthAPI(APIView, UserMixin):
             except CapacityEntry.DoesNotExist:
 
                 return api_response(
-                    'true',
+                    'false',
                     0,
                     'success',
                     'new',

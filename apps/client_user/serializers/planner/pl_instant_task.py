@@ -55,7 +55,7 @@ class InstantTaskMasSerializer(serializers.ModelSerializer):
     class Meta:
         model  = PlInstantTaskMasModel
         fields = [
-           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'buyer','buyer_id', 'instant_style', 'team', 'template','instant_list','tenant'
+           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'buyer','buyer_id', 'instant_style', 'team','assignee', 'template','instant_list','tenant'
         ]
         extra_kwargs = {
             'approved':            {'required': False},
