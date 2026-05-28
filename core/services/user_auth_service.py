@@ -161,6 +161,17 @@ class UserAuthService:
 
         menu_serializer = UserMenuGroupSerializer(menu_q,many=True)
 
+        menu_list = []
+
+        for  group in menu_serializer.data :
+
+            for child in group['children'] :
+
+                for menu in child['children'] :
+
+                    menu_list.append(menu) 
+
+
 
         return {
             "token": access_token,
@@ -175,7 +186,8 @@ class UserAuthService:
                 "is_active": str(user.is_active).lower() if user.is_active else None,
                 "company_id": user.company_id,
                 "role_id" : user.role_id,
-                "menu_rights" : menu_serializer.data
+                "menu_rights" : menu_serializer.data,
+                "menu_list" : menu_list
             }
         }, None
 
