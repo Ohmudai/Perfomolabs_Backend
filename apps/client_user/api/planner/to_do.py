@@ -33,7 +33,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
+from core.models.user.users import User
+
 from apps.client_user.serializers.planner.pl_todo import UseTodoSerializer
+from django.db.models import Q
+from django.db.models.expressions import RawSQL
+from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
+
 
 
 
@@ -69,16 +75,37 @@ def get_color_code_for_status(status_value):
     return mapping.get(status_value, "badge-secondary")
 
 
-class GetToDoListAPI(APIView):
+class GetToDoListAPI(APIView,UserMixin):
 
     def post(self, request):
 
-        queryset = PlanUserDet.objects.all().order_by('id').filter(completed=0, activity__type='pre_production')
+        post_data = request.data
+     
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
         
-        # search =  request.POST.get('search')
+        current_user_id, error = self.get_current_user(request)
 
-        # if search :
-            # queryset = queryset.filter(Q(grn_no__icontains=search))
+        # getting reporing users
+
+        reporting_users = PlUserConfigModel.objects.filter(reporting_to=current_user_id).values_list('user_id', flat=True)
+
+        print(reporting_users)
+
+        queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users)).order_by('id')
+        
+        search =  post_data.get('search')
+
+        if search :
+           queryset = queryset.filter(
+                Q(plan_mas__cbr__cbr_no__icontains=search) |
+                Q(plan_mas__cbr__style__name__icontains=search) |
+                Q(plan_mas__cbr__buyer__name__icontains=search) |
+                Q(activity__name__icontains=search) |
+                Q(user__username__icontains=search) |
+                Q(eligible_user__username__icontains=search)
+            )
 
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)

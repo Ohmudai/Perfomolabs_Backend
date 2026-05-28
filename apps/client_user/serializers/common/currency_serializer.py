@@ -27,22 +27,4 @@ class CurrencySerializer(serializers.ModelSerializer):
             'updated_time'
         ]
 
-    def validate(self, data):
-        instance = self.instance
-        errors = {}
-
-        name = data.get('name', '').strip() if data.get('name') else ''
-
-        if name:
-            query = CurrencyMas.objects.filter(name__iexact=name)
-
-            if instance:
-                query = query.exclude(pk=instance.pk)
-
-            if query.exists():
-                errors['name'] = 'Currency with this Name already exists.'
-
-        if errors:
-            raise serializers.ValidationError(errors)
-
-        return data
+  
