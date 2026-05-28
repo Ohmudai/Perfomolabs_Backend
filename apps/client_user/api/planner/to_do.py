@@ -93,7 +93,7 @@ class GetToDoListAPI(APIView,UserMixin):
 
         print(reporting_users)
 
-        queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users)).order_by('id')
+        queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users)).order_by('id')
         
         search =  post_data.get('search')
 
