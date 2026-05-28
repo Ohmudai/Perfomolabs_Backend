@@ -20,7 +20,7 @@ from core.models import (Department, Company, Tenant, User)
 from apps.maintanance.models import (
     AssetModel, AssetCategory, Vendor, Location, Asset,
     AMCContract, AMCMachineMapping, DepreciationMaster, ActivityLog, TechnicianMaster,
-    ChecklistMaster, ActivityTemplate
+    ChecklistMaster, ActivityTemplate, DefectType
 )
 from core.serializers.user_auth_serializer import (DepartmentSerializer)
 
@@ -28,7 +28,7 @@ from apps.maintanance.serializers.asset_serializer import (
     AssetModelSerializer, AssetCategorySerializer, LocationSerializer,
     AMCContractSerializer, AMCMachineMappingSerializer,
     DepreciationMasterSerializer, ActivityLogSerializer, TechnicianMasterSerializer,
-    ChecklistMasterSerializer, ActivityTemplateSerializer
+    ChecklistMasterSerializer, ActivityTemplateSerializer, DefectTypeMasterSerializer
 )
 
 try:
@@ -2118,3 +2118,257 @@ class ChecklistMasterDetailAPI(APIView):
         obj.status = 'Inactive'
         obj.save()
         return JsonResponse({'result': None, 'status': True, 'message': 'Deleted', 'toast': 'true', 'type': 'success'}, status=200)
+
+
+# DEFECT TYPE MASTER CRUD
+
+@method_decorator(csrf_exempt, name='dispatch')
+class DefectTypeMasterListCreateAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        try:
+            admin_user, error = get_admin_user(request)
+            if error:
+                return error
+            tenant_id = admin_user.tenant_id
+
+            defect_types = DefectType.objects.filter(
+                tenant_id=tenant_id,
+                deleted_at__isnull=True
+            ).select_related('asset_category', 'created_by').order_by('-id')
+
+            # Search
+            search = request.GET.get('search', '').strip()
+            if search:
+                defect_types = defect_types.filter(
+                    Q(name__icontains=search) |
+                    Q(defect_code__icontains=search) |
+                    Q(description__icontains=search)
+                )
+
+            # Filter by asset category
+            asset_category = request.GET.get('asset_category')
+            if asset_category:
+                defect_types = defect_types.filter(asset_category_id=asset_category)
+
+            # Filter by is_active (if passed in query params)
+            is_active = request.GET.get('is_active')
+            if is_active is not None:
+                is_active_bool = is_active.lower() == 'true'
+                defect_types = defect_types.filter(is_active=is_active_bool)
+
+            paginator = MasterPagination()
+            result_page = paginator.paginate_queryset(defect_types, request)
+            serializer = DefectTypeMasterSerializer(result_page, many=True)
+
+            return paginator.get_paginated_response(
+                serializer.data, message='Defect types fetched successfully'
+            )
+        except Exception as e:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': str(e), 'toast': 'true', 'type': 'error'
+            }, status=400)
+
+    def post(self, request):
+        try:
+            admin_user, error = get_admin_user(request)
+            if error:
+                return error
+            tenant_id = admin_user.tenant_id
+
+            data = parse_request_data(request)
+
+            # Uniqueness check
+            name = data.get('name', '').strip()
+            if not name:
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'Defect Type Name is required',
+                    'toast': 'true', 'type': 'error'
+                }, status=400)
+
+            if DefectType.objects.filter(
+                tenant_id=tenant_id, name=name, deleted_at__isnull=True
+            ).exists():
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'Defect Type Name already exists',
+                    'toast': 'true', 'type': 'error'
+                }, status=400)
+
+            defect_code = data.get('defect_code', '').strip()
+            if defect_code:
+                if DefectType.objects.filter(
+                    tenant_id=tenant_id, defect_code=defect_code, deleted_at__isnull=True
+                ).exists():
+                    return JsonResponse({
+                        'result': None, 'status': False,
+                        'message': 'Defect Code already exists',
+                        'toast': 'true', 'type': 'error'
+                    }, status=400)
+
+            # Asset category is required
+            if not data.get('asset_category'):
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'Asset Category is required',
+                    'toast': 'true', 'type': 'error'
+                }, status=400)
+
+            serializer = DefectTypeMasterSerializer(data=data)
+            if serializer.is_valid():
+                obj = serializer.save(
+                    tenant_id=tenant_id,
+                    created_by=admin_user,
+                    created_at=timezone.now(),
+                    updated_at=timezone.now()
+                )
+                return JsonResponse({
+                    'result': DefectTypeMasterSerializer(obj).data,
+                    'status': True,
+                    'message': 'Defect Type created successfully',
+                    'toast': 'true', 'type': 'success'
+                }, status=201)
+            else:
+                error_messages = []
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true', 'type': 'error'
+                }, status=400)
+        except Exception as e:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': str(e), 'toast': 'true', 'type': 'error'
+            }, status=400)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class DefectTypeMasterDetailAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_object(self, pk, admin_user):
+        try:
+            return DefectType.objects.select_related('asset_category', 'created_by').get(
+                pk=pk, tenant_id=admin_user.tenant_id, deleted_at__isnull=True
+            )
+        except DefectType.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error:
+            return error
+
+        obj = self.get_object(pk, admin_user)
+        if not obj:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': 'Defect Type not found',
+                'toast': 'true', 'type': 'error'
+            }, status=404)
+
+        serializer = DefectTypeMasterSerializer(obj)
+        return JsonResponse({
+            'result': serializer.data,
+            'status': True,
+            'message': 'Defect Type retrieved successfully',
+            'toast': 'false', 'type': 'success'
+        }, status=200)
+
+    def put(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error:
+            return error
+        tenant_id = admin_user.tenant_id
+
+        obj = self.get_object(pk, admin_user)
+        if not obj:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': 'Defect Type not found',
+                'toast': 'true', 'type': 'error'
+            }, status=404)
+
+        try:
+            data = parse_request_data(request)
+
+            # Check uniqueness on update
+            name = data.get('name', '').strip()
+            if name:
+                if DefectType.objects.filter(
+                    tenant_id=tenant_id, name=name, deleted_at__isnull=True
+                ).exclude(pk=pk).exists():
+                    return JsonResponse({
+                        'result': None, 'status': False,
+                        'message': 'Defect Type Name already exists',
+                        'toast': 'true', 'type': 'error'
+                    }, status=400)
+
+            defect_code = data.get('defect_code', '').strip()
+            if defect_code is not None:  # Could be empty string to clear, or null
+                defect_code = defect_code.strip()
+                if defect_code:
+                    if DefectType.objects.filter(
+                        tenant_id=tenant_id, defect_code=defect_code, deleted_at__isnull=True
+                    ).exclude(pk=pk).exists():
+                        return JsonResponse({
+                            'result': None, 'status': False,
+                            'message': 'Defect Code already exists',
+                            'toast': 'true', 'type': 'error'
+                        }, status=400)
+
+            serializer = DefectTypeMasterSerializer(obj, data=data, partial=True)
+            if serializer.is_valid():
+                obj = serializer.save(updated_at=timezone.now())
+                return JsonResponse({
+                    'result': DefectTypeMasterSerializer(obj).data,
+                    'status': True,
+                    'message': 'Defect Type updated successfully',
+                    'toast': 'true', 'type': 'success'
+                }, status=200)
+            else:
+                error_messages = []
+                for field, errors in serializer.errors.items():
+                    for error in errors:
+                        error_messages.append(str(error))
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': ' | '.join(error_messages) if error_messages else 'Validation failed',
+                    'toast': 'true', 'type': 'error'
+                }, status=400)
+        except Exception as e:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': str(e), 'toast': 'true', 'type': 'error'
+            }, status=400)
+
+    def delete(self, request, pk):
+        admin_user, error = get_admin_user(request)
+        if error:
+            return error
+
+        obj = self.get_object(pk, admin_user)
+        if not obj:
+            return JsonResponse({
+                'result': None, 'status': False,
+                'message': 'Defect Type not found',
+                'toast': 'true', 'type': 'error'
+            }, status=404)
+
+        obj.deleted_at = timezone.now()
+        obj.is_active = False
+        obj.save(update_fields=['deleted_at', 'is_active'])
+
+        return JsonResponse({
+            'result': None, 'status': True,
+            'message': 'Defect Type deleted successfully',
+            'toast': 'true', 'type': 'success'
+        }, status=200)

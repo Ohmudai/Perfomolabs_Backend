@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('core', '0037_alter_role_tenant'),
+        # ('core', '0037_alter_role_tenant'),
     ]
 
     operations = [

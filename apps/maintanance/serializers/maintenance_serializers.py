@@ -230,8 +230,7 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
             return
         dt, _ = DefectType.objects.get_or_create(
             tenant_id=instance.tenant_id,
-            name=defect_type_name.strip(),
-            defaults={'category': 'General'}
+            name=defect_type_name.strip()
         )
         instance.defect_type = dt
         instance.save(update_fields=['defect_type'])

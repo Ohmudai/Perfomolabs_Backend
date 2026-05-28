@@ -87,7 +87,7 @@ from apps.maintanance.api.asset_api import (
     AssetTransferAPI, AssetTransferDetailAPI,
     AssetRequisitionAPI, AssetRequisitionDetailAPI,
     AvailableAssetListAPI, AssetAllocationAPI, AssetTransferApprovalAPI,
-    AssetRequisitionApprovalAPI,
+    AssetRequisitionApprovalAPI, RequisitionCanApproveAPI,
     PurchaseOrderListCreateAPI, PurchaseOrderDetailAPI, GeneratePONumberAPI,
     POApproveAPI,
     GRNListCreateAPI, GRNDetailAPI,
@@ -110,7 +110,8 @@ from apps.maintanance.api.master_api import (
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
     ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI,
     ChecklistMasterListCreateAPI, ChecklistMasterDetailAPI,
-    ActivityTemplateListCreateAPI, ActivityTemplateDetailAPI
+    ActivityTemplateListCreateAPI, ActivityTemplateDetailAPI,
+    DefectTypeMasterListCreateAPI, DefectTypeMasterDetailAPI
 )
 from apps.maintanance.api.maintenance_api import (
     MaintenanceRequestListCreateAPI,
@@ -135,6 +136,15 @@ from apps.maintanance.api.scheduler_api import (
     RunSchedulerNowAPI,
     ScheduleAlertAPI,
 )
+from apps.maintanance.api.checklist_api import (
+    AssetChecklistDetailsAPI,
+    ChecklistExecutionCreateAPI,
+    ChecklistExecutionUpdateAPI,
+    ChecklistExecutionListAPI,
+    ChecklistExecutionDetailAPI,
+    ChecklistExecutionStatusAPI,
+)
+
 from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
 from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
@@ -393,6 +403,9 @@ urlpatterns = [
     # Requisition Approval
     path("api/requisitions/approval/", AssetRequisitionApprovalAPI.as_view(), name="asset-requisition-approval"),
 
+    # Requisition can-approve check (used by frontend to determine button visibility)
+    path("api/requisitions/can-approve/", RequisitionCanApproveAPI.as_view(), name="asset-requisition-can-approve"),
+
     # Purchase Order CRUD
     path("api/purchase-orders/", PurchaseOrderListCreateAPI.as_view(), name="purchase-order-list-create"),
     path("api/purchase-orders/generate-number/", GeneratePONumberAPI.as_view(), name="purchase-order-generate-number"),
@@ -639,6 +652,10 @@ urlpatterns = [
     path("api/technician-master/", TechnicianMasterListCreateAPI.as_view(), name="technician-master-list-create"),
     path("api/technician-master/generate-id/", GenerateTechnicianIdAPI.as_view(), name="technician-master-generate-id"),
     path("api/technician-master/<int:pk>/", TechnicianMasterDetailAPI.as_view(), name="technician-master-detail"),
+
+    # Defect Type Master CRUD
+    path("api/defect-type-master/", DefectTypeMasterListCreateAPI.as_view(), name="defect-type-master-list-create"),
+    path("api/defect-type-master/<int:pk>/", DefectTypeMasterDetailAPI.as_view(), name="defect-type-master-detail"),
 
     # Activity Logs
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
@@ -1088,6 +1105,15 @@ urlpatterns = [
     path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
     # All schedule execution logs (cross-schedule)
     path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
+
+    # Checklist Execution
+    path("api/checklist/asset/<int:asset_id>/",     AssetChecklistDetailsAPI.as_view(),         name="checklist-asset-details"),
+    path("api/checklist/create/",                   ChecklistExecutionCreateAPI.as_view(),      name="checklist-execution-create"),
+    path("api/checklist/update/<int:pk>/",          ChecklistExecutionUpdateAPI.as_view(),      name="checklist-execution-update"),
+    path("api/checklist/list/",                     ChecklistExecutionListAPI.as_view(),        name="checklist-execution-list"),
+    path("api/checklist/details/<int:pk>/",         ChecklistExecutionDetailAPI.as_view(),      name="checklist-execution-detail"),
+    path("api/checklist/status/<int:pk>/",          ChecklistExecutionStatusAPI.as_view(),      name="checklist-execution-status"),
+
 
 
     ##Planning

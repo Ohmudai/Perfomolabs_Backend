@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0037_alter_role_tenant'),
+        ('core', '0043_alter_termsandcondition_updated_at'),
         ('maintanance', '0019_remove_assetcategory_default_depreciation_rate_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

@@ -307,11 +307,17 @@ class AssetDocument(models.Model):
  
 class DefectType(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
- 
+
     name = models.CharField(max_length=255)
-    category = models.CharField(max_length=100)
+    defect_code = models.CharField(max_length=50, null=True, blank=True)
+    asset_category = models.ForeignKey(AssetCategory, on_delete=models.SET_NULL, null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
- 
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_defect_types')
+
+    class Meta:
+        unique_together = [('tenant', 'name')]
+
     def __str__(self):
         return self.name
  
@@ -1562,4 +1568,64 @@ class MaintenanceRequestChecklist(BaseModel):
     
     def __str__(self):
         return f"{self.maintenance_request.request_number} - {self.checklist_master.name}"
+
+
+class ChecklistExecution(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_execution_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='checklist_executions')
+    checklist_master = models.ForeignKey(ChecklistMaster, on_delete=models.SET_NULL, null=True, blank=True, related_name='executions')
+    technician = models.ForeignKey(TechnicianMaster, on_delete=models.SET_NULL, null=True, blank=True, related_name='checklist_executions')
+    scheduled_date = models.DateField(null=True, blank=True)
+    maintenance_date = models.DateField()
+    next_maintenance_date = models.DateField(null=True, blank=True)
+    priority = models.CharField(max_length=50, default='Medium')
+    status = models.CharField(max_length=50, default='Pending')
+    observations = models.TextField(null=True, blank=True)
+    remarks = models.TextField(null=True, blank=True)
+    faults_identified = models.TextField(null=True, blank=True)
+    recommended_actions = models.TextField(null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_checklist_executions')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='updated_checklist_executions')
+    is_active = models.BooleanField(default=True)
+
+    def save(self, *args, **kwargs):
+        if not self.checklist_execution_id:
+            last = ChecklistExecution.objects.order_by('-id').first()
+            number = (last.id + 1) if last else 1
+            self.checklist_execution_id = f"CHKE-{number:05d}"
+            while ChecklistExecution.objects.filter(checklist_execution_id=self.checklist_execution_id).exists():
+                number += 1
+                self.checklist_execution_id = f"CHKE-{number:05d}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.checklist_execution_id} | {self.asset.asset_tag}"
+
+
+class ChecklistExecutionItem(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_execution = models.ForeignKey(ChecklistExecution, on_delete=models.CASCADE, related_name='items')
+    checklist_item = models.CharField(max_length=255)
+    is_completed = models.BooleanField(default=False)
+    item_remarks = models.TextField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.checklist_execution.checklist_execution_id} | {self.checklist_item}"
+
+
+class ChecklistFaultHistory(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_execution = models.ForeignKey(ChecklistExecution, on_delete=models.CASCADE, related_name='fault_history')
+    fault_title = models.CharField(max_length=255)
+    fault_description = models.TextField(null=True, blank=True)
+    breakdown_date = models.DateField(null=True, blank=True)
+    resolution_action = models.TextField(null=True, blank=True)
+    downtime_duration = models.CharField(max_length=100, null=True, blank=True)
+    resolved_by = models.ForeignKey(TechnicianMaster, on_delete=models.SET_NULL, null=True, blank=True, related_name='resolved_faults')
+
+    def __str__(self):
+        return f"{self.fault_title} | {self.checklist_execution.checklist_execution_id}"
+
 
