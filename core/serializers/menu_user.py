@@ -118,6 +118,7 @@ class UserMenuGroupSerializer(serializers.ModelSerializer):
     )
 
     role = serializers.SerializerMethodField()
+    isMainParent = serializers.SerializerMethodField()
 
 
     class Meta:
@@ -129,9 +130,13 @@ class UserMenuGroupSerializer(serializers.ModelSerializer):
             'unique_id',
             'type',
             'children',
-            'role'
+            'role',
+            'isMainParent',
         ]
 
 
     def get_role(self, obj):
         return ['admin', 'Admin']
+    
+    def get_isMainParent(self, obj):
+        return True
