@@ -1,7 +1,7 @@
 import boto3, uuid, os
 from django.conf import settings
-import os
-
+import io
+from datetime import datetime
 class SpacesService:
     def __init__(self):
         self.client = boto3.client(
@@ -46,3 +46,45 @@ class SpacesService:
             return True
         except Exception:
             return False
+        
+    def upload_file(self, content: str, tenant_id: int, file_ext: str = "sql", folder: str = "backup"):
+        file_name = f"{folder}_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex}.{file_ext}"
+        key = (
+            f"mes-files/company-db-manual-backups/"
+            f"{self.environment}/"
+            f"tenant_{tenant_id}/"
+            f"{folder}/"
+            f"{file_name}"
+        )
+
+        file_obj = io.BytesIO(content.encode("utf-8"))
+        content_type_map = {
+            "sql": "application/sql",
+            "txt": "text/plain",
+            "json": "application/json",
+        }
+
+        ContentType = content_type_map.get(file_ext, "application/octet-stream")
+        self.client.put_object(
+            Bucket=self.bucket,
+            Key=key,
+            Body=file_obj.getvalue(),
+            ACL="private",
+            ContentType=ContentType
+        )
+
+        # url = f"{settings.DO_SPACES_CDN_URL}/{key}"
+
+        return {
+            "key": key
+        }
+    def get_signed_url(self, key: str, expires: int = 3600):
+
+        return self.client.generate_presigned_url(
+            ClientMethod="get_object",
+            Params={
+                "Bucket": self.bucket,
+                "Key": key
+            },
+            ExpiresIn=expires
+        )

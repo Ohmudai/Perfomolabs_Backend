@@ -3,7 +3,9 @@ import sib_api_v3_sdk
 from sib_api_v3_sdk.rest import ApiException
 import os
 import logging
-
+from core.models import ExportJob
+from core.services.tenant_backup_service import TenantBackupService
+from apps.client_user.utils.spaces import SpacesService
 logger = logging.getLogger(__name__)
 
 
@@ -46,7 +48,6 @@ def send_email_task(self, subject, message, recipient_list):
     except ApiException as e:
         logger.error(f"Brevo API error: {e}")
 
-        # retry on API failure
         if self.request.retries < self.max_retries:
             raise self.retry(exc=e)
 
@@ -59,3 +60,30 @@ def send_email_task(self, subject, message, recipient_list):
             raise self.retry(exc=e)
 
         return False
+    
+@shared_task(bind=True, max_retries=3, default_retry_delay=30)
+def generate_tenant_backup(job_id):
+
+    job = ExportJob.objects.get(id=job_id)
+
+    try:
+        job.status = "RUNNING"
+        job.save()
+
+        sql = TenantBackupService.generate_backup(job.tenant_id)
+
+        space = SpacesService()
+        result = space.upload_file(
+            content=sql,
+            tenant_id=job.tenant_id,
+            file_ext="sql"
+        )
+
+        job.status = "COMPLETED"
+        job.file_key = result["key"]
+        job.save()
+
+    except Exception as e:
+        job.status = "FAILED"
+        job.error_message = str(e)
+        job.save()
