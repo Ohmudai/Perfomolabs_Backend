@@ -45,6 +45,9 @@ from apps.maintanance.models import (
 #     DepreciationRecordSerializer
 # )
 from core.serializers.user_auth_serializer import( DepartmentSerializer, UserSerializer )
+from core.mixins.user_mixin import UserMixin
+
+_mixin = UserMixin()
 
 from apps.maintanance.serializers.asset_serializer import (
     AssetSerializer, AssetListSerializer, AssetCategorySerializer,
@@ -730,8 +733,16 @@ class UserListAPI(APIView):
 
     def get(self, request):
         try:
+            user, error_response = _mixin.get_user(request)
+            if error_response:
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'Authentication required', 'toast': 'true', 'type': 'error'
+                }, status=401)
+
             users = User.objects.filter(
-                deleted_at__isnull=True
+                deleted_at__isnull=True,
+                company_id=user.company_id
             ).order_by('first_name')
             serializer = UserSerializer(users, many=True)
             return JsonResponse({
@@ -1673,22 +1684,26 @@ class AssetBulkUploadAPI(APIView):
                 # 4. User
                 user_obj = None
                 if user_val:
-                    # Priority 1: Employee Code
-                    user_obj = User.objects.filter(employee_code__iexact=user_val, tenant=tenant).first()
-                    
-                    # Priority 2: Email
+                    # Priority 1: Employee ID (employee_id is the actual model field)
+                    user_obj = User.objects.filter(employee_id__iexact=user_val, tenant=tenant).first()
+
+                    # Priority 2: Username (unique identifier, reliable match)
+                    if not user_obj:
+                        user_obj = User.objects.filter(username__iexact=user_val, tenant=tenant).first()
+
+                    # Priority 3: Email (only attempt when value contains '@')
                     if not user_obj and "@" in user_val:
                         user_obj = User.objects.filter(email__iexact=user_val, tenant=tenant).first()
-                    
-                    # Priority 3: Full Name (Annotated for search)
+
+                    # Priority 4: Full Name (annotated concat of first + last)
                     if not user_obj:
                         from django.db.models.functions import Concat
                         from django.db.models import Value, CharField
                         user_obj = User.objects.annotate(
                             full_name=Concat('first_name', Value(' '), 'last_name', output_field=CharField())
                         ).filter(full_name__iexact=user_val, tenant=tenant).first()
-                        
-                        # Fallback: Just First Name
+
+                        # Fallback: First name only
                         if not user_obj:
                             parts = user_val.split(' ')
                             user_obj = User.objects.filter(first_name__iexact=parts[0], tenant=tenant).first()
