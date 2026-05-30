@@ -90,11 +90,16 @@ class GetToDoListAPI(APIView,UserMixin):
         # getting reporing users
 
         reporting_users = PlUserConfigModel.objects.filter(reporting_to=current_user_id).values_list('user_id', flat=True)
+        admin = PlUserConfigModel.objects.get(user_id=current_user_id).pl_admin
 
-        print(reporting_users)
+        if admin == True :
+            
+            queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).order_by('id')
 
-        queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users)).order_by('id')
-        
+        else : 
+            
+            queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users)).order_by('id')
+            
         search =  post_data.get('search')
 
         if search :

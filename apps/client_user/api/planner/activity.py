@@ -17,6 +17,14 @@ from datetime import date
 from rest_framework.pagination import PageNumberPagination
 from apps.client_user.serializers.planner.pl_task_mas_list import TaskMasListSerializer
 
+from apps.client_user.utils.task_helpers import (
+    update_act_deviation_single,
+    update_status_single,
+    check_and_update_pre_prod_completion,
+    get_single_child_parent_chain,
+)
+
+
 class getTaskMasList(APIView):
 
     def post(self, request):
@@ -358,12 +366,6 @@ class GetActivityInfoAPI(APIView, UserMixin):
         return api_response('false', 0, 'success', '', activity_detail, '')
     
 
-from apps.client_user.utils.task_helpers import (
-    update_deviation_for_task,
-    get_status_for_plan_activity,
-    check_and_update_pre_prod_completion,
-    get_single_child_parent_chain,
-)
 
 
 class StartTaskAPI(APIView, UserMixin):
@@ -441,8 +443,8 @@ class StartTaskAPI(APIView, UserMixin):
                     issue_entry_id = issue_entry_id,
                     qty            = qty,
                 )
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
                 check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id)
 
                 # Save receipt entry
@@ -450,8 +452,8 @@ class StartTaskAPI(APIView, UserMixin):
                     act_st_date = completed_date,
                     qty         = qty,
                 )
-                update_deviation_for_task(issue_entry_id)
-                get_status_for_plan_activity(issue_entry_id)
+                update_act_deviation_single(issue_entry_id)
+                update_status_single(issue_entry_id)
 
             else:
                 # Receipt side
@@ -474,8 +476,8 @@ class StartTaskAPI(APIView, UserMixin):
                         qty            = qty,
                     )
 
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
                 check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id)
 
         else:
@@ -485,8 +487,8 @@ class StartTaskAPI(APIView, UserMixin):
                     issue_entry_id = issue_entry_id,
                     qty            = qty,
                 )
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
 
             else:
                 act_st_date_row = PlanUserDet.objects.filter(id=save_ud).values('act_st_date').first()
@@ -508,8 +510,8 @@ class StartTaskAPI(APIView, UserMixin):
                         qty            = qty,
                     )
 
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
                 check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id)
 
         return api_response('true', 0, 'success', 'Task Started', '', '')
@@ -629,7 +631,7 @@ class RejectTaskAPI(APIView, UserMixin):
             """, [cbr_id, color_id])
 
             for row in plan_ids:
-                update_deviation_for_task(row['save_ud'])
-                get_status_for_plan_activity(row['save_ud'])
+                update_act_deviation_single(row['save_ud'])
+                update_status_single(row['save_ud'])
 
         return api_response('true', 0, 'success', 'Task Rejected', '', '')

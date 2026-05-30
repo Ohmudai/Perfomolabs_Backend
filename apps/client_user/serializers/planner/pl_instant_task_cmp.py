@@ -137,4 +137,4 @@ class UserMainTaskDetSerializer(serializers.ModelSerializer):
     
     def get_activity_status(self, obj):
 
-        return 'need_start' if obj.act_st_date == '0000-00-00' else 'need_finish'
+        return 'need_start' if obj.act_st_date == None else 'need_finish'
