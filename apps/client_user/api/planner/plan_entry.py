@@ -17,7 +17,7 @@ from apps.client_user.models.Common.responsibility_mas import ResponsibilityMas
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.serializers.planner.pl_template import PlTemplateMasSerializer, PlTemplateActivitySerializer
 from apps.client_user.services.raw_query_service import RawQueryService
-from apps.client_user.services.instant_task_service import get_product_config, update_activity_deviation, update_status_for_task, update_eligible_user
+from apps.client_user.services.instant_task_service import get_product_config,  update_eligible_user
 from core.mixins.user_mixin import UserMixin
 from core.services.api_response import api_response
 from django.db.models import Q
@@ -26,6 +26,11 @@ from django.shortcuts import get_object_or_404
 from django.core.exceptions import ValidationError
 from django.db import transaction
 import json
+
+
+
+from apps.client_user.utils.task_helpers import (update_status_bulk,update_act_deviation_bulk)
+
 
 class PlCbrSBForPlanAPI(APIView, UserMixin):
     permission_classes     = [AllowAny]
@@ -554,8 +559,8 @@ class AddPlanningAPI(APIView, UserMixin):
                         f'Validation Failed for {act_name}|{failed_activity_id}'
                     )
 
-                update_activity_deviation(plan_mas_id)
-                update_status_for_task(plan_mas_id)
+                update_status_bulk(plan_mas_id)
+                update_act_deviation_bulk(plan_mas_id)
 
         except ValidationError as e:
             parts = str(e.message).split('|')
@@ -1229,8 +1234,8 @@ class UpdateManualPlanningDatesAPI(APIView, UserMixin):
 
                 # ── post-save ─────────────────────────────────────────
                 update_eligible_user(plan_mas_id, tenant_id)
-                update_activity_deviation(plan_mas_id)
-                update_status_for_task(plan_mas_id)
+                update_status_bulk(plan_mas_id)
+                update_act_deviation_bulk(plan_mas_id)
 
                 CbrEntry.objects.filter(
                     id=postdata['cbr_id'], tenant_id=tenant_id
@@ -1345,9 +1350,9 @@ class UpdateAutoPlanningDatesAPI(APIView, UserMixin):
                         det.activity_end_date = det.activity_end_date + timedelta(days=added_days)
                         det.save(update_fields=['activity_st_date', 'activity_end_date'])
 
-                # ── post-save ─────────────────────────────────────────
-                update_activity_deviation(plan_id)
-                update_status_for_task(plan_id)
+                # ── post-save ─────────────────────────────
+                update_status_bulk(plan_id)
+                update_act_deviation_bulk(plan_id)
 
                 CbrEntry.objects.filter(
                     id=plan.cbr_id, tenant_id=tenant_id
