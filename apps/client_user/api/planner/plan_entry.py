@@ -29,7 +29,7 @@ import json
 
 
 
-from apps.client_user.utils.task_helpers import (update_status_bulk,update_act_deviation_bulk)
+from apps.client_user.utils.task_helpers import update_status_bulk,update_act_deviation_bulk
 
 
 class PlCbrSBForPlanAPI(APIView, UserMixin):
@@ -43,12 +43,12 @@ class PlCbrSBForPlanAPI(APIView, UserMixin):
 
         if edit:
             data = RawQueryService.fetch_all(
-                "SELECT id AS value,cbr_no as name FROM cbr_entry WHERE id = %s AND tenant_id = %s",
+                "SELECT id AS value,concat(cbr_no,'-', (select name from order_style_no where id = style_id)) as name FROM cbr_entry WHERE id = %s AND tenant_id = %s",
                 [edit, tenant_id]
             )
         else:
             data = RawQueryService.fetch_all(
-                "SELECT id AS value, cbr_no as name FROM cbr_entry WHERE ifnull(plan_id,0) = 0 AND tenant_id = %s and type = %s and approx_sam > 0 and completed = 0 ORDER BY cbr_no ASC",
+                "SELECT id AS value, concat(cbr_no,'-', (select name from order_style_no where id = style_id)) as name FROM cbr_entry WHERE ifnull(plan_id,0) = 0 AND tenant_id = %s and type = %s and approx_sam > 0 and completed = 0 ORDER BY cbr_no ASC",
                 [tenant_id,"inhouse",]
             )
 
@@ -545,7 +545,7 @@ class AddPlanningAPI(APIView, UserMixin):
                 ).update(plan_id=plan_mas_id)
 
                 # ── 8. Validation ─────────────────────────────────────
-                validation = update_eligible_user(plan_mas_id, tenant_id, cmp_id)
+                validation = update_eligibxpl_cbr_sble_user(plan_mas_id, tenant_id, cmp_id)
 
                 if not validation['status']:
                     failed_activity_id = validation.get('activity_id')

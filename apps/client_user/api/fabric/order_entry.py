@@ -15,6 +15,12 @@ from apps.client_user.serializers.fabric.order_entry_serializer import CbrEntryS
 
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
+from rest_framework.pagination import PageNumberPagination
+from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
+from apps.client_user.models.Common.merchandiser_mas import MerchantMas
+from apps.client_user.models.Common.marketing_manager_mas import MarketingManagerMas
+from django.db.models import Q
+
 
 import json
 
@@ -422,77 +428,54 @@ class OrderEntrySaveAPI(APIView, UserMixin):
 # =====================================================
 # 2. ORDER ENTRY LIST (paginated)
 # =====================================================
-class OrderEntryListAPI(APIView, UserMixin):
-    permission_classes = [AllowAny]
-    authentication_classes = []
+
+
+
+class OrderEntryListAPI(APIView,UserMixin):
 
     def post(self, request):
+
+        post_data = request.data
+     
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        current_user_id, error = self.get_current_user(request)
+        UserConfig = PlUserConfigModel.objects.get(user_id=current_user_id)
 
-        try:
-            try:
-                page      = int(request.data.get('page', 1))
-                page_size = int(request.data.get('page_size', 10))
-            except (ValueError, TypeError):
-                page, page_size = 1, 10
+        print(UserConfig.merchant_id)
+        print(UserConfig.mm_id)
+        # getting reporing users
 
-            offset = (page - 1) * page_size
+        if UserConfig.pl_admin == False :
+             
+            queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).filter(Q(merchant_id=UserConfig.merchant_id) |
+            Q(mm_id=UserConfig.mm_id)).order_by('id')
 
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT COUNT(*) FROM cbr_entry WHERE tenant_id = %s",
-                    [tenant_id]
-                )
-                total_count = cursor.fetchone()[0]
+        else : 
 
-                cursor.execute("""
-                    SELECT
-                        ce.*,
-                        s.name  AS style_no,
-                        b.name  AS buyer_name,
-                        mm.name AS mm_name,
-                        m.name  AS merchant_name,
-                        se.name AS season_name,
-                        cu.name AS currency_code,
-                        CASE WHEN ce.allocate_type = '' OR ce.allocate_type IS NULL THEN 'false' ELSE 'true' END AS unitedit
-                    FROM cbr_entry ce
-                    LEFT JOIN order_style_no        s  ON s.id  = ce.style_id
-                    LEFT JOIN buyer_mas              b  ON b.id  = ce.buyer_id
-                    LEFT JOIN marketing_manager_mas  mm ON mm.id = ce.mm_id
-                    LEFT JOIN merchandiser_mas        m  ON m.id  = ce.merchant_id
-                    LEFT JOIN season                 se ON se.id = ce.season_id
-                    LEFT JOIN currency_mas           cu ON cu.id = ce.currency_id
-                    WHERE ce.tenant_id = %s
-                    ORDER BY ce.id DESC
-                    LIMIT %s OFFSET %s
-                """, [tenant_id, page_size, offset])
+            queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).order_by('id')
+                
+        search =  post_data.get('search')
 
-                columns = [col[0] for col in cursor.description]
-                rows    = [dict(zip(columns, row)) for row in cursor.fetchall()]
-
-            for row in rows:
-                for key, val in row.items():
-                    if hasattr(val, 'isoformat'):
-                        row[key] = str(val)
-
-            return api_response(
-                'false', 0, 'success',
-                '',
-                {'data': rows, 'rowCount': total_count},
-                {
-                    'total':       total_count,
-                    'page':        page,
-                    'page_size':   page_size,
-                    'total_pages': (total_count + page_size - 1) // page_size,
-                    'tenant_id':   tenant_id,
-                }
+        if search :
+           queryset = queryset.filter(
+                Q(cbr_no__icontains=search) |
+                Q(style__name__icontains=search) |
+                Q(mm__name__icontains=search) |
+                Q(merchant__name__icontains=search) |
+                Q(buyer__name__icontains=search) 
             )
 
-        except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+        result_page = paginator.paginate_queryset(queryset, request)
+
+        serializer = CbrEntrySerializer(result_page, many=True)
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
 
 
 # =====================================================

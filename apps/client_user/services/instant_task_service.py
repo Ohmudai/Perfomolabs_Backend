@@ -189,16 +189,9 @@ def update_eligible_user(plan_mas_id, tenant_id, cmp_id):
         return {'status': False, 'activity_id': None}
 
     # ── fetch config once ─────────────────────────────────────
-    config = (
-        PlCmpConfigModel.objects
-        .filter(cmp_id = cmp_id, tenant_id=tenant_id)
-        .values('outward_person_id')
-        .first()
-    )
+    config = PlCmpConfigModel.objects.filter(cmp_id = cmp_id, tenant_id=tenant_id).values('outward_person_id').first()
     
-    courier_user         = config['outward_person_id'] if config else None   
-    file_hand_over_person = None   # map to your config field if exists
-    grey_booking_person   = None   # map to your config field if exists
+    courier_user  = config['outward_person_id'] if config else None   
 
     last_activity_id = None
 

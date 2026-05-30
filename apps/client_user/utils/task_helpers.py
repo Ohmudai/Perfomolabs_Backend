@@ -192,26 +192,10 @@ def get_single_child_parent_chain(activity_id, cbr_id):
 
 
 def update_act_deviation_bulk(plan_mas_id):
-    # fetch pre_production activity ids once
-    pre_prod_ids = list(
-        ActivityMas.objects
-        .filter(type='pre_production')
-        .values_list('id', flat=True)
-    )
+    
+    pre_prod_ids = list(ActivityMas.objects.filter(type='pre_production').values_list('id', flat=True))
 
-    plan_dets = list(
-        PlanUserDet.objects
-        .filter(
-            plan_mas_id=plan_mas_id,
-            activity_id__in=pre_prod_ids
-        )
-        .order_by('id')
-        .values(
-            'id', 'plan_mas_id', 'activity_id', 'src_activity_id',
-            'color_id', 'completed', 'act_st_date', 'act_end_date',
-            'plan_st_date', 'plan_end_date', 'total_deviation'
-        )
-    )
+    plan_dets = list(PlanUserDet.objects.filter(plan_mas_id=plan_mas_id,activity_id__in=pre_prod_ids).order_by('id').values('id', 'plan_mas_id', 'activity_id', 'src_activity_id','color_id', 'completed', 'act_st_date', 'act_end_date','plan_st_date', 'plan_end_date', 'total_deviation'))
 
     today = date.today()
 
@@ -347,17 +331,10 @@ def update_act_deviation_bulk(plan_mas_id):
 
 
 def update_status_bulk(plan_mas_id):
-    pre_prod_ids = list(
-        ActivityMas.objects
-        .filter(type='pre_production')
-        .values_list('id', flat=True)
-    )
 
-    plan_dets = list(
-        PlanUserDet.objects
-        .filter(plan_mas_id=plan_mas_id, activity_id__in=pre_prod_ids)
-        .values('id', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date')
-    )
+    pre_prod_ids = list(ActivityMas.objects.filter(type='pre_production').values_list('id', flat=True))
+
+    plan_dets = list(PlanUserDet.objects.filter(plan_mas_id=plan_mas_id, activity_id__in=pre_prod_ids).values('id', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date'))
 
     today = date.today()
 
