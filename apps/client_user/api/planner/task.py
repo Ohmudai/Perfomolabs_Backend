@@ -25,7 +25,7 @@ from apps.client_user.utils.task_helpers import (update_act_deviation_single,upd
     get_single_child_parent_chain,
 )
 
-from apps.client_user.services.task_service import  get_parent_chain
+from apps.client_user.services.task_service import  updation_for_rej_task
 
 from core.services.api_response import api_response
 from apps.client_user.services.instant_task_service import get_max_task_no, update_task_status, update_status_for_task
@@ -88,6 +88,11 @@ class saveActEntry(APIView, UserMixin):
             update_act_deviation_single(post_data.get('id'))
             update_status_single(post_data.get('id'))
             check_and_update_pre_prod_completion(post_data.get('cbr_id'), post_data.get('activity_id'), tenant_id)
+
+        elif post_data.get('status') == 'rejected' : 
+
+            updation_for_rej_task(post_data.get('id'),post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
+ 
 
         
         return api_response('false','', 'success','', 'Entry Saved','',200)

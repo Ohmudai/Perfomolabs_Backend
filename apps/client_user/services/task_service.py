@@ -65,7 +65,7 @@ def get_parent_chain(start_activity_id,cbr_id):
 
 
 
-def update (id,activity_id, cbr_id,color_id) :
+def updation_for_rej_task (id,activity_id, cbr_id,color_id) :
 
     single_child_chain = get_parent_chain(activity_id, cbr_id)
 
