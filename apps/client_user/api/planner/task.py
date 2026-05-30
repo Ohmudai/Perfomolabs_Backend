@@ -14,17 +14,84 @@ from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryDet
 from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.planner.pl_activity_rej_det import PlActivityRejDet
+from apps.client_user.models.planner.pl_activity_entry import PlActivityEntry
 
 
 from apps.client_user.serializers.planner.pl_instant_template import GetUserDataSerializer 
+from apps.client_user.serializers.planner.pl_instant_task_cmp import UserMainTaskDetSerializer 
 
-from apps.client_user.services.instant_task_service import  update_task_status
+from apps.client_user.utils.task_helpers import (update_act_deviation_single,update_status_single, 
+    check_and_update_pre_prod_completion,
+    get_single_child_parent_chain,
+)
+
 from apps.client_user.services.task_service import  get_parent_chain
 
 from core.services.api_response import api_response
-from apps.client_user.services.instant_task_service import get_max_task_no
+from apps.client_user.services.instant_task_service import get_max_task_no, update_task_status, update_status_for_task
 
 from django.db.models.expressions import RawSQL
+
+
+class GeMainTaskInfo(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request) 
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+          
+        RawData = PlanUserDet.objects.get(id = id, tenant_id = tenant_id)
+
+        serializer = UserMainTaskDetSerializer(RawData)
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
+
+class saveActEntry(APIView, UserMixin):
+    
+    permission_classes    = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request) 
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        post_data = request.data
+        now = timezone.now()    
+
+          
+        activity_entry = PlActivityEntry(
+            completed_date=post_data.get('completed_date'),
+            status=post_data.get('status'),
+            remarks=post_data.get('remarks'),
+            activity_id=post_data.get('activity_id'),
+            cbr_id=post_data.get('cbr_id'),
+            trans_id=post_data.get('id'),
+            tenant_id=tenant_id,
+            created_time=now,
+            updated_time=now,
+            created_by=tenant_id,
+            updated_by=tenant_id,
+          
+        )
+
+        activity_entry.save()
+
+        if post_data.get('status') == 'approved' :
+            
+            PlanUserDet.objects.filter(id=post_data.get('id')).update(act_end_date = post_data.get('completed_date'), completed = 1)
+                    
+            update_act_deviation_single(post_data.get('id'))
+            update_status_single(post_data.get('id'))
+            check_and_update_pre_prod_completion(post_data.get('cbr_id'), post_data.get('activity_id'), tenant_id)
+
+        
+        return api_response('false','', 'success','', 'Entry Saved','',200)
+    
 
 class StartTaskViaQr(APIView, UserMixin):
     
@@ -41,9 +108,10 @@ class StartTaskViaQr(APIView, UserMixin):
         
         if post_data.get('from_entry') == 'normal' : 
 
+            save_id = post_data.get('id')
             complete_date = timezone.now()
 
-            query = "select src_activity ,  act_st_date, act_end_date from plan_user_det where plan_mas_id = %s and activity_id = %s and (select type from activity_mas where id = plan_user_det.activity_id) != 'sourcing' and color_id = %s"
+            query = "select src_activity_id ,  act_st_date, act_end_date from pl_plan_user_det where plan_mas_id = %s and activity_id = %s and (select type from activity_mas where id = pl_plan_user_det.activity_id) != 'sourcing' and color_id = %s"
 
             preActData = RawQueryService.fetch_all(query, [post_data.get('plan_mas_id'), post_data.get('src_activity_id'),post_data.get('color_id')])
 
@@ -75,31 +143,54 @@ class StartTaskViaQr(APIView, UserMixin):
 
                         PlanUserDet.objects.filter(id=save_id).update(act_st_date = complete_date, act_end_date = complete_date, completed = 1, issue_entry_id = post_data.get('issue_entry_id'), qty = post_data.get('qty'))
 
+                        update_act_deviation_single(save_id)
+                        update_status_single(save_id)
+                        check_and_update_pre_prod_completion(post_data.get('cbr_id'), post_data.get('activity_id'), tenant_id)
+
                         PlanUserDet.objects.filter(id=post_data.get('issue_entry_id')).update(act_st_date = complete_date,qty = post_data.get('qty'))
 
-                        
-                        return api_response('true','', 'success','Tasl Started', '','',200)
+                        update_act_deviation_single(post_data.get('issue_entry_id'))
+                        update_status_single(post_data.get('issue_entry_id'))
+
+                        return api_response('true','', 'success','Task Started', '','',200)
                     
                     else :
 
-                        PlanUserDet.objects.filter(id=save_id).update(act_end_date = complete_date, completed = 1, issue_entry_id = post_data.get('issue_entry_id'), qty = post_data.get('qty'))
+                        if post_data.get('act_st_date') == None :                        
+
+                            PlanUserDet.objects.filter(id=save_id).update(act_st_date = complete_date, act_end_date = complete_date, completed = 1, issue_entry_id = post_data.get('issue_entry_id'), qty = post_data.get('qty'))
+                            
+                        else :
+                            
+                            PlanUserDet.objects.filter(id=save_id).update(act_end_date = complete_date, completed = 1, issue_entry_id = post_data.get('issue_entry_id'), qty = post_data.get('qty'))
+
                         
-                        api_response('true','', 'success','Tasl Started', '','',200)
+                        update_act_deviation_single(save_id)
+                        update_status_single(save_id)
+                        check_and_update_pre_prod_completion(post_data.get('cbr_id'), post_data.get('activity_id'), tenant_id)
+
+                        return api_response('true','', 'success','Task Started', '','',200)
 
                 else :
 
-                    if post_data.get('activity_behavior') == 'need_start' :
+                    if post_data.get('activity_status') == 'need_start' :
                          
                         PlanUserDet.objects.filter(id=save_id).update(act_st_date = complete_date,  issue_entry_id = post_data.get('issue_entry_id'), qty = post_data.get('qty'))
                         
-                        return api_response('true','', 'success','Tasl Started', '','',200)
+                        update_act_deviation_single(save_id)
+                        update_status_single(save_id)
+
+                        return api_response('true','', 'success','Task Started', '','',200)
 
                     else :
 
                         PlanUserDet.objects.filter(id=save_id).update(act_end_date = complete_date, completed = 1, issue_entry_id = post_data.get('issue_entry_id'), qty = post_data.get('qty'))
 
-                        
-                        return api_response('true','', 'success','Tasl Started', '','',200)
+                        update_act_deviation_single(save_id)
+                        update_status_single(save_id)
+                        check_and_update_pre_prod_completion(post_data.get('cbr_id'), post_data.get('activity_id'), tenant_id)
+
+                        return api_response('true','', 'success','Task Started', '','',200)
         
         else : 
         
@@ -138,7 +229,8 @@ class StartTaskViaQr(APIView, UserMixin):
 
                         PlUserInstantDetModel.objects.filter(issue_entry_id=save_id).update(act_st_date = complete_date)
                     
-                        update_task_status(save_id);  
+                        update_task_status(save_id)
+                        update_status_for_task(save_id);  
                     
                     else :
                         
@@ -196,12 +288,13 @@ class RejectTaskViaQr(APIView, UserMixin):
 
                 PlUserInstantDetModel.objects.filter(id=save_id).update(act_st_date = None , reject_cnt = reject_cnt + 1)
                 
-                update_task_status(save_id);                                  
+                update_task_status(save_id)
+                update_status_for_task(save_id);                                  
 
                 return api_response('true','', 'success','Done', '','',200)
         else :
 
-            query = "select src_activity ,  act_st_date, act_end_date from plan_user_det where plan_mas_id = %s and activity_id = %s and (select type from activity_mas where id = plan_user_det.activity_id) != 'sourcing' and color_id = %s"
+            query = "select src_activity_id ,  act_st_date, act_end_date from pl_plan_user_det where plan_mas_id = %s and activity_id = %s and (select type from activity_mas where id = pl_plan_user_det.activity_id) != 'sourcing' and color_id = %s"
 
             preActData = RawQueryService.fetch_all(query, [post_data.get('plan_mas_id'), post_data.get('src_activity_id'),post_data.get('color_id')])
 
@@ -229,113 +322,8 @@ class RejectTaskViaQr(APIView, UserMixin):
                 
                 if post_data.get('activity_type') == 'finish_only' : 
 
-                    single_child_chain = get_parent_chain(post_data.get('activity_id'), post_data.get('cbr_id'))
+                    updation_for_rej_task(post_data.get('id'),post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
 
-                    # Add current activity
-                    single_child_chain.append(post_data.get('activity_id'))
-
-                    # Get records from PlanUserDet
-                    plan_users = PlanUserDet.objects.filter(
-                        cbr_id = post_data.get('cbr_id'),
-                        activity_id__in = single_child_chain,
-                        color_id = post_data.get('color_id')
-                    )
-
-                    # Insert into ActivityRejectionDet
-                    rejection_records = []
-
-                    for obj in plan_users:
-                        rejection_records.append( PlActivityRejDet(
-                                activity_entry_id= post_data.get('id'),
-                                plan_mas_id= obj.plan_mas_id,
-                                cbr_id= obj.cbr_id,
-                                user_id= obj.user_id,
-                                activity_id= obj.activity_id,
-                                src_activity= obj.src_activity,
-                                color_id= obj.color_id,
-                                activity_behavior = obj.activity_behavior,
-                                activity_type = obj.activity_type,
-                                plan_st_date = obj.plan_st_date,
-                                plan_end_date=obj.plan_end_date,
-                                act_st_date=obj.act_st_date,
-                                act_end_date=obj.act_end_date,
-                                completed=obj.completed,
-                                instant_task=obj.instant_task,
-                                created_time=obj.created_time,
-                                updated_time=obj.updated_time,
-                                created_by=obj.created_by,
-                                updated_by=obj.updated_by,
-                            )
-                        )
-
-                    PlActivityRejDet.objects.bulk_create(rejection_records)
-
-
-                    # Update plan_user_det
-                    PlanUserDet.objects.filter(
-                        cbr_id=post_data.get('cbr_id'),
-                        activity_id__in=single_child_chain,
-                        color_id=post_data.get('color_id')
-                    ).update(
-                        act_st_date=None,
-                        act_end_date=None,
-                        completed=0,
-                        reject_cnt=F('reject_cnt') + 1
-                    )
-
-
-                    # Get plan ids
-                    plan_ids = list(
-                        PlanUserDet.objects.filter(
-                            cbr_id=post_data.get('cbr_id'),
-                            activity_id__in=single_child_chain,
-                            color_id=post_data.get('color_id')
-                        )
-                        .order_by('id')
-                        .values('id')
-                    )
-
-
-                    # Get current task id
-                    current_plan = PlanUserDet.objects.filter(
-                        cbr_id=post_data.get('cbr_id'),
-                        activity_id=post_data.get('activity_id'),
-                        color_id=post_data.get('color_id')
-                    ).first()
-
-
-                    # # User replacement check
-                    # if current_plan:
-
-                    #     user_swap = UserReplaceDetails.objects.filter(
-                    #         total_task_ids__contains=str(current_plan.id)
-                    #     ).values(
-                    #         'from_user_id',
-                    #         'to_user_id'
-                    #     ).annotate(
-                    #         cnt=Count('id')
-                    #     ).first()
-
-                    #     if (
-                    #         user_swap
-                    #         and user_swap['cnt'] > 0
-                    #         and user_swap['from_user_id']
-                    #         and user_swap['to_user_id']
-                    #     ):
-
-                    #         PlanUserDet.objects.filter(
-                    #             cbr_id=post_data.get('cbr_id'),
-                    #             activity_id__in=single_child_chain,
-                    #             color_id=post_data.get('color_id'),
-                    #             user_id=user_swap['from_user_id']
-                    #         ).update(
-                    #             user_id=user_swap['to_user_id']
-                    #         )
-
-                    for pl in plan_ids :
-
-                        print(pl)
-                
                 return api_response('true','', 'success','Done', '','',200)
 
             

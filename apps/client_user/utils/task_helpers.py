@@ -4,35 +4,9 @@ from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas
 
 
-# ─────────────────────────────────────────────
-# Deviation Update
-# ─────────────────────────────────────────────
+def update_act_deviation_single(id):
 
-def update_deviation_for_task(save_ud):
-    task = PlanUserDet.objects.filter(id=save_ud).values('plan_mas_id').first()
-    if not task:
-        return
-    update_activity_deviation(task['plan_mas_id'])
-
-
-def update_activity_deviation(plan_mas_id):
-    pre_prod_ids = list(
-        ActivityMas.objects
-        .filter(type='pre_production')
-        .values_list('id', flat=True)
-    )
-
-    plan_dets = list(
-        PlanUserDet.objects
-        .filter(plan_mas_id=plan_mas_id, activity_id__in=pre_prod_ids)
-        .exclude(activity_id=26)
-        .order_by('id')
-        .values(
-            'id', 'plan_mas_id', 'activity_id', 'src_activity_id',
-            'color_id', 'completed', 'act_st_date', 'act_end_date',
-            'plan_st_date', 'plan_end_date', 'total_deviation'
-        )
-    )
+    plan_dets = list( PlanUserDet.objects.filter(id=id).values('id', 'plan_mas_id', 'activity_id', 'src_activity_id','color_id', 'completed', 'act_st_date', 'act_end_date','plan_st_date', 'plan_end_date', 'total_deviation'))
 
     today = date.today()
 
@@ -44,6 +18,7 @@ def update_activity_deviation(plan_mas_id):
         act_end_date = det['act_end_date']
         plan_st_date = det['plan_st_date']
         plan_end_date= det['plan_end_date']
+        plan_mas_id= det['plan_mas_id']
 
         src_is_sourcing = False
         if src_act_id:
@@ -135,29 +110,10 @@ def update_activity_deviation(plan_mas_id):
         )
 
 
-# ─────────────────────────────────────────────
-# Status Update
-# ─────────────────────────────────────────────
-
-def get_status_for_plan_activity(save_ud):
-    task = PlanUserDet.objects.filter(id=save_ud).values('plan_mas_id').first()
-    if not task:
-        return
-    update_status_for_task(task['plan_mas_id'])
+def update_status_single(id):
 
 
-def update_status_for_task(plan_mas_id):
-    pre_prod_ids = list(
-        ActivityMas.objects
-        .filter(type='pre_production')
-        .values_list('id', flat=True)
-    )
-
-    plan_dets = list(
-        PlanUserDet.objects
-        .filter(plan_mas_id=plan_mas_id, activity_id__in=pre_prod_ids)
-        .values('id', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date')
-    )
+    plan_dets = list(PlanUserDet.objects.filter(id=id).values('id', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date'))
 
     today = date.today()
 
@@ -191,13 +147,17 @@ def update_status_for_task(plan_mas_id):
         PlanUserDet.objects.filter(id=det['id']).update(order_status=status)
 
 
+
+
 # ─────────────────────────────────────────────
 # Pre-prod Completion Check
 # ─────────────────────────────────────────────
 
 def check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id):
-    from apps.client_user.models.config.project_config import ProjectConfig
-    pre_prod_last_activity = ProjectConfig.get_project_pre_prod_last_activity(tenant_id)
+
+    from apps.client_user.models.planner.pl_product_config import PlProductConfigModel
+
+    pre_prod_last_activity = PlProductConfigModel.objects.get(tenant_id = tenant_id).preprod_last_activity_id
     if str(activity_id) == str(pre_prod_last_activity):
         PlPlanEntryMas.objects.filter(cbr_id=cbr_id).update(pre_prod_cmplted=1)
 

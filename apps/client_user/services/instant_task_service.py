@@ -81,7 +81,7 @@ def update_issue_entry_id(id):
 
 def update_task_status(id):
 
-    query = "select pl_user_instant_det.activity_behavior,  pl_user_instant_det.id, pl_user_instant_det.id as qr_id,  pl_user_instant_det.issue_entry_id, user_id, plan_st_date,plan_end_date,activity_id,act_st_date,act_end_date,IFNULL(DATEDIFF(IFNULL(act_st_date, CURDATE()), plan_st_date), 0) AS start_deviation,IFNULL(DATEDIFF(IFNULL(act_end_date, CURDATE()), plan_end_date), 0) AS end_deviation,reject_cnt  from pl_user_instant_det  left join activity_mas on activity_mas.id = pl_user_instant_det.activity_id where activity_mas.type = 'pre_production' and pl_user_instant_det.id = %s;"
+    query = "select  plan_st_date,plan_end_date,activity_id,act_st_date,act_end_date,IFNULL(DATEDIFF(IFNULL(act_st_date, CURDATE()), plan_st_date), 0) AS start_deviation,IFNULL(DATEDIFF(IFNULL(act_end_date, CURDATE()), plan_end_date), 0) AS end_deviation  from pl_user_instant_det  left join activity_mas on activity_mas.id = pl_user_instant_det.activity_id where activity_mas.type = 'pre_production' and pl_user_instant_det.id = %s;"
 
     data = RawQueryService.fetch_all(query, [id])
 

@@ -466,16 +466,16 @@ class GetQrData(APIView, UserMixin):
 
             actBehavior = PlanUserDet.objects.filter(id=id).first()
 
-            if actBehavior.activity_behavior == 'internal_issue' and actBehavior.completed == '1' :
-                
+
+            if actBehavior.activity_behavior == 'internal_issue' and actBehavior.completed == 1 :
+
                 activity_detail = PlanUserDet.objects.filter(id = actBehavior.issue_entry_id, color_id = actBehavior.color_id).first()
 
             else :
 
                 activity_detail = PlanUserDet.objects.filter(id = id, color_id = actBehavior.color_id).first()
 
-
-            if 14 != activity_detail.eligible_user.user_id :
+            if current_user_id != activity_detail.eligible_user.user_id :
                 
                 return api_response('true','', 'warning','You are not allowed to scan this !!!','','',200)
                 
@@ -495,7 +495,8 @@ class GetQrData(APIView, UserMixin):
 
                     if rec_user_data.id :
                         
-                        activity_detail.issue_entry_id = rec_user_data.issue_entry_id
+                        activity_detail.issue_entry_id = rec_user_data.id
+
 
                 elif activity_detail.activity_behavior == 'internal_receipt'  :
 
@@ -506,8 +507,11 @@ class GetQrData(APIView, UserMixin):
                         activity_detail.issue_entry_id = issue_user_data.issue_entry_id
 
             serializer = UserMainTaskDetSerializer(activity_detail)
+
+            data = serializer.data
+            data['from_entry'] = 'normal'
             
-            return api_response('false','', 'success','',serializer.data,'',200)
+            return api_response('false','', 'success','',data,'',200)
 
         else :
 
