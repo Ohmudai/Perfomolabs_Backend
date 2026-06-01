@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
+from apps.client_user.services.instant_task_service import  get_color_css
 
 
 class PlanUserDetSerializer(serializers.ModelSerializer):
@@ -14,15 +15,24 @@ class PlanUserDetSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    user = serializers.CharField(
+        source='user.user_name',
+        read_only=True
+    )
+
+    status_css = serializers.SerializerMethodField()
+
     # Returns -1 for NULL (OrderSheet), actual id otherwise
     src_activity_id = serializers.SerializerMethodField()
 
     # Returns 'OrderSheet' for NULL, actual name otherwise
     src_activity_name = serializers.SerializerMethodField()
+    qr_id = serializers.SerializerMethodField()
 
     class Meta:
         model  = PlanUserDet
         fields = [
+            'qr_id',
             'id',
             'plan_mas',
             'cbr',
@@ -57,6 +67,7 @@ class PlanUserDetSerializer(serializers.ModelSerializer):
             'updated_time',
             'created_by',
             'updated_by',
+            'status_css',
         ]
         extra_kwargs = {
             'created_time':        {'required': False},
@@ -87,6 +98,30 @@ class PlanUserDetSerializer(serializers.ModelSerializer):
             'status':              {'required': False},
             'order_status':        {'required': False},
         }
+        
+
+    def get_status_css(self,obj) :
+
+        return get_color_css(obj.order_status)
+    
+
+    def get_qr_id(self,obj) : 
+
+        if obj.activity_behavior == 'internal_receipt' :
+
+            k = PlanUserDet.objects.filter(plan_mas_id = obj.plan_mas_id, issue_entry_id = obj.id, color_id = obj.color_id).first()
+
+            if k and k.id:
+
+                qr_id = f"{k.id}/normal"
+            
+            else : 
+                qr_id = f"{obj.id}/normal"
+        else :
+            qr_id = f"{obj.id}/normal"		
+
+
+        return qr_id
 
     def get_src_activity_id(self, obj):
         # NULL in DB → -1 for frontend (OrderSheet)

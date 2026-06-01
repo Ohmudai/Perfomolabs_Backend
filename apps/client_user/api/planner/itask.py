@@ -237,6 +237,9 @@ class GetInstantMasCompData(APIView, UserMixin):
         serializer = InstantTaskCmpSerializer(RawData)
         
         return api_response('false','', 'success','', serializer.data,'',200)
+    
+
+    
 class getActivityInfo(APIView, UserMixin):
     
     permission_classes    = []
@@ -459,6 +462,8 @@ class GetQrData(APIView, UserMixin):
 
         id = info[0]
         qr_type = info[1]
+        manual_close = True if info[2] else False
+
 
         return_data = {}
 
@@ -475,10 +480,10 @@ class GetQrData(APIView, UserMixin):
 
                 activity_detail = PlanUserDet.objects.filter(id = id, color_id = actBehavior.color_id).first()
 
-            if current_user_id != activity_detail.eligible_user.user_id :
+            if current_user_id != activity_detail.eligible_user.user_id and manual_close == False:
                 
                 return api_response('true','', 'warning','You are not allowed to scan this !!!','','',200)
-                
+            
 
 
             if activity_detail.user_id :
