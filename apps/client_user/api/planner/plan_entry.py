@@ -225,6 +225,7 @@ class GetTemplateActivityAPI(APIView, UserMixin):
             )
         )
 
+        removedResponsibleIds = []
         responsibility_det = []
         for responsible_id in ordered_resp_ids:
 
@@ -301,6 +302,7 @@ class GetTemplateActivityAPI(APIView, UserMixin):
         data = {
             'template_activity_det': template_activity_det,
             'responsibility_det':    responsibility_det,
+            'removedResponsibleIds':    removedResponsibleIds,
             'holidays':              holidays,
             'all_activity':          all_activity,
             'product_config':          product_config,
@@ -951,7 +953,8 @@ class GetClonePlanningDetAPI(APIView, UserMixin):
             .values('responsible_id')
             .distinct()
         )
-
+        
+        removedResponsibleIds = []
         responsibility_det = []
         for r in resp_list:
             responsible_id = r['responsible_id']
@@ -992,6 +995,7 @@ class GetClonePlanningDetAPI(APIView, UserMixin):
             'template_name':         plan.template.name if plan.template else '',
             'template_activity_det': template_activity_det,
             'responsibility_det':    responsibility_det,
+            'removedResponsibleIds':    removedResponsibleIds,
             'all_activity':          build_all_activity(resp_cache),
             'holidays':              [],
         }

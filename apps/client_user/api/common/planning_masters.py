@@ -582,6 +582,10 @@ class getOrderStyleNoSB(APIView, UserMixin):
                 AND (id NOT IN (SELECT style_id FROM cbr_entry WHERE tenant_id = %s)
                 OR id = %s);
             """
+            print("Query:", Query)
+            print("style_id:", style_id)
+            print("tenant_id:", tenant_id)
+            
             size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id, style_id])
         else:
             Query = """
@@ -589,6 +593,8 @@ class getOrderStyleNoSB(APIView, UserMixin):
                 WHERE status = %s AND tenant_id = %s 
                 AND id NOT IN (SELECT style_id FROM cbr_entry WHERE tenant_id = %s);
             """
+
+            print("Query:", Query)
             size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id])
 
         return api_response('false', '', 'success', '', size_data, '', 200)
