@@ -45,6 +45,9 @@ from apps.maintanance.models import (
 #     DepreciationRecordSerializer
 # )
 from core.serializers.user_auth_serializer import( DepartmentSerializer, UserSerializer )
+from core.mixins.user_mixin import UserMixin
+
+_mixin = UserMixin()
 
 from apps.maintanance.serializers.asset_serializer import (
     AssetSerializer, AssetListSerializer, AssetCategorySerializer,
@@ -134,14 +137,29 @@ def get_or_create_department(name, tenant, company):
     )
 
 
-def get_or_create_model(name, tenant, category):
-    if not name:
+def get_or_create_model(value, tenant, category):
+    """
+    Resolve an AssetModel from either:
+      - a numeric ID (integer or digit-only string) → look up by PK
+      - a model name string → find-or-create by model_name
+    """
+    if not value:
         return None
-    name_str = str(name)
+    # If value is already a numeric PK, look it up directly
+    try:
+        pk = int(value)
+        obj = AssetModel.objects.filter(pk=pk, deleted_at__isnull=True).first()
+        if obj:
+            return obj
+    except (ValueError, TypeError):
+        pass
+    # Otherwise treat as a name (text-based create flow)
+    name_str = str(value).strip()
+    if not name_str:
+        return None
     existing = AssetModel.objects.filter(model_name=name_str, tenant=tenant).first()
     if existing:
         return existing
-        
     return AssetModel.objects.create(
         model_name=name_str,
         tenant=tenant,
@@ -258,7 +276,7 @@ class AssetListCreateAPI(APIView):
             assets = Asset.objects.filter(
                 deleted_at__isnull=True
             ).select_related(
-                'category', 'model', 'vendor', 'location',
+                'category', 'model', 'model__oem_vendor', 'vendor', 'location',
                 'department', 'assigned_user'
             ).order_by('-id')
 
@@ -334,16 +352,15 @@ class AssetListCreateAPI(APIView):
                     email="test@test.com"
    )
 
-            # Convert TEXT → FK
+            # Resolve all FK fields; model supports both numeric PK and name string
             category_obj = get_or_create_category(data.get('category'), tenant)
-            vendor_obj = get_or_create_vendor(data.get('vendor'), tenant)
             location_obj = get_or_create_location(data.get('location'), tenant, company)
             department_obj = get_or_create_department(data.get('department'), tenant, company)
             model_obj = get_or_create_model(data.get('model'), tenant, category_obj)
 
-            # Replace values with IDs
-            data['category'] = category_obj.id if category_obj else None
-            data['vendor'] = vendor_obj.id if vendor_obj else None
+            # Vendor is auto-derived from model.oem_vendor inside Asset.save() — skip manual resolution
+            data['category'] = model_obj.category_id if model_obj else (category_obj.id if category_obj else None)
+            data['vendor'] = None  # set automatically by Asset.save() via model.oem_vendor
             data['location'] = location_obj.id if location_obj else None
             data['department'] = department_obj.id if department_obj else None
             data['model'] = model_obj.id if model_obj else None
@@ -412,7 +429,7 @@ class AssetDetailAPI(APIView):
     def get_object(self, pk):
         try:
             return Asset.objects.select_related(
-                'category', 'model', 'vendor', 'location',
+                'category', 'model', 'model__oem_vendor', 'vendor', 'location',
                 'department', 'assigned_user'
             ).prefetch_related(
                 'assetdocument_set', 'assetmovement_set', 'depreciation_records'
@@ -485,15 +502,15 @@ class AssetDetailAPI(APIView):
                     email="test@test.com"
                 )
 
-            # Convert TEXT → FK
+            # Resolve all FK fields; model supports both numeric PK and name string
             category_obj = get_or_create_category(data.get('category'), tenant)
-            vendor_obj = get_or_create_vendor(data.get('vendor'), tenant)
             location_obj = get_or_create_location(data.get('location'), tenant, company)
             department_obj = get_or_create_department(data.get('department'), tenant, company)
             model_obj = get_or_create_model(data.get('model'), tenant, category_obj)
 
-            data['category'] = category_obj.id if category_obj else None
-            data['vendor'] = vendor_obj.id if vendor_obj else None
+            # Vendor is auto-derived from model.oem_vendor inside Asset.save() — skip manual resolution
+            data['category'] = model_obj.category_id if model_obj else (category_obj.id if category_obj else None)
+            data['vendor'] = None  # set automatically by Asset.save() via model.oem_vendor
             data['location'] = location_obj.id if location_obj else None
             data['department'] = department_obj.id if department_obj else None
             data['model'] = model_obj.id if model_obj else None
@@ -563,7 +580,7 @@ class AssetDetailAPI(APIView):
         }, status=200)
 
 
-# ================= SUPPORTING APIs =================
+# SUPPORTING APIs
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetCategoryListAPI(APIView):
@@ -716,8 +733,16 @@ class UserListAPI(APIView):
 
     def get(self, request):
         try:
+            user, error_response = _mixin.get_user(request)
+            if error_response:
+                return JsonResponse({
+                    'result': None, 'status': False,
+                    'message': 'Authentication required', 'toast': 'true', 'type': 'error'
+                }, status=401)
+
             users = User.objects.filter(
-                deleted_at__isnull=True
+                deleted_at__isnull=True,
+                company_id=user.company_id
             ).order_by('first_name')
             serializer = UserSerializer(users, many=True)
             return JsonResponse({
@@ -733,7 +758,7 @@ class UserListAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
         
-# ================= USER MASTER CRUD =================
+# USER MASTER CRUD 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class UserMasterListCreateAPI(APIView):
@@ -1091,7 +1116,7 @@ class UserMasterDetailAPI(APIView):
             'toast': 'true', 'type': 'success'
         }, status=200)
 
-# ================= UTILITY APIs =================
+# UTILITY APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class GenerateAssetTagAPI(APIView):
@@ -1304,7 +1329,7 @@ class AssetDocumentDeleteAPI(APIView):
             }, status=404)
 
 
-# ================= DEPRECIATION APIs =================
+# DEPRECIATION APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CalculateDepreciationAPI(APIView):
@@ -1430,7 +1455,7 @@ class DepreciationHistoryAPI(APIView):
             }, status=400)
 
 
-# ================= PURCHASE ORDER VALIDATION =================
+# PURCHASE ORDER VALIDATION 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ValidatePurchaseOrderAPI(APIView):
@@ -1479,7 +1504,7 @@ class ValidatePurchaseOrderAPI(APIView):
             }, status=400)
 
 
-# ================= BULK UPLOAD API =================
+# BULK UPLOAD API 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetBulkUploadAPI(APIView):
@@ -1659,22 +1684,26 @@ class AssetBulkUploadAPI(APIView):
                 # 4. User
                 user_obj = None
                 if user_val:
-                    # Priority 1: Employee Code
-                    user_obj = User.objects.filter(employee_code__iexact=user_val, tenant=tenant).first()
-                    
-                    # Priority 2: Email
+                    # Priority 1: Employee ID (employee_id is the actual model field)
+                    user_obj = User.objects.filter(employee_id__iexact=user_val, tenant=tenant).first()
+
+                    # Priority 2: Username (unique identifier, reliable match)
+                    if not user_obj:
+                        user_obj = User.objects.filter(username__iexact=user_val, tenant=tenant).first()
+
+                    # Priority 3: Email (only attempt when value contains '@')
                     if not user_obj and "@" in user_val:
                         user_obj = User.objects.filter(email__iexact=user_val, tenant=tenant).first()
-                    
-                    # Priority 3: Full Name (Annotated for search)
+
+                    # Priority 4: Full Name (annotated concat of first + last)
                     if not user_obj:
                         from django.db.models.functions import Concat
                         from django.db.models import Value, CharField
                         user_obj = User.objects.annotate(
                             full_name=Concat('first_name', Value(' '), 'last_name', output_field=CharField())
                         ).filter(full_name__iexact=user_val, tenant=tenant).first()
-                        
-                        # Fallback: Just First Name
+
+                        # Fallback: First name only
                         if not user_obj:
                             parts = user_val.split(' ')
                             user_obj = User.objects.filter(first_name__iexact=parts[0], tenant=tenant).first()
@@ -1746,7 +1775,7 @@ class AssetBulkUploadAPI(APIView):
             return JsonResponse({'status': False, 'message': f'Server Error during upload: {str(e)}'}, status=400)
 
 
-# ================= ASSET REQUISITION API =================
+# ASSET REQUISITION API 
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionAPI(APIView):
     permission_classes = [AllowAny]
@@ -1828,7 +1857,7 @@ class AssetRequisitionAPI(APIView):
                 'message': str(e), 'status': False, 'toast': 'true', 'type': 'error'
             }, status=400)
 
-# ================= ASSET TRANSFER / MOVEMENT API =================
+# ASSET TRANSFER / MOVEMENT API
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetTransferAPI(APIView):
     permission_classes = [AllowAny]
@@ -2111,7 +2140,7 @@ class AssetTransferDetailAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ================= REQUISITION DETAIL API =================
+# REQUISITION DETAIL API
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionDetailAPI(APIView):
     permission_classes = [AllowAny]
@@ -2175,7 +2204,7 @@ class AssetRequisitionDetailAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ================= DYNAMIC REPORT API =================
+# DYNAMIC REPORT API 
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -2297,7 +2326,7 @@ class AssetReportAPI(APIView):
                 'message': str(e), 'toast': 'true', 'type': 'error'
             }, status=400)
 
-# ================= ASSET ALLOCATION / STOCK CHECK API =================
+# ASSET ALLOCATION / STOCK CHECK API 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AvailableAssetListAPI(APIView):
@@ -2515,7 +2544,7 @@ class AssetTransferApprovalAPI(APIView):
 
 
 
-# ================= REQUISITION APPROVAL API =================
+# REQUISITION APPROVAL API
 @method_decorator(csrf_exempt, name='dispatch')
 class AssetRequisitionApprovalAPI(APIView):
     """
@@ -2538,9 +2567,12 @@ class AssetRequisitionApprovalAPI(APIView):
     def _get_acting_role(self, request):
         """
         Decode the Bearer JWT and return the acting user's role string
-        (lowercased role.type), or None if authentication fails.
+        (lowercased role.name — the display name set in the Admin Panel),
+        or None if authentication fails.
 
-        Uses the exact same pattern as UserMasterListCreateAPI.get_admin_user().
+        NOTE: role.name (e.g. "maintenance manager") is used for permission
+        checks, NOT role.type ("user"/"admin"), because role.type is a
+        generic category field while role.name is the meaningful identifier.
         """
         auth_header = request.headers.get('Authorization', '')
         if not auth_header:
@@ -2552,7 +2584,7 @@ class AssetRequisitionApprovalAPI(APIView):
             acting_user = User.objects.select_related('role').filter(user_id=user_id).first()
             if not acting_user:
                 return None, JsonResponse({'message': 'User not found', 'status': False}, status=403)
-            role_name = str(acting_user.role.type).lower() if acting_user.role else ''
+            role_name = str(acting_user.role.name).lower() if acting_user.role else ''
             return role_name, None
         except Exception:
             return None, JsonResponse({'message': 'Invalid or expired token', 'status': False}, status=401)
@@ -2585,7 +2617,7 @@ class AssetRequisitionApprovalAPI(APIView):
         """Approve or reject a requisition (role-gated)"""
         from django.db import transaction
 
-        # ── Authorisation ─────────────────────────────────────────────────────
+        # Authorisation 
         acting_role, auth_error = self._get_acting_role(request)
         if auth_error:
             return auth_error
@@ -2595,7 +2627,7 @@ class AssetRequisitionApprovalAPI(APIView):
                 'message': 'You do not have permission to approve or reject requisitions.',
                 'status': False, 'toast': 'true', 'type': 'error'
             }, status=403)
-        # ─────────────────────────────────────────────────────────────────────
+        
 
         try:
             data = parse_request_data(request)
@@ -2625,7 +2657,7 @@ class AssetRequisitionApprovalAPI(APIView):
                             return JsonResponse({
                                 'message': 'Only the Maintenance Manager can approve at this stage.',
                                 'status': False, 'toast': 'true', 'type': 'error'
-                            }, status=403)
+                            }, status=400)
                         req.status = 'MM_Approved'
                         req.approval_step = 2
                         req.approval_comment = comment or 'Approved'
@@ -2646,7 +2678,7 @@ class AssetRequisitionApprovalAPI(APIView):
                             return JsonResponse({
                                 'message': 'Only the GM can approve at this stage.',
                                 'status': False, 'toast': 'true', 'type': 'error'
-                            }, status=403)
+                            }, status=400)
                         req.status = 'Approved'
                         req.approval_step = 3
                         req.approval_comment = comment or 'Approved'
@@ -2691,7 +2723,57 @@ class AssetRequisitionApprovalAPI(APIView):
             return JsonResponse({'message': str(e), 'status': False}, status=400)
 
 
-# ================= PURCHASE ORDER HELPERS =================
+# REQUISITION CAN-APPROVE CHECK API
+@method_decorator(csrf_exempt, name='dispatch')
+class RequisitionCanApproveAPI(APIView):
+    """
+    Lightweight endpoint for the frontend to check whether the currently
+    authenticated user has permission to approve / reject Asset Requisitions.
+
+    GET /api/requisitions/can-approve/
+    Response:
+      { "status": true, "can_approve": true|false, "role": "<role name>" }
+
+    The check is performed by decoding the Bearer JWT and looking up the
+    user's Role.name (the display name stored in the Admin Panel, e.g.
+    "Maintenance Manager" or "GM").  This is the same field used by
+    AssetRequisitionApprovalAPI._get_acting_role(), so frontend and backend
+    permission logic are always in sync.
+    """
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    _MM_ROLES   = AssetRequisitionApprovalAPI._MM_ROLES
+    _GM_ROLES   = AssetRequisitionApprovalAPI._GM_ROLES
+    _ALL_APPROVER_ROLES = AssetRequisitionApprovalAPI._ALL_APPROVER_ROLES
+
+    def get(self, request):
+        auth_header = request.headers.get('Authorization', '')
+        if not auth_header:
+            return JsonResponse({
+                'status': True,
+                'can_approve': False,
+                'role': ''
+            })
+        try:
+            token = auth_header.split(' ')[1]
+            decoded = AccessToken(token)
+            user_id = decoded.get('user_id') or decoded.get('admin_user_id')
+            acting_user = User.objects.select_related('role').filter(user_id=user_id).first()
+            if not acting_user or not acting_user.role:
+                return JsonResponse({'status': True, 'can_approve': False, 'role': ''})
+            role_name = str(acting_user.role.name).lower()
+            can_approve = role_name in self._ALL_APPROVER_ROLES
+            return JsonResponse({
+                'status': True,
+                'can_approve': can_approve,
+                'role': role_name
+            })
+        except Exception:
+            return JsonResponse({'status': True, 'can_approve': False, 'role': ''})
+
+
+# PURCHASE ORDER HELPERS 
 
 def _amount_to_words(amount):
     """Convert numeric amount to Indian-format words (e.g. 1,25,500 → One Lakh Twenty Five Thousand Five Hundred Rupees Only)."""
@@ -2792,7 +2874,7 @@ def _recalculate_po_summary(po):
     ])
 
 
-# ================= PURCHASE ORDER APIs =================
+# PURCHASE ORDER APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PurchaseOrderListCreateAPI(APIView):
@@ -3139,9 +3221,9 @@ class GeneratePONumberAPI(APIView):
             return JsonResponse({'message': str(e), 'status': False}, status=400)
 
 
-# ================= INVENTORY WORKFLOW APIs =================
+# INVENTORY WORKFLOW APIs 
 
-# ── PO Approve ────────────────────────────────────────────────────────────────
+# PO Approve 
 @method_decorator(csrf_exempt, name='dispatch')
 class POApproveAPI(APIView):
     """
@@ -3187,7 +3269,7 @@ class POApproveAPI(APIView):
         })
 
 
-# ── GRN APIs ──────────────────────────────────────────────────────────────────
+# GRN APIs 
 @method_decorator(csrf_exempt, name='dispatch')
 class GRNListCreateAPI(APIView):
     """
@@ -3346,7 +3428,7 @@ class GRNDetailAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ── QC APIs ───────────────────────────────────────────────────────────────────
+# QC APIs 
 @method_decorator(csrf_exempt, name='dispatch')
 class QCInspectAPI(APIView):
     """
@@ -3511,7 +3593,7 @@ class QCInspectAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ── Stock API ─────────────────────────────────────────────────────────────────
+# Stock API
 @method_decorator(csrf_exempt, name='dispatch')
 class InventoryStockAPI(APIView):
     """
@@ -3545,7 +3627,7 @@ class InventoryStockAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ── GI APIs ───────────────────────────────────────────────────────────────────
+# GI APIs 
 @method_decorator(csrf_exempt, name='dispatch')
 class GoodsIssueListCreateAPI(APIView):
     """
@@ -3658,7 +3740,7 @@ class GoodsIssueListCreateAPI(APIView):
             return JsonResponse({'status': False, 'message': str(e)}, status=400)
 
 
-# ================= PURCHASE REQUISITION (ASSET) APIs =================
+# PURCHASE REQUISITION (ASSET) APIs 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class PurchaseRequisitionListCreateAPI(APIView):

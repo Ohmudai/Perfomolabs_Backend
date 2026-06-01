@@ -27,14 +27,15 @@ from apps.maintanance.models import (
     MaintenanceRequest,
     ScheduleLog,
     ActivityLog,
+    AssetChecklistMapping,
+    MaintenanceRequestChecklist
 )
 
 logger = logging.getLogger(__name__)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 1. NEXT-DUE-DATE CALCULATION  (centralised, reusable)
-# ──────────────────────────────────────────────────────────────────────────────
+# NEXT-DUE-DATE CALCULATION  (centralised, reusable)
+
 
 def _add_months(dt, months):
     """
@@ -79,9 +80,9 @@ def calculate_next_due_date(frequency: str, from_date=None):
                      "Valid values: daily, weekly, monthly, yearly.")
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 2. OVERDUE DETECTION  (single source of truth)
-# ──────────────────────────────────────────────────────────────────────────────
+
+# OVERDUE DETECTION  (single source of truth)
+
 
 def get_overdue_schedules(tenant=None):
     """
@@ -115,9 +116,9 @@ def mark_overdue_schedules(tenant=None):
     return qs.count(), qs
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 3. DUPLICATE PREVENTION HELPER
-# ──────────────────────────────────────────────────────────────────────────────
+
+#  DUPLICATE PREVENTION HELPER
+
 
 def _has_pending_request_today(schedule):
     """
@@ -135,9 +136,9 @@ def _has_pending_request_today(schedule):
     ).exclude(status__in=['Completed', 'Closed']).exists()
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 4. SINGLE SCHEDULE EXECUTION  (atomic)
-# ──────────────────────────────────────────────────────────────────────────────
+
+#  SINGLE SCHEDULE EXECUTION  (atomic)
+
 
 @transaction.atomic
 def _execute_schedule(schedule):
@@ -154,7 +155,7 @@ def _execute_schedule(schedule):
     """
     now = timezone.now()
 
-    # ── Duplicate guard ────────────────────────────────────────────────────────
+    # Duplicate guard 
     if _has_pending_request_today(schedule):
         log = ScheduleLog.objects.create(
             tenant=schedule.tenant,
@@ -173,7 +174,6 @@ def _execute_schedule(schedule):
     error_message = None
 
     try:
-        # ── Create MaintenanceRequest ──────────────────────────────────────────
         generated_request = MaintenanceRequest.objects.create(
             tenant=schedule.tenant,
             asset=schedule.asset,
@@ -188,12 +188,12 @@ def _execute_schedule(schedule):
             # created_by intentionally NULL for system-generated requests
         )
 
-        # ── Advance schedule dates ─────────────────────────────────────────────
+        # Advance schedule dates 
         schedule.last_run_date = now
         schedule.next_due_date = calculate_next_due_date(schedule.frequency, now)
         schedule.save(update_fields=['last_run_date', 'next_due_date', 'updated_at'])
 
-        # ── Update asset maintenance tracking ──────────────────────────────────
+        # Update asset maintenance tracking 
         asset = schedule.asset
         asset.last_maintenance_date = now.date()
         asset.next_maintenance_date = schedule.next_due_date.date()
@@ -209,7 +209,7 @@ def _execute_schedule(schedule):
         error_message = str(exc)
         logger.exception("Schedule %s execution failed: %s", schedule.id, exc)
 
-    # ── Write ScheduleLog ──────────────────────────────────────────────────────
+    # Write ScheduleLog 
     log = ScheduleLog.objects.create(
         tenant=schedule.tenant,
         schedule=schedule,
@@ -219,7 +219,7 @@ def _execute_schedule(schedule):
         error_message=error_message,
     )
 
-    # ── Activity log ──────────────────────────────────────────────────────────
+    # Activity log
     try:
         ActivityLog.objects.create(
             tenant=schedule.tenant,
@@ -239,9 +239,9 @@ def _execute_schedule(schedule):
     return log, generated_request
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 5. MAIN ENTRY POINT — run all due schedules
-# ──────────────────────────────────────────────────────────────────────────────
+
+# MAIN ENTRY POINT — run all due schedules
+
 
 def run_due_schedules(tenant=None):
     """
@@ -287,9 +287,9 @@ def run_due_schedules(tenant=None):
     return results
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 6. ALERT / NOTIFICATION QUERY HELPERS  (no actual send logic)
-# ──────────────────────────────────────────────────────────────────────────────
+
+# 6. ALERT / NOTIFICATION QUERY HELPERS 
+
 
 def get_upcoming_schedules(days_ahead: int = 2, tenant=None):
     """

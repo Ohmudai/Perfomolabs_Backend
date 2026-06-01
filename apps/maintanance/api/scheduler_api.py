@@ -47,7 +47,7 @@ from apps.maintanance.services.schedule_service import (
 logger = logging.getLogger(__name__)
 
 
-# ── Shared helpers (mirrors maintenance_api.py exactly) ───────────────────────
+# Shared helpers 
 
 _mixin = UserMixin()
 
@@ -99,9 +99,9 @@ def _user_label(request):
         return 'system'
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 1. SCHEDULE LIST & CREATE
-# ══════════════════════════════════════════════════════════════════════════════
+
+# SCHEDULE LIST & CREATE
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceScheduleListCreateAPI(APIView):
@@ -126,7 +126,7 @@ class MaintenanceScheduleListCreateAPI(APIView):
             'asset', 'assigned_technician', 'defect_type'
         ).order_by('-created_at')
 
-        # ── Filters ────────────────────────────────────────────────────────────
+        # Filters 
         status_filter = request.GET.get('status')
         asset_id = request.GET.get('asset_id')
         frequency = request.GET.get('frequency')
@@ -174,9 +174,8 @@ class MaintenanceScheduleListCreateAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 2. SCHEDULE DETAIL (Retrieve / Update / Soft-Delete)
-# ══════════════════════════════════════════════════════════════════════════════
+# SCHEDULE DETAIL 
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceScheduleDetailAPI(APIView):
@@ -260,9 +259,8 @@ class MaintenanceScheduleDetailAPI(APIView):
         return _ok(message='Schedule deleted successfully')
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 3. SCHEDULE EXECUTION LOGS
-# ══════════════════════════════════════════════════════════════════════════════
+# SCHEDULE EXECUTION LOGS
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ScheduleLogsAPI(APIView):
@@ -297,9 +295,9 @@ class ScheduleLogsAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 4. ALL SCHEDULE LOGS  (cross-schedule view)
-# ══════════════════════════════════════════════════════════════════════════════
+
+# ALL SCHEDULE LOGS  (cross-schedule view)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class AllScheduleLogsAPI(APIView):
@@ -320,7 +318,7 @@ class AllScheduleLogsAPI(APIView):
             'schedule', 'schedule__asset', 'generated_request'
         ).order_by('-run_date')
 
-        # ── Filters ────────────────────────────────────────────────────────────
+        # Filters 
         schedule_id = request.GET.get('schedule_id')
         status_filter = request.GET.get('status')
         start_date = request.GET.get('start_date')
@@ -341,9 +339,9 @@ class AllScheduleLogsAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 5. MANUAL TRIGGER (run scheduler now)
-# ══════════════════════════════════════════════════════════════════════════════
+
+# MANUAL TRIGGER (run scheduler now)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class RunSchedulerNowAPI(APIView):
@@ -383,9 +381,8 @@ class RunSchedulerNowAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 6. ALERT PAYLOAD (overdue + upcoming)
-# ══════════════════════════════════════════════════════════════════════════════
+# ALERT PAYLOAD (overdue + upcoming)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ScheduleAlertAPI(APIView):

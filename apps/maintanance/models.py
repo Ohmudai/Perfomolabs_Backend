@@ -307,11 +307,17 @@ class AssetDocument(models.Model):
  
 class DefectType(BaseModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
- 
+
     name = models.CharField(max_length=255)
-    category = models.CharField(max_length=100)
+    defect_code = models.CharField(max_length=50, null=True, blank=True)
+    asset_category = models.ForeignKey(AssetCategory, on_delete=models.SET_NULL, null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
- 
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_defect_types')
+
+    class Meta:
+        unique_together = [('tenant', 'name')]
+
     def __str__(self):
         return self.name
  
@@ -983,11 +989,43 @@ class MaintenanceRequest(BaseModel):
     sla_due_date = models.DateTimeField(null=True, blank=True)
 
     def save(self, *args, **kwargs):
+        is_new = self.pk is None
         if not self.request_number:
             last = MaintenanceRequest.objects.order_by('-id').first()
             number = (last.id + 1) if last else 1
             self.request_number = f"MR-{number:05d}"
         super().save(*args, **kwargs)
+
+        if is_new:
+            try:
+                from apps.maintanance.models import AssetChecklistMapping, ChecklistMaster, MaintenanceRequestChecklist
+                active_mappings = AssetChecklistMapping.objects.filter(
+                    asset=self.asset,
+                    is_active=True,
+                    deleted_at__isnull=True
+                )
+                if active_mappings.exists():
+                    for mapping in active_mappings:
+                        MaintenanceRequestChecklist.objects.get_or_create(
+                            tenant=self.tenant,
+                            maintenance_request=self,
+                            checklist_master=mapping.checklist
+                        )
+                else:
+                    if self.asset.category:
+                        category_checklists = ChecklistMaster.objects.filter(
+                            asset_category=self.asset.category,
+                            status='Active',
+                            deleted_at__isnull=True
+                        )
+                        for cl in category_checklists:
+                            MaintenanceRequestChecklist.objects.get_or_create(
+                                tenant=self.tenant,
+                                maintenance_request=self,
+                                checklist_master=cl
+                            )
+            except Exception:
+                pass  # Do not block main request creation if checklist attachment fails
 
     def __str__(self):
         return f"{self.request_number} | {self.asset.asset_tag}"
@@ -1457,3 +1495,137 @@ class TechnicianMaster(BaseModel):
 
     def __str__(self):
         return f"{self.technician_id} - {self.first_name} {self.last_name}"
+
+
+# ================= CHECKLIST MASTER =================
+class ActivityTemplate(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    name = models.CharField(max_length=255)
+    description = models.TextField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.name
+
+class ChecklistMaster(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    name = models.CharField(max_length=255)
+    activity_template = models.ForeignKey(ActivityTemplate, on_delete=models.SET_NULL, null=True, blank=True)
+    asset_category = models.ForeignKey('AssetCategory', on_delete=models.SET_NULL, null=True, blank=True, related_name='checklists')
+    
+    FREQUENCY_CHOICES = [
+        ('Daily', 'Daily'),
+        ('Weekly', 'Weekly'),
+        ('Monthly', 'Monthly'),
+        ('Yearly', 'Yearly'),
+        ('Custom', 'Custom')
+    ]
+    frequency = models.CharField(max_length=50, choices=FREQUENCY_CHOICES, default='Monthly')
+    custom_frequency_days = models.IntegerField(null=True, blank=True, help_text="Used when frequency is Custom")
+    
+    SCHEDULE_TYPE_CHOICES = [
+        ('One-Time', 'One-Time'),
+        ('Recurring', 'Recurring')
+    ]
+    schedule_type = models.CharField(max_length=50, choices=SCHEDULE_TYPE_CHOICES, default='Recurring')
+    
+    description = models.TextField(null=True, blank=True)
+    status = models.CharField(max_length=50, default='Active')
+
+    def save(self, *args, **kwargs):
+        if not self.checklist_id:
+            last = ChecklistMaster.objects.order_by('-id').first()
+            number = (last.id + 1) if last else 1
+            self.checklist_id = f"CHK-{number:05d}"
+            while ChecklistMaster.objects.filter(checklist_id=self.checklist_id).exists():
+                number += 1
+                self.checklist_id = f"CHK-{number:05d}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.checklist_id} - {self.name}"
+
+class AssetChecklistMapping(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    asset = models.ForeignKey('Asset', on_delete=models.CASCADE, related_name='checklists')
+    checklist = models.ForeignKey(ChecklistMaster, on_delete=models.CASCADE)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.asset.asset_tag} - {self.checklist.name}"
+
+class MaintenanceRequestChecklist(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    maintenance_request = models.ForeignKey('MaintenanceRequest', on_delete=models.CASCADE, related_name='checklists')
+    checklist_master = models.ForeignKey(ChecklistMaster, on_delete=models.CASCADE)
+    
+    # Execution tracking
+    is_completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    notes = models.TextField(null=True, blank=True)
+    
+    def __str__(self):
+        return f"{self.maintenance_request.request_number} - {self.checklist_master.name}"
+
+
+class ChecklistExecution(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_execution_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='checklist_executions')
+    checklist_master = models.ForeignKey(ChecklistMaster, on_delete=models.SET_NULL, null=True, blank=True, related_name='executions')
+    technician = models.ForeignKey(TechnicianMaster, on_delete=models.SET_NULL, null=True, blank=True, related_name='checklist_executions')
+    scheduled_date = models.DateField(null=True, blank=True)
+    maintenance_date = models.DateField()
+    next_maintenance_date = models.DateField(null=True, blank=True)
+    priority = models.CharField(max_length=50, default='Medium')
+    status = models.CharField(max_length=50, default='Pending')
+    observations = models.TextField(null=True, blank=True)
+    remarks = models.TextField(null=True, blank=True)
+    faults_identified = models.TextField(null=True, blank=True)
+    recommended_actions = models.TextField(null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_checklist_executions')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='updated_checklist_executions')
+    is_active = models.BooleanField(default=True)
+
+    def save(self, *args, **kwargs):
+        if not self.checklist_execution_id:
+            last = ChecklistExecution.objects.order_by('-id').first()
+            number = (last.id + 1) if last else 1
+            self.checklist_execution_id = f"CHKE-{number:05d}"
+            while ChecklistExecution.objects.filter(checklist_execution_id=self.checklist_execution_id).exists():
+                number += 1
+                self.checklist_execution_id = f"CHKE-{number:05d}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.checklist_execution_id} | {self.asset.asset_tag}"
+
+
+class ChecklistExecutionItem(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_execution = models.ForeignKey(ChecklistExecution, on_delete=models.CASCADE, related_name='items')
+    checklist_item = models.CharField(max_length=255)
+    is_completed = models.BooleanField(default=False)
+    item_remarks = models.TextField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.checklist_execution.checklist_execution_id} | {self.checklist_item}"
+
+
+class ChecklistFaultHistory(BaseModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    checklist_execution = models.ForeignKey(ChecklistExecution, on_delete=models.CASCADE, related_name='fault_history')
+    fault_title = models.CharField(max_length=255)
+    fault_description = models.TextField(null=True, blank=True)
+    breakdown_date = models.DateField(null=True, blank=True)
+    resolution_action = models.TextField(null=True, blank=True)
+    downtime_duration = models.CharField(max_length=100, null=True, blank=True)
+    resolved_by = models.ForeignKey(TechnicianMaster, on_delete=models.SET_NULL, null=True, blank=True, related_name='resolved_faults')
+
+    def __str__(self):
+        return f"{self.fault_title} | {self.checklist_execution.checklist_execution_id}"
+
+
