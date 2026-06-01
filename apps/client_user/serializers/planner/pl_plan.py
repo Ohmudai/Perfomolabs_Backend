@@ -1,9 +1,11 @@
 from rest_framework import serializers
-from apps.client_user.models.planner.pl_plan_entry import (
+from apps.client_user.models.planner.pl_plan_mas import (
     PlPlanEntryMas,
     PlPlanEntryDet,
     PlPlanResponsibilityDet,
 )
+
+from apps.client_user.serializers.planner.pl_plan_user_det import PlanUserDetSerializer
 
 class PlPlanEntryDetSerializer(serializers.ModelSerializer):
 
@@ -164,3 +166,37 @@ class PlPlanEntryMasSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
         instance.save()
         return instance
+    
+
+
+class TaskCompletionSerializer(serializers.ModelSerializer):
+
+   
+    buyer = serializers.CharField(source='cbr.buyer.name', read_only=True)
+    ord_rec_date = serializers.CharField(source='cbr.ord_rec_date', read_only=True)
+    ex_factory_date = serializers.CharField(source='cbr.ex_factory_date', read_only=True)
+    style = serializers.CharField(source='cbr.style.name', read_only=True)
+    merchant = serializers.CharField(source='cbr.merchant.name', read_only=True)
+    mm_name = serializers.CharField(source='cbr.mm.name', read_only=True)
+    currency = serializers.CharField(source='cbr.currency.name', read_only=True)
+    price = serializers.CharField(source='cbr.price', read_only=True)
+    order_qty = serializers.CharField(source='cbr.order_qty', read_only=True)
+    cbr_no = serializers.CharField(source='cbr.cbr_no', read_only=True)
+
+    act_list = PlanUserDetSerializer(many=True,source='user_details')
+ 
+    class Meta:
+        model  = PlPlanEntryMas
+        fields = [
+           'id', 'ratio', 'pre_production_duration', 'production_duration', 'total_duration', 'plan_st_date', 'plan_end_date', 'pre_prod_cmplted', 'created_time', 'updated_time', 'created_by', 'updated_by', 'cbr_id', 'template_id', 'tenant_id','act_list',
+            'buyer',
+            'ord_rec_date',
+            'ex_factory_date',
+            'style',
+            'merchant',
+            'mm_name',
+            'currency',
+            'price',
+            'order_qty',
+            'cbr_no',
+        ] 

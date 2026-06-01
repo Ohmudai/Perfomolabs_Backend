@@ -72,7 +72,7 @@ from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerM
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.client_user.api.planner.to_do import GetToDoListAPI
-from apps.client_user.api.planner.activity import getTaskMasList , GetCbrToDoListForResponsibleDataAPI, GetActivityInfoAPI
+from apps.client_user.api.planner.activity import getTaskMasList , GetPlanCompData, GetActivityInfoAPI
 from apps.client_user.api.planner.sample_cost import PlSampleCostEntryAPI,PlSampleCostEntryListAPI,PlSampleCostEntryDetailAPI,PlSampleCostEntryViewAPI
 from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
 
@@ -1202,7 +1202,7 @@ urlpatterns = [
     # path('api/activity/info/<int:save_ud>/', GetActivityInfoAPI.as_view(), name='activity-info'),
 
     path('api/cbr/activity-completion/list/', getTaskMasList.as_view(), name='cbr-activity-completion-list'),
-    path('api/cbr/todo/responsible/<int:cbr_id>/', GetCbrToDoListForResponsibleDataAPI.as_view(), name='cbr-todo-responsible'),
+    path('api/cbr/todo/responsible/<int:id>/', GetPlanCompData.as_view(), name='cbr-todo-responsible'),
     path('api/activity/info/<int:save_ud>/', GetActivityInfoAPI.as_view(), name='activity-info'),
 
     ##Activity Completion
