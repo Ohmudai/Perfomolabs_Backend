@@ -1,9 +1,12 @@
 
+from apps.client_user.models.planner.pl_company_config import PlCmpConfigModel
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas, PlPlanEntryDet
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.models.planner.pl_activity_rej_det import PlActivityRejDet
+from apps.client_user.serializers.planner.pl_product_config import ProductConfigSerializer
 from apps.client_user.utils.task_helpers import (update_act_deviation_single,update_status_single)
+from apps.client_user.models.planner.pl_product_config import  PlProductConfigModel
 
 # services/common_service.py
 from django.db.models import Max
@@ -145,3 +148,79 @@ def updation_for_rej_task (id,activity_id, cbr_id,color_id) :
             
         update_act_deviation_single(pl['id'])
         update_status_single(pl['id'])
+
+def update_eligible_user(plan_mas_id, tenant_id, cmp_id):
+    
+    tasks = list(PlanUserDet.objects.filter(plan_mas_id=plan_mas_id))
+
+    if not tasks:
+        return {'status': False, 'activity_id': None}
+
+    # ── fetch config once ─────────────────────────────────────
+    config = PlCmpConfigModel.objects.filter(cmp_id = cmp_id, tenant_id=tenant_id).values('outward_person_id').first()
+    
+    courier_user  = config['outward_person_id'] if config else None   
+
+    last_activity_id = None
+
+    for t in tasks:
+        eligible_user = None
+        last_activity_id = t.activity_id
+
+        if t.activity_behavior == 'normal':
+            eligible_user = courier_user
+
+        elif t.activity_behavior == 'internal_issue':
+
+            rec_user = (
+                PlanUserDet.objects
+                .filter(
+                    plan_mas_id=t.plan_mas_id,
+                    src_activity_id=t.activity_id,
+                    color_id=t.color_id,
+                    activity_behavior='internal_receipt'
+                )
+                .values('user_id')
+                .first()
+            )
+            if rec_user:
+                eligible_user = rec_user['user_id']
+
+        elif t.activity_behavior == 'internal_receipt':
+            issue_user = (
+                PlanUserDet.objects
+                .filter(
+                    plan_mas_id=t.plan_mas_id,
+                    activity_id=t.src_activity_id,
+                    color_id=t.color_id,
+                )
+                .values('user_id')
+                .first()
+            )
+            eligible_user = issue_user['user_id'] if issue_user else None
+
+        else :
+
+            spl_user = ActivityMas.objects.filter(id=t.activity_id).values('user_id').first()
+ 
+            eligible_user = spl_user['user_id'] if spl_user else None
+
+
+        if not eligible_user:
+            return {'status': False, 'activity_id': t.activity_id}
+
+        PlanUserDet.objects.filter(id=t.id).update(eligible_user_id=eligible_user)
+
+    return {'status': True, 'activity_id': last_activity_id}
+
+@staticmethod
+def get_product_config(tenant_id):
+
+    product = PlProductConfigModel.objects.filter(tenant_id=tenant_id).first()
+
+    if not product:
+        return None
+
+    serializer = ProductConfigSerializer(product)
+
+    return serializer.data

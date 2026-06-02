@@ -17,7 +17,7 @@ from apps.client_user.models.Common.responsibility_mas import ResponsibilityMas
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.serializers.planner.pl_template import PlTemplateMasSerializer, PlTemplateActivitySerializer
 from apps.client_user.services.raw_query_service import RawQueryService
-from apps.client_user.services.instant_task_service import get_product_config,  update_eligible_user
+from apps.client_user.services.task_service import get_product_config,  update_eligible_user
 from core.mixins.user_mixin import UserMixin
 from core.services.api_response import api_response
 from django.db.models import Q
@@ -547,7 +547,7 @@ class AddPlanningAPI(APIView, UserMixin):
                 ).update(plan_id=plan_mas_id)
 
                 # ── 8. Validation ─────────────────────────────────────
-                validation = update_eligibxpl_cbr_sble_user(plan_mas_id, tenant_id, cmp_id)
+                validation = update_eligible_user(plan_mas_id, tenant_id, cmp_id)
 
                 if not validation['status']:
                     failed_activity_id = validation.get('activity_id')
