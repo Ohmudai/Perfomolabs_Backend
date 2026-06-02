@@ -202,7 +202,7 @@ from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUs
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI, GetITemplateSB
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
 from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, StartITask, RejectITask, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
-from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes
+from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry
 from core.api.export_api import CompanyDatabaseExportAPIView
 
 # Karthii-planner
@@ -1057,7 +1057,7 @@ urlpatterns = [
     path('api/planner/save_act_entry/',          saveActEntry.as_view()), 
 
 
-    path('api/planner/res_users/<int:res_id>/',          GetUserForRes.as_view()), 
+    path('api/planner/res_users/<int:res_id>/',  GetUserForRes.as_view()), 
 
     # Karthik - planner
     # Karthik - planner
