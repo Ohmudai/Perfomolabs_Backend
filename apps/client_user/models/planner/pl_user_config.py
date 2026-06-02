@@ -1,6 +1,8 @@
 from django.db import models
 
 from core.models.user.users import User
+from apps.client_user.models.Common.marketing_manager_mas import MarketingManagerMas
+from apps.client_user.models.Common.merchandiser_mas import MerchantMas
 
 class PlUserConfigModel(models.Model):
 
@@ -21,6 +23,8 @@ class PlUserConfigModel(models.Model):
     tenant = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.PROTECT,null=True, blank=True,related_name="user")
     reporting_to = models.ForeignKey(User, on_delete=models.PROTECT,null=True, blank=True,related_name="reporting_to")
+    mm = models.ForeignKey(MarketingManagerMas, on_delete=models.PROTECT,null=True, blank=True,related_name="mm")
+    merchant = models.ForeignKey(MerchantMas, on_delete=models.PROTECT,null=True, blank=True,related_name="merchant")
 
 
     class Meta:

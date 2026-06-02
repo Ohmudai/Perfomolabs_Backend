@@ -237,6 +237,9 @@ class GetInstantMasCompData(APIView, UserMixin):
         serializer = InstantTaskCmpSerializer(RawData)
         
         return api_response('false','', 'success','', serializer.data,'',200)
+    
+
+    
 class getActivityInfo(APIView, UserMixin):
     
     permission_classes    = []
@@ -459,6 +462,8 @@ class GetQrData(APIView, UserMixin):
 
         id = info[0]
         qr_type = info[1]
+        manual_close = True if info[2] else False
+
 
         return_data = {}
 
@@ -466,19 +471,19 @@ class GetQrData(APIView, UserMixin):
 
             actBehavior = PlanUserDet.objects.filter(id=id).first()
 
-            if actBehavior.activity_behavior == 'internal_issue' and actBehavior.completed == '1' :
-                
+
+            if actBehavior.activity_behavior == 'internal_issue' and actBehavior.completed == 1 :
+
                 activity_detail = PlanUserDet.objects.filter(id = actBehavior.issue_entry_id, color_id = actBehavior.color_id).first()
 
             else :
 
                 activity_detail = PlanUserDet.objects.filter(id = id, color_id = actBehavior.color_id).first()
 
-
-            if 14 != activity_detail.eligible_user.user_id :
+            if current_user_id != activity_detail.eligible_user.user_id and manual_close == False:
                 
                 return api_response('true','', 'warning','You are not allowed to scan this !!!','','',200)
-                
+            
 
 
             if activity_detail.user_id :
@@ -495,7 +500,8 @@ class GetQrData(APIView, UserMixin):
 
                     if rec_user_data.id :
                         
-                        activity_detail.issue_entry_id = rec_user_data.issue_entry_id
+                        activity_detail.issue_entry_id = rec_user_data.id
+
 
                 elif activity_detail.activity_behavior == 'internal_receipt'  :
 
@@ -506,8 +512,11 @@ class GetQrData(APIView, UserMixin):
                         activity_detail.issue_entry_id = issue_user_data.issue_entry_id
 
             serializer = UserMainTaskDetSerializer(activity_detail)
+
+            data = serializer.data
+            data['from_entry'] = 'normal'
             
-            return api_response('false','', 'success','',serializer.data,'',200)
+            return api_response('false','', 'success','',data,'',200)
 
         else :
 

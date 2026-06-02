@@ -15,7 +15,20 @@ from django.db.models.functions import Coalesce
 from django.db.models import Value
 from datetime import date
 from rest_framework.pagination import PageNumberPagination
+
 from apps.client_user.serializers.planner.pl_task_mas_list import TaskMasListSerializer
+from apps.client_user.serializers.planner.pl_plan import TaskCompletionSerializer
+
+from apps.client_user.services.instant_task_service import  update_task_status, update_issue_entry_id, get_color_css
+
+
+from apps.client_user.utils.task_helpers import (
+    update_act_deviation_single,
+    update_status_single,
+    check_and_update_pre_prod_completion,
+    get_single_child_parent_chain,
+)
+
 
 class getTaskMasList(APIView):
 
@@ -37,126 +50,24 @@ class getTaskMasList(APIView):
         
         return api_response('false',queryset.count(), '','', serializer.data,'',200)
     
-class GetCbrToDoListForResponsibleDataAPI(APIView, UserMixin):
-
-    permission_classes = [AllowAny]
+class GetPlanCompData(APIView, UserMixin):
+    
+    permission_classes    = []
     authentication_classes = []
 
-    def get(self, request, cbr_id):
-
+    def get(self, request, id):
         tenant_id, error = self.get_user_tenat_id(request)
-
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        try:
-            entry = (
-                CbrEntry.objects
-                .select_related('mm', 'merchant', 'buyer', 'buyer_style', 'style', 'currency')
-                .get(id=cbr_id, tenant_id=tenant_id)
-            )
-        except CbrEntry.DoesNotExist:
-            return api_response('false', 1, 'error', 'CBR Entry not found', '', '')
-
-        ex_factory_date = (
-            entry.revised_ex_factory_date
-            if entry.revised_ex_factory_date and entry.revised_ex_factory_date != '0000-00-00'
-            else entry.ex_factory_date
-        )
-
-        order_lead_time = (
-            (ex_factory_date - entry.ord_rec_date).days
-            if ex_factory_date and entry.ord_rec_date else None
-        )
-
-        cbr_data = {
-            'mm_id':            entry.mm_id,
-            'mm_name':          entry.mm.name if entry.mm_id else '',
-            'merchant_id':      entry.merchant_id,
-            'merchant':         entry.merchant.name if entry.merchant_id else '',
-            'buyer_id':         entry.buyer_id,
-            'buyer':            entry.buyer.name if entry.buyer_id else '',
-            'buyer_style_id':   entry.buyer_style_id,
-            'buyer_style_no':   entry.buyer_style.name if entry.buyer_style_id else '',
-            'style_id':         entry.style_id,
-            'style':            entry.style.name if entry.style_id else '',
-            'currency_id':      entry.currency_id,
-            'currency':         entry.currency.name if entry.currency_id else '',
-            'cbr_no':           entry.cbr_no,
-            'ord_rec_date':     entry.ord_rec_date,
-            'ex_factory_date':  ex_factory_date,
-            'order_qty':        entry.order_qty,
-            'price':            entry.price,
-            'order_value':      entry.order_value,
-            'po_qty':           entry.po_qty,
-            'cmp_id':           entry.cmp_id,
-            'fin_year':         entry.ord_rec_date.year if entry.ord_rec_date else None,
-            'order_lead_time':  order_lead_time,
-        }
-
-        activity_det = RawQueryService.fetch_all("""
-            SELECT
-                pud.issue_entry_id,
-                pud.completed,
-                pud.activity_behavior,
-                pud.src_activity_id as src_activity_id,
-                pud.activity_type,
-                pud.plan_mas_id,
-                pud.id                  AS qr_id,
-                pud.cbr_id,
-                pud.activity_id,
-                pud.plan_st_date,
-                pud.plan_end_date,
-                ifnull(pud.act_st_date,'0000-00-00') as act_st_date,
-                ifnull(pud.act_end_date,'0000-00-00') as act_end_date,          
-                pud.user_id,
-                pud.id,
-                pud.reject_cnt,
-                pud.color_id,
-                pud.act_deviation,
-                pud.total_deviation,
-                pud.order_status        AS status,
-                ta.sequence,
-                am.name                 AS title,
-                u.username          AS user,
-                ped.sequence            AS entry_sequence,
-                ped.id                  AS plan_entry_det_id
-            FROM pl_plan_user_det pud
-            INNER JOIN pl_plan_entry_mas pem  ON pem.id = pud.plan_mas_id
-            LEFT JOIN pl_template_activity ta  ON ta.template_mas_id = pem.template_id
-                                              AND ta.activity_id = pud.activity_id
-            LEFT JOIN activity_mas am          ON am.id = pud.activity_id
-            LEFT JOIN pl_plan_entry_det ped    ON ped.plan_mas_id = pem.id
-                                              AND ped.activity_id = pud.activity_id
-            LEFT JOIN users u              ON u.user_id = pud.user_id
-            WHERE pud.cbr_id = %s
-              AND am.type = 'pre_production'
-            ORDER BY ped.id, ped.sequence ASC
-        """, [cbr_id])
-
-        for act in activity_det:
-            # Append color name to title if color is set
-            if act.get('color_id') and act['color_id'] != 0:
-                color = RawQueryService.fetch_one(
-                    "SELECT name FROM color_mas WHERE id = %s", [act['color_id']]
-                )
-                act['color'] = color['name'] if color else ''
-                act['title'] = f"{act['title']}-{act['color']}"
-
-            # Append reject count to title if any
-            if act.get('reject_cnt') and act['reject_cnt'] > 0:
-                act['title'] = f"{act['title']}-{act['reject_cnt']}"
-
-            # Get status CSS from color_mas
-            # status_css = RawQueryService.fetch_one(
-            #     "SELECT css_class FROM color_mas WHERE status = %s", [act['status']]
-            # )
-            # act['status_css'] = status_css['css_class'] if status_css else ''
-            act['status_css'] =  ''
-
-        cbr_data['total_activity_det'] = activity_det
-
-        return api_response('false', 0, 'success', '', cbr_data, '')
+          
+        RawData = PlPlanEntryMas.objects.select_related(
+        'cbr','template').get(id = id, tenant_id = tenant_id)
+        
+        serializer = TaskCompletionSerializer(RawData)
+        
+        
+        return api_response('false','', 'success','', serializer.data,'',200)
     
 
 class GetActivityInfoAPI(APIView, UserMixin):
@@ -358,12 +269,6 @@ class GetActivityInfoAPI(APIView, UserMixin):
         return api_response('false', 0, 'success', '', activity_detail, '')
     
 
-from apps.client_user.utils.task_helpers import (
-    update_deviation_for_task,
-    get_status_for_plan_activity,
-    check_and_update_pre_prod_completion,
-    get_single_child_parent_chain,
-)
 
 
 class StartTaskAPI(APIView, UserMixin):
@@ -441,8 +346,8 @@ class StartTaskAPI(APIView, UserMixin):
                     issue_entry_id = issue_entry_id,
                     qty            = qty,
                 )
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
                 check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id)
 
                 # Save receipt entry
@@ -450,8 +355,8 @@ class StartTaskAPI(APIView, UserMixin):
                     act_st_date = completed_date,
                     qty         = qty,
                 )
-                update_deviation_for_task(issue_entry_id)
-                get_status_for_plan_activity(issue_entry_id)
+                update_act_deviation_single(issue_entry_id)
+                update_status_single(issue_entry_id)
 
             else:
                 # Receipt side
@@ -474,8 +379,8 @@ class StartTaskAPI(APIView, UserMixin):
                         qty            = qty,
                     )
 
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
                 check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id)
 
         else:
@@ -485,8 +390,8 @@ class StartTaskAPI(APIView, UserMixin):
                     issue_entry_id = issue_entry_id,
                     qty            = qty,
                 )
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
 
             else:
                 act_st_date_row = PlanUserDet.objects.filter(id=save_ud).values('act_st_date').first()
@@ -508,8 +413,8 @@ class StartTaskAPI(APIView, UserMixin):
                         qty            = qty,
                     )
 
-                update_deviation_for_task(save_ud)
-                get_status_for_plan_activity(save_ud)
+                update_act_deviation_single(save_ud)
+                update_status_single(save_ud)
                 check_and_update_pre_prod_completion(cbr_id, activity_id, tenant_id)
 
         return api_response('true', 0, 'success', 'Task Started', '', '')
@@ -629,7 +534,7 @@ class RejectTaskAPI(APIView, UserMixin):
             """, [cbr_id, color_id])
 
             for row in plan_ids:
-                update_deviation_for_task(row['save_ud'])
-                get_status_for_plan_activity(row['save_ud'])
+                update_act_deviation_single(row['save_ud'])
+                update_status_single(row['save_ud'])
 
         return api_response('true', 0, 'success', 'Task Rejected', '', '')

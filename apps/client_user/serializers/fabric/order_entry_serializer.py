@@ -41,9 +41,22 @@ class CbrEntrySerializer(serializers.ModelSerializer):
     # ── Child rows (write-only, handled in view) ───────────────
     emblish_list        = serializers.ListField(child=serializers.DictField(), required=False, write_only=True)
 
+    # For list page
+    # For list page
+
+    
+    buyer_name = serializers.CharField(source='buyer.name', read_only=True)
+    style_no = serializers.CharField(source='style.name', read_only=True)
+    merchant_name = serializers.CharField(source='mm.name', read_only=True)
+
+    # For list page
+
     class Meta:
         model  = CbrEntry
         fields = [
+            'buyer_name',
+            'style_no',
+            'merchant_name',
             "id",
 
             # Row 1

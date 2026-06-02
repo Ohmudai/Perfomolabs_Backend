@@ -2,21 +2,16 @@ from rest_framework import serializers
 from apps.maintanance.models import (
     TechnicianMaster, MaintenanceRequest, MaintenanceLog,
     MaintenanceAttachment, SparePart, MaintenancePartsUsage,
-    MaintenanceResolution, DefectType, Asset
+    MaintenanceResolution, DefectType, Asset,
+    MaintenanceRequestChecklist, ChecklistMaster
 )
 
-
-# ── Priority / Status normalization helpers ────────────────────────────────────
-
-# Frontend sends uppercase (MEDIUM, HIGH, LOW, URGENT).
-# Model choices are Title-case (Medium, High, Low, Urgent).
-# Same issue applies to status (OPEN → Open, IN_PROGRESS → In Progress, etc.)
 
 _PRIORITY_MAP = {
     'LOW': 'Low',
     'MEDIUM': 'Medium',
     'HIGH': 'High',
-    'URGENT': 'High',  # "Urgent" is not a valid choice in MaintenanceRequest.PRIORITY_CHOICES, map to High
+    'URGENT': 'High', 
 }
 
 _STATUS_MAP = {
@@ -35,7 +30,6 @@ def normalize_priority(value):
     upper = value.upper().strip()
     if upper in _PRIORITY_MAP:
         return _PRIORITY_MAP[upper]
-    # Already Title-case or unknown – return as-is; let model validation catch bad values
     return value.title()
 
 
@@ -49,7 +43,7 @@ def normalize_status(value):
     return value
 
 
-# ── Supporting Serializers ─────────────────────────────────────────────────────
+# Supporting Serializers
 
 class TechnicianSerializer(serializers.ModelSerializer):
     # The frontend wo-assign component builds the label as `${t.name} (${t.department})`.
@@ -117,10 +111,26 @@ class MaintenanceResolutionSerializer(serializers.ModelSerializer):
         ]
 
 
-# ── Main Request Serializer ────────────────────────────────────────────────────
+# Checklist Serializer 
+
+class MaintenanceRequestChecklistSerializer(serializers.ModelSerializer):
+    checklist_name = serializers.CharField(source='checklist_master.name', read_only=True)
+    checklist_id = serializers.CharField(source='checklist_master.checklist_id', read_only=True)
+    activity_template_name = serializers.CharField(source='checklist_master.activity_template.name', read_only=True, default=None)
+
+    class Meta:
+        model = MaintenanceRequestChecklist
+        fields = [
+            'id', 'checklist_master', 'checklist_name', 'checklist_id',
+            'activity_template_name', 'is_completed', 'completed_at', 'completed_by', 'notes'
+        ]
+        read_only_fields = ['id', 'checklist_name', 'checklist_id', 'activity_template_name', 'completed_at', 'completed_by']
+
+
+# Main Request Serializer 
 
 class MaintenanceRequestSerializer(serializers.ModelSerializer):
-    # ── Read-only resolved fields from related models ──────────────────────────
+    # Read-only resolved fields from related models 
     asset_name = serializers.CharField(source='asset.name', read_only=True)
     asset_tag = serializers.CharField(source='asset.asset_tag', read_only=True)
     serial_number = serializers.CharField(source='asset.serial_number', read_only=True)
@@ -130,7 +140,7 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
     technician_name = serializers.SerializerMethodField()
     technician_id = serializers.SerializerMethodField()
 
-    # ── Write-only: accept asset_id from frontend, map → FK 'asset' ───────────
+    # Write-only: accept asset_id from frontend, map → FK 'asset' 
     asset_id = serializers.PrimaryKeyRelatedField(
         queryset=Asset.objects.filter(deleted_at__isnull=True),
         source='asset',
@@ -143,17 +153,18 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
         write_only=True, required=False, allow_blank=True, allow_null=True
     )
 
-    # ── priority / status: accept uppercase, normalize internally ─────────────
+    # priority / status: accept uppercase, normalize internally 
     priority = serializers.CharField(required=False, allow_blank=True)
     status = serializers.CharField(required=False, allow_blank=True)
 
-    # ── Nested read data ───────────────────────────────────────────────────────
+    # Nested read data 
     work_logs = MaintenanceLogSerializer(source='logs', many=True, read_only=True)
     attachments = MaintenanceAttachmentSerializer(many=True, read_only=True)
     spare_parts = MaintenancePartsUsageSerializer(source='parts_usage', many=True, read_only=True)
     resolution = MaintenanceResolutionSerializer(read_only=True)
+    checklists = MaintenanceRequestChecklistSerializer(many=True, read_only=True)
 
-    # ── Convenience aliases for frontend ──────────────────────────────────────
+    # Convenience aliases for frontend 
     wo_number = serializers.CharField(source='request_number', read_only=True)
     created_date = serializers.DateTimeField(source='created_at', read_only=True)
     updated_date = serializers.DateTimeField(source='updated_at', read_only=True)
@@ -174,7 +185,7 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
             # Meta
             'created_by', 'created_date', 'updated_date', 'sla_due_date',
             # Nested
-            'work_logs', 'attachments', 'spare_parts', 'resolution',
+            'work_logs', 'attachments', 'spare_parts', 'resolution', 'checklists',
         ]
         read_only_fields = ['asset', 'request_number', 'created_at', 'updated_at']
 
@@ -219,8 +230,7 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
             return
         dt, _ = DefectType.objects.get_or_create(
             tenant_id=instance.tenant_id,
-            name=defect_type_name.strip(),
-            defaults={'category': 'General'}
+            name=defect_type_name.strip()
         )
         instance.defect_type = dt
         instance.save(update_fields=['defect_type'])
@@ -238,7 +248,7 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
         return instance
 
 
-# ── Spare Part ────────────────────────────────────────────────────────────────
+# Spare Part 
 
 class SparePartSerializer(serializers.ModelSerializer):
     vendor_name = serializers.CharField(source='vendor.name', read_only=True)

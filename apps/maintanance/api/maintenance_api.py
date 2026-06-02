@@ -20,6 +20,7 @@ from apps.maintanance.models import (
     Asset, MaintenanceRequest, TechnicianMaster, MaintenanceLog,
     MaintenanceAttachment, SparePart, MaintenancePartsUsage,
     MaintenanceResolution, ActivityLog, Notification,
+    MaintenanceRequestChecklist, ChecklistMaster,
 )
 from apps.maintanance.serializers.maintenance_serializers import (
     MaintenanceRequestSerializer,
@@ -31,10 +32,11 @@ from apps.maintanance.serializers.maintenance_serializers import (
     MaintenanceResolutionSerializer,
     normalize_priority,
     normalize_status,
+    MaintenanceRequestChecklistSerializer,
 )
 
 
-# ── Helpers ────────────────────────────────────────────────────────────────────
+# Helpers
 
 _mixin = UserMixin()
 
@@ -90,9 +92,9 @@ def _err(message='Error', errors=None, status=400):
     return JsonResponse({'status': False, 'message': message, 'errors': errors or {}}, status=status)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 1. MAINTENANCE REQUEST – List & Create
-# ══════════════════════════════════════════════════════════════════════════════
+
+# MAINTENANCE REQUEST – List & Create
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestListCreateAPI(APIView):
@@ -163,9 +165,9 @@ class MaintenanceRequestListCreateAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 2. MAINTENANCE REQUEST – Retrieve / Update / Delete
-# ══════════════════════════════════════════════════════════════════════════════
+
+#  MAINTENANCE REQUEST – Retrieve / Update / Delete
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestDetailAPI(APIView):
@@ -209,9 +211,9 @@ class MaintenanceRequestDetailAPI(APIView):
         return _ok(data=serializer.data, message='Work order updated')
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 3. ASSIGN TECHNICIAN
-# ══════════════════════════════════════════════════════════════════════════════
+
+# ASSIGN TECHNICIAN
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestAssignAPI(APIView):
@@ -247,9 +249,9 @@ class MaintenanceRequestAssignAPI(APIView):
         return _ok(message=f'Technician {technician.name} assigned successfully')
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 4. STATUS UPDATE
-# ══════════════════════════════════════════════════════════════════════════════
+
+# STATUS UPDATE
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestStatusAPI(APIView):
@@ -283,9 +285,9 @@ class MaintenanceRequestStatusAPI(APIView):
         return _ok(message=f'Status updated to {new_status}')
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 5. WORK LOGS (Notes + Time)
-# ══════════════════════════════════════════════════════════════════════════════
+
+# WORK LOGS (Notes + Time)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestLogsAPI(APIView):
@@ -336,9 +338,9 @@ class MaintenanceRequestLogsAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 6. ATTACHMENTS (Before/After Images, Documents)
-# ══════════════════════════════════════════════════════════════════════════════
+
+# ATTACHMENTS (Before/After Images, Documents)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceAttachmentAPI(APIView):
@@ -385,9 +387,9 @@ class MaintenanceAttachmentAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 7. SPARE PARTS USAGE
-# ══════════════════════════════════════════════════════════════════════════════
+
+# SPARE PARTS USAGE
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenancePartsUsageAPI(APIView):
@@ -434,9 +436,9 @@ class MaintenancePartsUsageAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 8. CLOSE WORK ORDER (Resolution + Closure)
-# ══════════════════════════════════════════════════════════════════════════════
+
+# CLOSE WORK ORDER (Resolution + Closure)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceRequestCloseAPI(APIView):
@@ -494,9 +496,9 @@ class MaintenanceRequestCloseAPI(APIView):
         return _ok(message='Work order closed successfully')
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 9. MAINTENANCE HISTORY PER ASSET
-# ══════════════════════════════════════════════════════════════════════════════
+
+# MAINTENANCE HISTORY PER ASSET
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class MaintenanceHistoryAPI(APIView):
@@ -523,9 +525,8 @@ class MaintenanceHistoryAPI(APIView):
         )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 10. TECHNICIANS
-# ══════════════════════════════════════════════════════════════════════════════
+# TECHNICIANS
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class TechnicianListAPI(APIView):
@@ -542,9 +543,9 @@ class TechnicianListAPI(APIView):
         return _ok(data=TechnicianSerializer(technicians, many=True).data)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 11. SPARE PARTS CATALOG
-# ══════════════════════════════════════════════════════════════════════════════
+
+# SPARE PARTS CATALOG
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class SparePartListAPI(APIView):
@@ -559,3 +560,72 @@ class SparePartListAPI(APIView):
             is_active=True, deleted_at__isnull=True
         ).order_by('name')
         return _ok(data=SparePartSerializer(parts, many=True).data)
+
+
+
+# MAINTENANCE REQUEST CHECKLIST UPDATE
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class MaintenanceRequestChecklistUpdateAPI(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, pk):
+        """GET /api/work-orders/<pk>/checklists/"""
+        try:
+            tenant = _get_tenant(request)
+            mr = MaintenanceRequest.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+        except MaintenanceRequest.DoesNotExist:
+            return _err('Work order not found', status=404)
+        
+        checklists = mr.checklists.all().select_related('checklist_master', 'checklist_master__activity_template')
+        return _ok(data=MaintenanceRequestChecklistSerializer(checklists, many=True).data)
+
+    def post(self, request, pk):
+        """
+        POST /api/work-orders/<pk>/checklists/
+        Body: [ { id, is_completed, notes } ] or { id, is_completed, notes }
+        """
+        try:
+            tenant = _get_tenant(request)
+            mr = MaintenanceRequest.objects.get(pk=pk, tenant=tenant, deleted_at__isnull=True)
+        except MaintenanceRequest.DoesNotExist:
+            return _err('Work order not found', status=404)
+
+        user, _ = _mixin.get_user(request)
+        data = _parse_body(request)
+        if isinstance(data, dict):
+            data = [data]
+
+        updated_count = 0
+        for item in data:
+            item_id = item.get('id')
+            if not item_id:
+                continue
+            try:
+                cl = mr.checklists.get(pk=item_id)
+                cl.is_completed = item.get('is_completed', cl.is_completed)
+                cl.notes = item.get('notes', cl.notes)
+                if cl.is_completed:
+                    if not cl.completed_at:
+                        cl.completed_at = timezone.now()
+                    if user and not cl.completed_by:
+                        cl.completed_by = user
+                else:
+                    cl.completed_at = None
+                    cl.completed_by = None
+                cl.save(update_fields=['is_completed', 'notes', 'completed_at', 'completed_by', 'updated_at'])
+                updated_count += 1
+            except MaintenanceRequestChecklist.DoesNotExist:
+                pass
+
+        _log_activity(tenant, 'system', 'UPDATE', 'Maintenance', mr.id,
+                      f'Updated {updated_count} checklist items for {mr.request_number}')
+
+        # Re-fetch and return updated list
+        checklists = mr.checklists.all().select_related('checklist_master', 'checklist_master__activity_template')
+        return _ok(
+            data=MaintenanceRequestChecklistSerializer(checklists, many=True).data,
+            message='Checklist updated successfully'
+        )

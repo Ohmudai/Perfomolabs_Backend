@@ -72,7 +72,7 @@ from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerM
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.client_user.api.planner.to_do import GetToDoListAPI
-from apps.client_user.api.planner.activity import getTaskMasList , GetCbrToDoListForResponsibleDataAPI, GetActivityInfoAPI
+from apps.client_user.api.planner.activity import getTaskMasList , GetPlanCompData, GetActivityInfoAPI
 from apps.client_user.api.planner.sample_cost import PlSampleCostEntryAPI,PlSampleCostEntryListAPI,PlSampleCostEntryDetailAPI,PlSampleCostEntryViewAPI
 from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
 
@@ -87,7 +87,7 @@ from apps.maintanance.api.asset_api import (
     AssetTransferAPI, AssetTransferDetailAPI,
     AssetRequisitionAPI, AssetRequisitionDetailAPI,
     AvailableAssetListAPI, AssetAllocationAPI, AssetTransferApprovalAPI,
-    AssetRequisitionApprovalAPI,
+    AssetRequisitionApprovalAPI, RequisitionCanApproveAPI,
     PurchaseOrderListCreateAPI, PurchaseOrderDetailAPI, GeneratePONumberAPI,
     POApproveAPI,
     GRNListCreateAPI, GRNDetailAPI,
@@ -108,7 +108,10 @@ from apps.maintanance.api.master_api import (
     AMCLookupBySerialAPI,
     DepreciationMasterListCreateAPI, DepreciationMasterDetailAPI,
     CategoryMasterListCreateAPI, CategoryMasterDetailAPI,
-    ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI
+    ActivityLogListAPI, TechnicianMasterListCreateAPI, TechnicianMasterDetailAPI, GenerateTechnicianIdAPI,
+    ChecklistMasterListCreateAPI, ChecklistMasterDetailAPI,
+    ActivityTemplateListCreateAPI, ActivityTemplateDetailAPI,
+    DefectTypeMasterListCreateAPI, DefectTypeMasterDetailAPI
 )
 from apps.maintanance.api.maintenance_api import (
     MaintenanceRequestListCreateAPI,
@@ -122,6 +125,7 @@ from apps.maintanance.api.maintenance_api import (
     MaintenanceHistoryAPI,
     TechnicianListAPI,
     SparePartListAPI,
+    MaintenanceRequestChecklistUpdateAPI,
 )
 
 from apps.maintanance.api.scheduler_api import (
@@ -132,6 +136,15 @@ from apps.maintanance.api.scheduler_api import (
     RunSchedulerNowAPI,
     ScheduleAlertAPI,
 )
+from apps.maintanance.api.checklist_api import (
+    AssetChecklistDetailsAPI,
+    ChecklistExecutionCreateAPI,
+    ChecklistExecutionUpdateAPI,
+    ChecklistExecutionListAPI,
+    ChecklistExecutionDetailAPI,
+    ChecklistExecutionStatusAPI,
+)
+
 from core.api.client_user_list_api import ClientUserAPI, UserPermissionListAPI, UserPermissionRemoveAPI, UserPermissionAssignAPI
 from core.api.effective_permission_api import EffectivePermissionAPI
 from core.api.admin_user_detail_api import AdminUserDetailAPI
@@ -380,6 +393,9 @@ urlpatterns = [
     # Requisition Approval
     path("api/requisitions/approval/", AssetRequisitionApprovalAPI.as_view(), name="asset-requisition-approval"),
 
+    # Requisition can-approve check (used by frontend to determine button visibility)
+    path("api/requisitions/can-approve/", RequisitionCanApproveAPI.as_view(), name="asset-requisition-can-approve"),
+
     # Purchase Order CRUD
     path("api/purchase-orders/", PurchaseOrderListCreateAPI.as_view(), name="purchase-order-list-create"),
     path("api/purchase-orders/generate-number/", GeneratePONumberAPI.as_view(), name="purchase-order-generate-number"),
@@ -579,7 +595,7 @@ urlpatterns = [
     ## Lay Entry
 
 
-    # ================= MASTER SECTION APIs =================
+    # MASTER SECTION APIs 
 
     # Model Number Master CRUD
     path("api/model-number-master/", ModelNumberMasterListCreateAPI.as_view(), name="model-number-master-list-create"),
@@ -614,10 +630,22 @@ urlpatterns = [
     path("api/category-master/", CategoryMasterListCreateAPI.as_view(), name="category-master-list-create"),
     path("api/category-master/<int:pk>/", CategoryMasterDetailAPI.as_view(), name="category-master-detail"),
 
+    # Checklist Master CRUD
+    path("api/checklist-master/", ChecklistMasterListCreateAPI.as_view(), name="checklist-master-list-create"),
+    path("api/checklist-master/<int:pk>/", ChecklistMasterDetailAPI.as_view(), name="checklist-master-detail"),
+
+    # Activity Template CRUD
+    path("api/activity-template/", ActivityTemplateListCreateAPI.as_view(), name="activity-template-list-create"),
+    path("api/activity-template/<int:pk>/", ActivityTemplateDetailAPI.as_view(), name="activity-template-detail"),
+
     # Technician Master CRUD
     path("api/technician-master/", TechnicianMasterListCreateAPI.as_view(), name="technician-master-list-create"),
     path("api/technician-master/generate-id/", GenerateTechnicianIdAPI.as_view(), name="technician-master-generate-id"),
     path("api/technician-master/<int:pk>/", TechnicianMasterDetailAPI.as_view(), name="technician-master-detail"),
+
+    # Defect Type Master CRUD
+    path("api/defect-type-master/", DefectTypeMasterListCreateAPI.as_view(), name="defect-type-master-list-create"),
+    path("api/defect-type-master/<int:pk>/", DefectTypeMasterDetailAPI.as_view(), name="defect-type-master-detail"),
 
     # Activity Logs
     path("api/activity-logs/", ActivityLogListAPI.as_view(), name="activity-log-list"),
@@ -1025,7 +1053,18 @@ urlpatterns = [
     path('api/planner/start_task_qr/',          StartTaskViaQr.as_view()), 
     path('api/planner/reject_task_qr/',          RejectTaskViaQr.as_view()), 
 
+    path('api/planner/get_main_task_info/<int:id>/',          GeMainTaskInfo.as_view()), 
+    path('api/planner/save_act_entry/',          saveActEntry.as_view()), 
+
+
     path('api/planner/res_users/<int:res_id>/',          GetUserForRes.as_view()), 
+
+    # Karthik - planner
+    # Karthik - planner
+
+    ##Template Master
+    ##Template Master
+
    
     path("api/pl_template_mas/",          PlTemplateMasAPI.as_view()),
     path("api/pl_template_mas/<int:id>/", PlTemplateMasDetailAPI.as_view()),
@@ -1043,6 +1082,7 @@ urlpatterns = [
     path("api/work-orders/<int:pk>/close/",               MaintenanceRequestCloseAPI.as_view(),      name="work-order-close"),
     path("api/work-orders/<int:pk>/parts/",               MaintenancePartsUsageAPI.as_view(),        name="work-order-parts"),
     path("api/work-orders/<int:pk>/attachments/",         MaintenanceAttachmentAPI.as_view(),        name="work-order-attachments"),
+    path("api/work-orders/<int:pk>/checklists/",          MaintenanceRequestChecklistUpdateAPI.as_view(), name="work-order-checklists"),
     # Technicians & Spare Parts
     path("api/technicians/",                              TechnicianListAPI.as_view(),               name="technician-list"),
     path("api/spare-parts/",                              SparePartListAPI.as_view(),                name="spare-part-list"),
@@ -1056,6 +1096,19 @@ urlpatterns = [
     path("api/schedules/<int:pk>/",                 MaintenanceScheduleDetailAPI.as_view(),     name="schedule-detail"),
     path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
     path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
+
+    # Checklist Execution
+    path("api/checklist/asset/<int:asset_id>/",     AssetChecklistDetailsAPI.as_view(),         name="checklist-asset-details"),
+    path("api/checklist/create/",                   ChecklistExecutionCreateAPI.as_view(),      name="checklist-execution-create"),
+    path("api/checklist/update/<int:pk>/",          ChecklistExecutionUpdateAPI.as_view(),      name="checklist-execution-update"),
+    path("api/checklist/list/",                     ChecklistExecutionListAPI.as_view(),        name="checklist-execution-list"),
+    path("api/checklist/details/<int:pk>/",         ChecklistExecutionDetailAPI.as_view(),      name="checklist-execution-detail"),
+    path("api/checklist/status/<int:pk>/",          ChecklistExecutionStatusAPI.as_view(),      name="checklist-execution-status"),
+
+
+
+    ##Planning
+    ##Planning
 
     path("api/pl_cbr_sb/",                           PlCbrSBForPlanAPI.as_view()),
     path("api/pl_clone_cbr_sb/",                     PlCloneCbrSBForPlanAPI.as_view()),
@@ -1082,7 +1135,7 @@ urlpatterns = [
     # path('api/activity/info/<int:save_ud>/', GetActivityInfoAPI.as_view(), name='activity-info'),
 
     path('api/cbr/activity-completion/list/', getTaskMasList.as_view(), name='cbr-activity-completion-list'),
-    path('api/cbr/todo/responsible/<int:cbr_id>/', GetCbrToDoListForResponsibleDataAPI.as_view(), name='cbr-todo-responsible'),
+    path('api/cbr/todo/responsible/<int:id>/', GetPlanCompData.as_view(), name='cbr-todo-responsible'),
     path('api/activity/info/<int:save_ud>/', GetActivityInfoAPI.as_view(), name='activity-info'),
 
     path('api/admin/export/<int:tenant_id>/', CompanyDatabaseExportAPIView.as_view(), name='company-db-export'),
