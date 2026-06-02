@@ -6,21 +6,21 @@ from .asset_api import (
     AssetDocumentUploadAPI, AssetDocumentDeleteAPI,
     CalculateDepreciationAPI, DepreciationHistoryAPI,
     ValidatePurchaseOrderAPI, AssetBulkUploadAPI, AssetReportAPI,
-    # Inventory Workflow
     POApproveAPI,
     GRNListCreateAPI, GRNDetailAPI,
     QCInspectAPI,
     InventoryStockAPI,
     GoodsIssueListCreateAPI,
-    # Purchase Requisition (Asset)
     PurchaseRequisitionListCreateAPI, PurchaseRequisitionDetailAPI, GeneratePRNumberAPI,
+    RequisitionCanApproveAPI,
 )
 
 from .master_api import (
     ModelNumberMasterListCreateAPI, ModelNumberMasterDetailAPI,
     LocationMasterListCreateAPI, LocationMasterDetailAPI,
     DepartmentMasterListCreateAPI, DepartmentMasterDetailAPI,
-    ModelNumberBulkUploadAPI, LocationBulkUploadAPI
+    ModelNumberBulkUploadAPI, LocationBulkUploadAPI,
+    DefectTypeMasterListCreateAPI, DefectTypeMasterDetailAPI
 )
 
 from .maintenance_api import (
@@ -45,3 +45,13 @@ from .scheduler_api import (
     RunSchedulerNowAPI,
     ScheduleAlertAPI,
 )
+
+from .checklist_api import (
+    AssetChecklistDetailsAPI,
+    ChecklistExecutionCreateAPI,
+    ChecklistExecutionUpdateAPI,
+    ChecklistExecutionListAPI,
+    ChecklistExecutionDetailAPI,
+    ChecklistExecutionStatusAPI,
+)
+

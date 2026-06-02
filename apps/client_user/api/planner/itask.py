@@ -16,12 +16,15 @@ from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDet
 from apps.client_user.serializers.planner.pl_instant_template import  PlInstantTemplateActivitySerializer
 from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasSerializer
 from apps.client_user.serializers.planner.pl_instant_task import  InstantTaskMasListSerializer, InstantTaskMasListAppSerializer, UserInstantTasksSerializer
-from apps.client_user.serializers.planner.pl_instant_task_cmp import  InstantTaskCmpSerializer, UserTaskDetSerializer , InstantTaskDetSerializer
+
+from apps.client_user.serializers.planner.pl_instant_task_cmp import  InstantTaskCmpSerializer, UserTaskDetSerializer , InstantTaskDetSerializer, UserMainTaskDetSerializer
 
 from apps.client_user.services.instant_task_service import  update_task_status, update_issue_entry_id, get_color_css
 
 from core.services.api_response import api_response
 from apps.client_user.services.instant_task_service import get_max_task_no
+
+from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 
 class GetInstantTmpData(APIView, UserMixin):
     
@@ -234,6 +237,9 @@ class GetInstantMasCompData(APIView, UserMixin):
         serializer = InstantTaskCmpSerializer(RawData)
         
         return api_response('false','', 'success','', serializer.data,'',200)
+    
+
+    
 class getActivityInfo(APIView, UserMixin):
     
     permission_classes    = []
@@ -456,12 +462,61 @@ class GetQrData(APIView, UserMixin):
 
         id = info[0]
         qr_type = info[1]
+        manual_close = True if info[2] else False
+
 
         return_data = {}
 
         if qr_type == 'normal' :
 
-            return True
+            actBehavior = PlanUserDet.objects.filter(id=id).first()
+
+
+            if actBehavior.activity_behavior == 'internal_issue' and actBehavior.completed == 1 :
+
+                activity_detail = PlanUserDet.objects.filter(id = actBehavior.issue_entry_id, color_id = actBehavior.color_id).first()
+
+            else :
+
+                activity_detail = PlanUserDet.objects.filter(id = id, color_id = actBehavior.color_id).first()
+
+            if current_user_id != activity_detail.eligible_user.user_id and manual_close == False:
+                
+                return api_response('true','', 'warning','You are not allowed to scan this !!!','','',200)
+            
+
+
+            if activity_detail.user_id :
+
+                task_owner = ''
+
+                if activity_detail.activity_behavior == 'normal' :
+
+                    activity_detail.issue_entry_id = actBehavior.issue_entry_id
+
+                elif activity_detail.activity_behavior == 'internal_issue'  : 
+
+                    rec_user_data = PlanUserDet.objects.filter(plan_mas_id = activity_detail.plan_mas_id, src_activity = activity_detail.activity_id, color_id = actBehavior.color_id).first()
+
+                    if rec_user_data.id :
+                        
+                        activity_detail.issue_entry_id = rec_user_data.id
+
+
+                elif activity_detail.activity_behavior == 'internal_receipt'  :
+
+                    issue_user_data = PlanUserDet.objects.filter(plan_mas_id = activity_detail.plan_mas_id, activity = activity_detail.src_activity, color_id = actBehavior.color_id).first()
+
+                    if issue_user_data.id :
+                                            
+                        activity_detail.issue_entry_id = issue_user_data.issue_entry_id
+
+            serializer = UserMainTaskDetSerializer(activity_detail)
+
+            data = serializer.data
+            data['from_entry'] = 'normal'
+            
+            return api_response('false','', 'success','',data,'',200)
 
         else :
 
@@ -485,4 +540,4 @@ class GetQrData(APIView, UserMixin):
                 data['from_entry'] = 'instant'
 
         
-        return api_response('false','', 'success','',data,'',200)
+            return api_response('false','', 'success','',data,'',200)

@@ -33,22 +33,22 @@ class CompanySerializer(serializers.ModelSerializer):
                 errors['name'] = 'Company with this Company Name already exists.'
 
         # Check duplicate GST IN
-        gst_in = data.get('gst_in', '').strip() if data.get('gst_in') else ''
-        if gst_in:
-            query = CompanyMas.objects.filter(gst_in__iexact=gst_in)
-            if instance:
-                query = query.exclude(pk=instance.pk)
-            if query.exists():
-                errors['gst_in'] = 'Company with this GST IN already exists.'
+        # gst_in = data.get('gst_in', '').strip() if data.get('gst_in') else ''
+        # if gst_in:
+        #     query = CompanyMas.objects.filter(gst_in__iexact=gst_in)
+        #     if instance:
+        #         query = query.exclude(pk=instance.pk)
+        #     if query.exists():
+        #         errors['gst_in'] = 'Company with this GST IN already exists.'
 
         # Check duplicate PAN NO
-        pan_no = data.get('pan_no', '').strip() if data.get('pan_no') else ''
-        if pan_no:
-            query = CompanyMas.objects.filter(pan_no__iexact=pan_no)
-            if instance:
-                query = query.exclude(pk=instance.pk)
-            if query.exists():
-                errors['pan_no'] = 'Company with this PAN NO already exists.'
+        # pan_no = data.get('pan_no', '').strip() if data.get('pan_no') else ''
+        # if pan_no:
+        #     query = CompanyMas.objects.filter(pan_no__iexact=pan_no)
+        #     if instance:
+        #         query = query.exclude(pk=instance.pk)
+        #     if query.exists():
+        #         errors['pan_no'] = 'Company with this PAN NO already exists.'
 
         if errors:
             raise serializers.ValidationError(errors)

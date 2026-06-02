@@ -21,7 +21,7 @@ class UserConfigSerializer(serializers.ModelSerializer):
     source='reporting_to_id' )
     class Meta:
         model = PlUserConfigModel
-        fields = ['id', 'res_ids', 'instant_team_ids', 'pl_admin',  'tenant', 'user','user_name','reporting_to']
+        fields = ['id', 'res_ids', 'instant_team_ids', 'pl_admin',  'tenant', 'user','user_name','reporting_to','mm','merchant']
 
 
     def create(self, validated_data):
