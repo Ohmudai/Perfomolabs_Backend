@@ -61,7 +61,7 @@ CORS_ALLOWED_ORIGINS = [
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
     "http://localhost:65080",
-    "http://localhost:50503"
+    "http://localhost:50401"
     
 ]
 
