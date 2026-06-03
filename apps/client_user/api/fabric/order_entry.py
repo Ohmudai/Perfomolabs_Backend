@@ -53,7 +53,7 @@ class OrderEntrySaveAPI(APIView, UserMixin):
             raw_data = request.data.get('value')
             data = json.loads(raw_data) if raw_data else dict(request.data)
 
-            # ✅ Fixed: properly detect create vs update
+          
             raw_id = data.get('id')
             save_id = int(raw_id) if str(raw_id).strip() not in ('', 'null', 'None', '0') and raw_id else None
 
@@ -219,11 +219,13 @@ class OrderEntrySaveAPI(APIView, UserMixin):
                                             cmp_id,
                                             allotted_pcs,
                                             working_days,
+                                            per_day_working_hrs,
+                                            planned_machine,
                                             tenant_id,
                                             created_time,
                                             updated_time
                                         )
-                                        VALUES (%s,%s,%s,26,%s,NOW(),NOW())
+                                        VALUES (%s,%s,%s,26,480,10,%s,NOW(),NOW())
                                         """,
                                         [month, cmp_id, order_qty, tenant_id]
                                     )

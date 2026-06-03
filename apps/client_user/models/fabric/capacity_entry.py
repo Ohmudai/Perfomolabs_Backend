@@ -19,14 +19,14 @@ class CapacityEntry(models.Model):
 
     working_days = models.FloatField()
     per_day_working_hrs = models.IntegerField()
-    planned_machine = models.IntegerField()
-    installed_machine = models.IntegerField()
-    planned_efficiency = models.FloatField()   # fixed spelling
-    avg_sam = models.IntegerField()
-    avail_mins = models.FloatField()
-    avail_mins_plan_effi = models.FloatField()
+    planned_machine = models.IntegerField(null=True, blank=True)
+    installed_machine = models.IntegerField(null=True, blank=True)
+    planned_efficiency = models.FloatField(null=True, blank=True)   # fixed spelling
+    avg_sam = models.IntegerField(null=True, blank=True)
+    avail_mins = models.FloatField(null=True, blank=True)
+    avail_mins_plan_effi = models.FloatField(null=True, blank=True)
     booked_mins = models.FloatField(null=True, blank=True)
-    planned_pcs = models.IntegerField()
+    planned_pcs = models.IntegerField(null=True, blank=True)
     allotted_pcs = models.IntegerField(null=True, blank=True)
 
     created_time = models.DateTimeField(auto_now_add=True)

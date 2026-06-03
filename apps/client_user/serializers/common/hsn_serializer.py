@@ -14,21 +14,4 @@ class HsnSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_time', 'updated_time']
 
-    def validate(self, data):
-        """Check for duplicate HSN code."""
-        instance = self.instance
-        errors = {}
-
-        # Check duplicate HSN Code
-        hsn_code = data.get('hsn_code', '').strip() if data.get('hsn_code') else ''
-        if hsn_code:
-            query = HsnMas.objects.filter(hsn_code__iexact=hsn_code)
-            if instance:
-                query = query.exclude(pk=instance.pk)
-            if query.exists():
-                errors['hsn_code'] = 'HSN with this Code already exists.'
-
-        if errors:
-            raise serializers.ValidationError(errors)
-
-        return data
+   

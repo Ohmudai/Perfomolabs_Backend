@@ -25,11 +25,14 @@ class RevisedPlanEntryDetLog(models.Model):
     updated_by        = models.CharField(max_length=255)
     session_id        = models.CharField(max_length=255, blank=True)
 
+    tenant        = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+
     class Meta:
         db_table = "revised_plan_entry_det_log"
         indexes = [
             models.Index(fields=["id"],       name="idx_revised_det_id"),
             models.Index(fields=["plan_mas"], name="idx_revised_mas_id"),
+            models.Index(fields=["tenant"],   name="idx_revised_tenant_id"),
         ]
 
     def __str__(self):

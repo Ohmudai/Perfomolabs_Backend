@@ -38,28 +38,4 @@ class ActivitySerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_time','created_by','updated_by', 'updated_time', 'responsible_name']
 
-    def validate(self, data):
-        instance = self.instance
-        errors   = {}
-
-        # duplicate name check
-        name = data.get('name', '').strip() if data.get('name') else ''
-        if name:
-            query = ActivityMas.objects.filter(name__iexact=name)
-            if instance:
-                query = query.exclude(pk=instance.pk)
-            if query.exists():
-                errors['name'] = 'Activity with this Name already exists.'
-
-        # sourcing_type required when type == sourcing
-        if data.get('type') == 'sourcing' and not data.get('sourcing_type'):
-            errors['sourcing_type'] = 'Sourcing Type is required when Type is Sourcing.'
-
-        # approval required when type == pre_production
-        if data.get('type') == 'pre_production' and not data.get('approval'):
-            errors['approval'] = 'Approval is required when Type is Pre Production.'
-
-        if errors:
-            raise serializers.ValidationError(errors)
-
-        return data
+    
