@@ -47,26 +47,40 @@ class TenantBackupService:
 
     @staticmethod
     def generate_backup(tenant_id):
+
         output = []
+
         models = TenantBackupService.get_tenant_models()
         print(f"Found {len(models)} tenant models")
+
         for model in models:
+
             print(f"Checking model: {model.__name__}")
+
             table = model._meta.db_table
             fields = [f.attname for f in model._meta.fields]
+
             try:
-                data = TenantBackupService.fetch_model_data(model, tenant_id)
-                print(f"{model.__name__}: {len(data)} records")
-                for row in data:
+                queryset = TenantBackupService.fetch_model_data(model, tenant_id)
+
+                print(f"{model.__name__}: {queryset.count()} records")
+
+                for row in queryset.iterator():   # 🔥 IMPORTANT FIX
+
                     columns = ", ".join(f"`{f}`" for f in fields)
+
                     values = ", ".join(
-                        TenantBackupService.format_value(row.get(f))
+                        TenantBackupService.format_value(getattr(row, f))
                         for f in fields
                     )
+
                     output.append(
                         f"INSERT INTO `{table}` ({columns}) VALUES ({values});"
                     )
+
             except Exception as e:
                 print(f"Skipped {model.__name__}: {e}")
+
         print(f"Generated {len(output)} INSERT statements")
+
         return "\n".join(output)

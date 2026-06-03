@@ -40,15 +40,13 @@ class SpacesService:
         url = f"{settings.DO_SPACES_CDN_URL}/{key}"
         return {'key': key, 'url': url}
 
-    def delete(self, key: str) -> bool:
-        try:
-            self.client.delete_object(Bucket=self.bucket, Key=key)
-            return True
-        except Exception:
-            return False
-        
     def upload_file(self, content: str, tenant_id: int, file_ext: str = "sql", folder: str = "backup"):
-        file_name = f"{folder}_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex}.{file_ext}"
+
+        file_name = (
+            f"{folder}_{datetime.now().strftime('%Y%m%d%H%M%S')}_"
+            f"{uuid.uuid4().hex}.{file_ext}"
+        )
+
         key = (
             f"mes-files/company-db-manual-backups/"
             f"{self.environment}/"
@@ -58,26 +56,37 @@ class SpacesService:
         )
 
         file_obj = io.BytesIO(content.encode("utf-8"))
+
         content_type_map = {
             "sql": "application/sql",
             "txt": "text/plain",
             "json": "application/json",
         }
 
-        ContentType = content_type_map.get(file_ext, "application/octet-stream")
+        content_type = content_type_map.get(file_ext, "application/octet-stream")
+
         self.client.put_object(
             Bucket=self.bucket,
             Key=key,
             Body=file_obj.getvalue(),
-            ACL="private",
-            ContentType=ContentType
+            ACL="private",  
+            ContentType=content_type
         )
 
-        # url = f"{settings.DO_SPACES_CDN_URL}/{key}"
+        url = self.get_signed_url(key)
 
         return {
-            "key": key
+            "key": key,
+            "url": url
         }
+    
+    def delete(self, key: str) -> bool:
+        try:
+            self.client.delete_object(Bucket=self.bucket, Key=key)
+            return True
+        except Exception:
+            return False
+        
     def get_signed_url(self, key: str, expires: int = 3600):
 
         return self.client.generate_presigned_url(
