@@ -23,6 +23,7 @@ from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, Save
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
+from core.api.export_status_api import export_status
 from core.api.terms_conditions_admin_api import TermsAndConditionAPI
 from core.api.terms_and_conditions_user_api import TermsAndConditionAPIUser
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
@@ -1139,6 +1140,7 @@ urlpatterns = [
     path('api/activity/info/<int:save_ud>/', GetActivityInfoAPI.as_view(), name='activity-info'),
 
     path('api/admin/export/<int:tenant_id>/', CompanyDatabaseExportAPIView.as_view(), name='company-db-export'),
+    path('api/admin/export/status/<int:job_id>/', export_status),
 
 ]
 if settings.DEBUG:
