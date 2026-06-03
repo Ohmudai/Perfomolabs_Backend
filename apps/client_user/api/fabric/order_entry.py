@@ -467,7 +467,7 @@ class OrderEntryListAPI(APIView,UserMixin):
             )
 
         paginator = PageNumberPagination()
-        paginator.page_size = request.GET.get('page_size', 10)
+        paginator.page_size = request.data.get('page_size', 20)
 
         result_page = paginator.paginate_queryset(queryset, request)
 
