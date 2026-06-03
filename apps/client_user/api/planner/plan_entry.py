@@ -857,6 +857,7 @@ class GetPlanningAPI(APIView, UserMixin):
             'responsibility_det':      responsibility_det,
             'all_activity':            build_all_activity(resp_cache),
             'holidays':                [],
+            'cbr_img_url':             cbr.cbr_img_url,
             'weekly_holiday':          '',
             'readonly_activitys':      list(
                 ActivityMas.objects
@@ -1122,6 +1123,8 @@ class UpdateManualPlanningDatesAPI(APIView, UserMixin):
                     .only('cmp_id', 'created_time')
                     .get(id=postdata['cbr_id'], tenant_id=tenant_id)
                 )
+
+                cmp_id         = cbr.cmp_id or 0
                 act_entry_date    = cbr.created_time.date() if cbr.created_time else None
 
                 if cbr.cmp_id and cbr.cmp_id != 0:
@@ -1237,7 +1240,7 @@ class UpdateManualPlanningDatesAPI(APIView, UserMixin):
                             )
 
                 # ── post-save ─────────────────────────────────────────
-                update_eligible_user(plan_mas_id, tenant_id)
+                update_eligible_user(plan_mas_id, tenant_id,cmp_id)
                 update_status_bulk(plan_mas_id)
                 update_act_deviation_bulk(plan_mas_id)
 
