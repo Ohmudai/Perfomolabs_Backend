@@ -3,10 +3,6 @@ import sib_api_v3_sdk
 from sib_api_v3_sdk.rest import ApiException
 import os
 import logging
-from core.models import ExportJob
-from core.services.tenant_backup_service import TenantBackupService
-from apps.client_user.utils.spaces import SpacesService
-import socket
 logger = logging.getLogger(__name__)
 
 
@@ -64,47 +60,41 @@ def send_email_task(self, subject, message, recipient_list):
     
 @shared_task(bind=True, max_retries=3, default_retry_delay=30)
 def generate_tenant_backup(self, job_id):
-    logger.info(f"EXPORT STARTED | job_id={job_id} | host={socket.gethostname()}")
+    import logging
+    logger = logging.getLogger(__name__)
 
+    from core.models import ExportJob
+    from core.services.tenant_backup_service import TenantBackupService
+    from apps.client_user.utils.spaces import SpacesService
+    logger.info(f"EXPORT STARTED | job_id={job_id}")
+    job = None
     try:
-        from core.models import ExportJob
-
-        job_id = int(job_id)
-
-        logger.info("Fetching job from DB")
-
         job = ExportJob.objects.get(id=job_id)
-
-        logger.info(f"FOUND JOB: {job.id} | tenant={job.tenant_id}")
-
         job.status = "PROCESSING"
         job.save()
-
+        logger.info(f"Processing tenant backup | tenant={job.tenant_id}")
         sql = TenantBackupService.generate_backup(job.tenant_id)
-
         logger.info("Backup generated successfully")
-
         space = SpacesService()
-
         result = space.upload_file(
             content=sql,
             tenant_id=job.tenant_id,
             file_ext="sql"
         )
-
+        file_url = None
+        if isinstance(result, dict):
+            file_url = result.get("url")
+            if not file_url and result.get("key"):
+                file_url = f"{os.getenv('DO_SPACES_CDN_URL')}/{result['key']}"
         job.status = "DONE"
-        job.file_path = result["key"]
+        job.file_path = file_url
         job.save()
-
-        logger.info("EXPORT COMPLETED")
-
+        logger.info(f"EXPORT COMPLETED | job_id={job_id}")
     except ExportJob.DoesNotExist:
-        logger.error(f"Job not found: {job_id}")
-
+        logger.error(f"ExportJob not found | job_id={job_id}")
     except Exception as e:
-        logger.exception(f"EXPORT FAILED: {str(e)}")
-
-        if 'job' in locals():
+        logger.exception(f"EXPORT FAILED | job_id={job_id} | error={str(e)}")
+        if job:
             job.status = "FAILED"
             job.save()
 
