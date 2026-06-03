@@ -6,6 +6,7 @@ import logging
 from core.models import ExportJob
 from core.services.tenant_backup_service import TenantBackupService
 from apps.client_user.utils.spaces import SpacesService
+import socket
 logger = logging.getLogger(__name__)
 
 
@@ -61,29 +62,54 @@ def send_email_task(self, subject, message, recipient_list):
 
         return False
     
-@shared_task(bind=True, max_retries=3, default_retry_delay=30)
+@shared_task(max_retries=3, default_retry_delay=30)
+# def generate_tenant_backup(job_id):
+#     logger.info(f"EXPORT TASK STARTED: {job_id}")
+#     print("JOB ID RECEIVED:", job_id)
+#     print("TYPE:", type(job_id))
+#     job = ExportJob.objects.get(id=job_id)
+#     print("TOTAL JOBS:", ExportJob.objects.count())
+#     try:
+#         job.status = "PROCESSING"
+#         job.save()
+
+#         logger.info(f"Generating backup for tenant {job.tenant_id}")
+
+#         sql = TenantBackupService.generate_backup(job.tenant_id)
+
+#         logger.info(f"Generated SQL length: {len(sql)}")
+
+#         space = SpacesService()
+
+#         result = space.upload_file(
+#             content=sql,
+#             tenant_id=job.tenant_id,
+#             file_ext="sql"
+#         )
+
+#         logger.info(f"Uploaded file: {result}")
+
+#         job.status = "DONE"
+#         job.file_path = result["key"]
+#         job.save()
+
+#     except Exception as e:
+#         logger.exception("EXPORT FAILED")
+
+#         job.status = "FAILED"
+#         job.save()
+
+#         raise
+
 def generate_tenant_backup(job_id):
+    print("=" * 50)
+    print("HOST:", socket.gethostname())
+    print("JOB ID:", job_id)
+
+    from core.models import ExportJob
+
+    print("JOB COUNT:", ExportJob.objects.count())
 
     job = ExportJob.objects.get(id=job_id)
 
-    try:
-        job.status = "RUNNING"
-        job.save()
-
-        sql = TenantBackupService.generate_backup(job.tenant_id)
-
-        space = SpacesService()
-        result = space.upload_file(
-            content=sql,
-            tenant_id=job.tenant_id,
-            file_ext="sql"
-        )
-
-        job.status = "COMPLETED"
-        job.file_key = result["key"]
-        job.save()
-
-    except Exception as e:
-        job.status = "FAILED"
-        job.error_message = str(e)
-        job.save()
+    print("FOUND JOB:", job.id)

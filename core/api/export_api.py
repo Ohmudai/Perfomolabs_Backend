@@ -23,7 +23,11 @@ class CompanyDatabaseExportAPIView(APIView, AdminUserMixin):
             tenant_id=tenant_id,
             status="PENDING"
         )
-        generate_tenant_backup.delay(job.id)
+        # generate_tenant_backup.delay(job.id)
+        generate_tenant_backup.apply_async(
+            args=[job.id],
+            queue='exports'
+        )
         return Response(
             {
                 "message": "Export started successfully",

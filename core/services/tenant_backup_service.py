@@ -49,24 +49,24 @@ class TenantBackupService:
     def generate_backup(tenant_id):
         output = []
         models = TenantBackupService.get_tenant_models()
+        print(f"Found {len(models)} tenant models")
         for model in models:
+            print(f"Checking model: {model.__name__}")
             table = model._meta.db_table
-            # fields = [f.name for f in model._meta.fields]
-            fields = [
-                f.attname
-                for f in model._meta.fields
-            ]
+            fields = [f.attname for f in model._meta.fields]
             try:
-                queryset = model.objects.filter(tenant=tenant_id).values()
-                for row in queryset:
-                    columns = ", ".join([f"`{f}`" for f in fields])
-                    values = ", ".join([
-                        TenantBackupService.format_value(row.get(f, None))
+                data = TenantBackupService.fetch_model_data(model, tenant_id)
+                print(f"{model.__name__}: {len(data)} records")
+                for row in data:
+                    columns = ", ".join(f"`{f}`" for f in fields)
+                    values = ", ".join(
+                        TenantBackupService.format_value(row.get(f))
                         for f in fields
-                    ])
-                    sql = f"INSERT INTO `{table}` ({columns}) VALUES ({values});"
-                    output.append(sql)
+                    )
+                    output.append(
+                        f"INSERT INTO `{table}` ({columns}) VALUES ({values});"
+                    )
             except Exception as e:
                 print(f"Skipped {model.__name__}: {e}")
-
+        print(f"Generated {len(output)} INSERT statements")
         return "\n".join(output)
