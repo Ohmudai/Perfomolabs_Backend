@@ -443,9 +443,7 @@ class OrderEntryListAPI(APIView,UserMixin):
         
         current_user_id, error = self.get_current_user(request)
         UserConfig = PlUserConfigModel.objects.get(user_id=current_user_id)
-
-        print(UserConfig.merchant_id)
-        print(UserConfig.mm_id)
+        
         # getting reporing users
 
         if UserConfig.pl_admin == False :

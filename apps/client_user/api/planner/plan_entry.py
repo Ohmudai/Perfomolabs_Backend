@@ -17,7 +17,7 @@ from apps.client_user.models.Common.responsibility_mas import ResponsibilityMas
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.serializers.planner.pl_template import PlTemplateMasSerializer, PlTemplateActivitySerializer
 from apps.client_user.services.raw_query_service import RawQueryService
-from apps.client_user.services.instant_task_service import get_product_config,  update_eligible_user
+from apps.client_user.services.task_service import get_product_config,  update_eligible_user
 from core.mixins.user_mixin import UserMixin
 from core.services.api_response import api_response
 from django.db.models import Q
@@ -225,6 +225,7 @@ class GetTemplateActivityAPI(APIView, UserMixin):
             )
         )
 
+        removedResponsibleIds = []
         responsibility_det = []
         for responsible_id in ordered_resp_ids:
 
@@ -301,6 +302,7 @@ class GetTemplateActivityAPI(APIView, UserMixin):
         data = {
             'template_activity_det': template_activity_det,
             'responsibility_det':    responsibility_det,
+            'removedResponsibleIds':    removedResponsibleIds,
             'holidays':              holidays,
             'all_activity':          all_activity,
             'product_config':          product_config,
@@ -545,7 +547,7 @@ class AddPlanningAPI(APIView, UserMixin):
                 ).update(plan_id=plan_mas_id)
 
                 # ── 8. Validation ─────────────────────────────────────
-                validation = update_eligibxpl_cbr_sble_user(plan_mas_id, tenant_id, cmp_id)
+                validation = update_eligible_user(plan_mas_id, tenant_id, cmp_id)
 
                 if not validation['status']:
                     failed_activity_id = validation.get('activity_id')
@@ -951,7 +953,8 @@ class GetClonePlanningDetAPI(APIView, UserMixin):
             .values('responsible_id')
             .distinct()
         )
-
+        
+        removedResponsibleIds = []
         responsibility_det = []
         for r in resp_list:
             responsible_id = r['responsible_id']
@@ -992,6 +995,7 @@ class GetClonePlanningDetAPI(APIView, UserMixin):
             'template_name':         plan.template.name if plan.template else '',
             'template_activity_det': template_activity_det,
             'responsibility_det':    responsibility_det,
+            'removedResponsibleIds':    removedResponsibleIds,
             'all_activity':          build_all_activity(resp_cache),
             'holidays':              [],
         }

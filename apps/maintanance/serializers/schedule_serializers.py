@@ -20,7 +20,7 @@ from apps.maintanance.models import (
 from apps.maintanance.services.schedule_service import calculate_next_due_date
 
 
-# ── Supporting read serializers ────────────────────────────────────────────────
+# Supporting read serializers
 
 class ScheduleAssetSerializer(serializers.ModelSerializer):
     """Lightweight asset representation for schedule context."""
@@ -35,10 +35,10 @@ class ScheduleTechnicianSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'type', 'availability_status']
 
 
-# ── MaintenanceSchedule Serializer ─────────────────────────────────────────────
+# MaintenanceSchedule Serializer 
 
 class MaintenanceScheduleSerializer(serializers.ModelSerializer):
-    # ── Read-only enriched fields ───────────────────────────────────────────
+    # Read-only enriched fields 
     asset_details = ScheduleAssetSerializer(source='asset', read_only=True)
     technician_details = ScheduleTechnicianSerializer(
         source='assigned_technician', read_only=True
@@ -46,7 +46,7 @@ class MaintenanceScheduleSerializer(serializers.ModelSerializer):
     defect_type_name = serializers.SerializerMethodField()
     is_overdue = serializers.SerializerMethodField()
 
-    # ── Write-only FK inputs ────────────────────────────────────────────────
+    # Write-only FK inputs 
     asset_id = serializers.PrimaryKeyRelatedField(
         queryset=Asset.objects.filter(deleted_at__isnull=True),
         source='asset',
@@ -139,7 +139,7 @@ class MaintenanceScheduleSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
-# ── ScheduleLog Serializer ─────────────────────────────────────────────────────
+# ScheduleLog Serializer 
 
 class ScheduleLogSerializer(serializers.ModelSerializer):
     schedule_id = serializers.IntegerField(source='schedule.id', read_only=True)
