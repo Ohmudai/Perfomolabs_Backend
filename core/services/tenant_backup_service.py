@@ -1,5 +1,8 @@
-import json
+import logging
 from django.apps import apps
+from django.db.models import ForeignKey
+
+logger = logging.getLogger(__name__)
 
 class TenantBackupService:
 
@@ -9,30 +12,16 @@ class TenantBackupService:
         all_models = apps.get_models()
 
         for model in all_models:
-            fields = [f.name for f in model._meta.fields]
+            if model._meta.app_label in ['admin', 'auth', 'contenttypes', 'sessions']:
+                continue
 
-            if 'tenant' in fields:
-                tenant_models.append(model)
-            
+            for field in model._meta.fields:
+                if isinstance(field, ForeignKey):
+                    if field.remote_field.model.__name__ == 'Tenant':
+                        tenant_models.append((model, field.name))
+                        break
 
         return tenant_models
-
-    @staticmethod
-    def fetch_model_data(model, tenant_id):
-
-        try:
-            fields = [f.name for f in model._meta.fields]
-
-            if 'tenant_id' in fields:
-                return list(model.objects.filter(tenant_id=tenant_id).values())
-
-            elif 'tenant' in fields:
-                return list(model.objects.filter(tenant=tenant_id).values())
-
-            return []
-
-        except Exception:
-            return []
 
     @staticmethod
     def format_value(value):
@@ -42,45 +31,50 @@ class TenantBackupService:
             return str(value)
         if isinstance(value, bool):
             return "1" if value else "0"
-        value = str(value).replace("'", "''")
-        return f"'{value}'"
+        
+        escaped = str(value).replace("'", "''")
+        return f"'{escaped}'"
 
     @staticmethod
     def generate_backup(tenant_id):
-
         output = []
+        models_with_tenant = TenantBackupService.get_tenant_models()
+        
+        logger.info(f"STARTING DYNAMIC BACKUP FOR TENANT ID: {tenant_id}")
+        logger.info(f"Found {len(models_with_tenant)} models linked to a Tenant relationship.")
 
-        models = TenantBackupService.get_tenant_models()
-        print(f"Found {len(models)} tenant models")
-
-        for model in models:
-
-            print(f"Checking model: {model.__name__}")
-
+        for model, tenant_field_name in models_with_tenant:
             table = model._meta.db_table
             fields = [f.attname for f in model._meta.fields]
 
             try:
-                queryset = TenantBackupService.fetch_model_data(model, tenant_id)
+                lookup = {tenant_field_name: tenant_id}
+                queryset = model.objects.filter(**lookup)
+                record_count = queryset.count()
+                
+                logger.info(f"Model: {model.__name__} (Table: {table}) -> Found {record_count} rows.")
 
-                print(f"{model.__name__}: {queryset.count()} records")
+                if record_count == 0:
+                    continue
 
-                for row in queryset.iterator():   # 🔥 IMPORTANT FIX
-
+                for row in queryset.iterator():    
                     columns = ", ".join(f"`{f}`" for f in fields)
 
-                    values = ", ".join(
-                        TenantBackupService.format_value(getattr(row, f))
-                        for f in fields
-                    )
+                    values_list = []
+                    for f in fields:
+                        raw_val = getattr(row, f)
+                        
+                        if hasattr(raw_val, 'pk'):
+                            raw_val = raw_val.pk
+                            
+                        values_list.append(TenantBackupService.format_value(raw_val))
 
-                    output.append(
-                        f"INSERT INTO `{table}` ({columns}) VALUES ({values});"
-                    )
+                    values = ", ".join(values_list)
+                    output.append(f"INSERT INTO `{table}` ({columns}) VALUES ({values});")
 
             except Exception as e:
-                print(f"Skipped {model.__name__}: {e}")
+                logger.error(f"Error extracting data from model {model.__name__}: {str(e)}")
 
-        print(f"Generated {len(output)} INSERT statements")
-
-        return "\n".join(output)
+        final_sql = "\n".join(output)
+        logger.info(f"BACKUP COMPLETE: Generated {len(output)} SQL rows")
+        return final_sql
