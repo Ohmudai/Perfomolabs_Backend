@@ -444,7 +444,7 @@ class OrderEntryListAPI(APIView,UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
         
         current_user_id, error = self.get_current_user(request)
-        UserConfig = PlUserConfigModel.objects.get(user_id=current_user_id)
+        UserConfig = PlUserConfigModel.objects.get(user_id=current_user_id, tenant_id= tenant_id)
         
         # getting reporing users
 
