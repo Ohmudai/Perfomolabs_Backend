@@ -47,7 +47,7 @@ class CbrEntrySerializer(serializers.ModelSerializer):
     
     buyer_name = serializers.CharField(source='buyer.name', read_only=True)
     style_no = serializers.CharField(source='style.name', read_only=True)
-    merchant_name = serializers.CharField(source='mm.name', read_only=True)
+    merchant_name = serializers.CharField(source='merchant.name', read_only=True)
 
     # For list page
 
