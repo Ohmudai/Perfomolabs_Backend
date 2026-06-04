@@ -451,11 +451,11 @@ class OrderEntryListAPI(APIView,UserMixin):
         if UserConfig.pl_admin == False :
              
             queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).filter(Q(merchant_id=UserConfig.merchant_id) |
-            Q(mm_id=UserConfig.mm_id)).order_by('id')
+            Q(mm_id=UserConfig.mm_id)).order_by('-id')
 
         else : 
 
-            queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).order_by('id')
+            queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).order_by('-id')
                 
         search =  post_data.get('search')
 
