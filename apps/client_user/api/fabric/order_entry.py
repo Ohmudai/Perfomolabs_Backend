@@ -15,7 +15,7 @@ from apps.client_user.serializers.fabric.order_entry_serializer import CbrEntryS
 
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
-from rest_framework.pagination import PageNumberPagination
+from django.core.paginator import Paginator
 from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
 from apps.client_user.models.Common.merchandiser_mas import MerchantMas
 from apps.client_user.models.Common.marketing_manager_mas import MarketingManagerMas
@@ -468,10 +468,11 @@ class OrderEntryListAPI(APIView,UserMixin):
                 Q(buyer__name__icontains=search) 
             )
 
-        paginator = PageNumberPagination()
-        paginator.page_size = post_data.get('page_size', 20)
+        page = int(post_data.get('page', 1))
+        page_size = post_data.get('page_size', 20)
+        paginator = Paginator(queryset, page_size)
 
-        result_page = paginator.paginate_queryset(queryset, request)
+        result_page = paginator.get_page(page)
 
         serializer = CbrEntrySerializer(result_page, many=True)
 
