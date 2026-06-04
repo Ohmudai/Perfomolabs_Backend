@@ -475,9 +475,12 @@ jobs:
               -e DEBUG="False" \
               $IMAGE_NAME
 
-            echo "Starting Celery worker..."
+            echo "Cleaning up old Celery container instances..."
+            docker rm -f mes-dev-celery mes-dev-celery-default mes-dev-celery-exports mes-dev-celery-beat || true
+
+            echo "Launching Default Queue Celery Worker..."
             docker run -d \
-              --name mes-dev-celery \
+              --name mes-dev-celery-default \
               --network $NETWORK_NAME \
               --restart unless-stopped \
               -e DJANGO_SETTINGS_MODULE=mes_backend.settings \
@@ -501,10 +504,57 @@ jobs:
               -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
               -e ENVIRONMENT="${{ secrets.DEV_ENVIRONMENT }}" \
               $IMAGE_NAME \
-              celery -A mes_backend worker -l info
+              celery -A mes_backend worker -l info -Q celery
+
+            echo "Launching Dedicated Exports Queue Celery Worker..."
+            docker run -d \
+              --name mes-dev-celery-exports \
+              --network $NETWORK_NAME \
+              --restart unless-stopped \
+              -e DJANGO_SETTINGS_MODULE=mes_backend.settings \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+              -e DB_HOST="$MYSQL_CONTAINER" \
+              -e DB_PORT="3306" \
+              -e SERVER_REDIS_HOST="${{ secrets.SERVER_REDIS_HOST }}" \
+              -e SERVER_REDIS_PORT="${{ secrets.SERVER_REDIS_PORT }}" \
+              -e SERVER_REDIS_PASSWORD="${{ secrets.SERVER_REDIS_PASSWORD }}" \
+              -e BREVO_API_KEY="${{ secrets.BREVO_API_KEY }}" \
+              -e DEFAULT_FROM_EMAIL="${{ secrets.DEFAULT_FROM_EMAIL }}" \
+              -e EMAIL_USER="${{ secrets.EMAIL_USER }}" \
+              -e APP_PASSWORD="${{ secrets.EMAIL_APP_PASSWORD }}" \
+              -e DO_SPACES_KEY="${{ secrets.DO_SPACES_KEY }}" \
+              -e DO_SPACES_SECRET="${{ secrets.DO_SPACES_SECRET }}" \
+              -e DO_SPACES_BUCKET="${{ secrets.DO_SPACES_BUCKET }}" \
+              -e DO_SPACES_REGION="${{ secrets.DO_SPACES_REGION }}" \
+              -e DO_SPACES_ENDPOINT="${{ secrets.DO_SPACES_ENDPOINT }}" \
+              -e DO_SPACES_CDN_URL="${{ secrets.DO_SPACES_CDN_URL }}" \
+              -e ENVIRONMENT="${{ secrets.DEV_ENVIRONMENT }}" \
+              $IMAGE_NAME \
+              celery -A mes_backend worker -l info --concurrency=2 -Q exports
+
+            echo "Launching Celery Beat Cron Scheduler Instance..."
+            docker run -d \
+              --name mes-dev-celery-beat \
+              --network $NETWORK_NAME \
+              --restart unless-stopped \
+              -e DJANGO_SETTINGS_MODULE=mes_backend.settings \
+              -e DB_NAME="${{ secrets.MYSQL_DATABASE_DEV }}" \
+              -e DB_USER="${{ secrets.MYSQL_USER_DEV }}" \
+              -e DB_PASSWORD="${{ secrets.MYSQL_PASSWORD_DEV }}" \
+              -e DB_HOST="$MYSQL_CONTAINER" \
+              -e DB_PORT="3306" \
+              -e SERVER_REDIS_HOST="${{ secrets.SERVER_REDIS_HOST }}" \
+              -e SERVER_REDIS_PORT="${{ secrets.SERVER_REDIS_PORT }}" \
+              -e SERVER_REDIS_PASSWORD="${{ secrets.SERVER_REDIS_PASSWORD }}" \
+              -e ENVIRONMENT="${{ secrets.DEV_ENVIRONMENT }}" \
+              $IMAGE_NAME \
+              celery -A mes_backend beat -l info
 
             echo "Deployment completed successfully"
-            docker ps | grep -E "mes-dev-backend|mes-mysql-dbs"
+            docker ps | grep -E "mes-dev-backend|mes-mysql-dbs|mes-dev-celery"
+
 
       - name: Health Check
         if: ${{ github.event.inputs.health_check_strict == 'true' }}
