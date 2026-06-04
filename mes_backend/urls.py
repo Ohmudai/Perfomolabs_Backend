@@ -23,6 +23,7 @@ from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, Save
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
+from core.api.export_status_api import export_status
 from core.api.terms_conditions_admin_api import TermsAndConditionAPI
 from core.api.terms_and_conditions_user_api import TermsAndConditionAPIUser
 from core.api.user_auth_api import UserLoginAPI, UserRefreshTokenAPI, UserSessionCheckAPI
@@ -176,8 +177,6 @@ from core.api.terms_popup_check_api import TermsPopupCheckAPIView
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
-
-
 from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishMasterListAPI,
     AddEmblishCapacityEntryAPI,
@@ -189,39 +188,25 @@ from apps.client_user.api.fabric.embellish_capacity_entry import (
 )
 
 from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntrySaveAPI,OrderEntryListAPI,OrderEntryDetailAPI,OrderEntryDeleteAPI, UnitCapacityDetailAPI, UpdatePOEntryAPI, UpdateUnitAllocationAPI,GetPOEntryAPI
-  
 )
 
 
 from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
-
 from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
 from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
 from apps.client_user.api.common.uom_bulk_upload import UomBulkUploadAPI
 from core.api.client_user_uplod_api import UserBulkUploadAPI
 
-
-
-
-
 # Karthii-planner
-# Karthii-planner
-
-
 from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig, SaveCmpConfig, listCompany, getCmpConfig, getProductConfig, SaveProductConfig
-
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI, GetITemplateSB
-
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
-
 from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, StartITask, RejectITask, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
-
 from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry
+from core.api.export_api import CompanyDatabaseExportAPIView
 
 # Karthii-planner
-# Karthii-planner
-
 urlpatterns = [
     # Django Admin Panel
     path("django-admin/", admin.site.urls),
@@ -1073,7 +1058,7 @@ urlpatterns = [
     path('api/planner/save_act_entry/',          saveActEntry.as_view()), 
 
 
-    path('api/planner/res_users/<int:res_id>/',          GetUserForRes.as_view()), 
+    path('api/planner/res_users/<int:res_id>/',  GetUserForRes.as_view()), 
 
     # Karthik - planner
     # Karthik - planner
@@ -1090,15 +1075,6 @@ urlpatterns = [
     path("api/pl_template_activity_clone/<int:pk>/",  PlTemplateActivityCloneAPI.as_view()),
     path("api/pl_template_activity_save/",            PlTemplateActivitySaveAPI.as_view()),
 
-
-    ##Template Master
-    ##Template Master
-    ##Template Master
-
-    
-    # Maintenance Module
-    # Maintenance Module
-    # Work Orders (Maintenance Requests)
     path("api/work-orders/",                              MaintenanceRequestListCreateAPI.as_view(), name="work-order-list-create"),
     path("api/work-orders/<int:pk>/",                     MaintenanceRequestDetailAPI.as_view(),     name="work-order-detail"),
     path("api/work-orders/<int:pk>/assign/",              MaintenanceRequestAssignAPI.as_view(),     name="work-order-assign"),
@@ -1114,14 +1090,12 @@ urlpatterns = [
     # Asset Maintenance History
     path("api/assets/<int:asset_id>/maintenance-history/", MaintenanceHistoryAPI.as_view(),          name="maintenance-history"),
 
-    # Maintenance Scheduler
     # Schedule CRUD
     path("api/schedules/",                          MaintenanceScheduleListCreateAPI.as_view(), name="schedule-list-create"),
     path("api/schedules/alerts/",                   ScheduleAlertAPI.as_view(),                 name="schedule-alerts"),
     path("api/schedules/run-now/",                  RunSchedulerNowAPI.as_view(),               name="schedule-run-now"),
     path("api/schedules/<int:pk>/",                 MaintenanceScheduleDetailAPI.as_view(),     name="schedule-detail"),
     path("api/schedules/<int:pk>/logs/",            ScheduleLogsAPI.as_view(),                  name="schedule-logs"),
-    # All schedule execution logs (cross-schedule)
     path("api/schedule-logs/",                      AllScheduleLogsAPI.as_view(),               name="all-schedule-logs"),
 
     # Checklist Execution
@@ -1150,52 +1124,12 @@ urlpatterns = [
     path('api/planning/manual-update/',                         UpdateManualPlanningDatesAPI.as_view(),   name='update-manual-planning'),
     path('api/planning/auto-update/<int:plan_id>/',             UpdateAutoPlanningDatesAPI.as_view(),     name='update-auto-planning'),
     path('api/planning/list/', ListPlanEntryAPI.as_view(), name='list-plan-entry'),
-
-    ##Planning
-    ##Planning
-    ##Planning
-
-    ##ToDo
-    ##ToDo
     
     path('api/todo/list/', GetToDoListAPI.as_view(), name='todo-list'),
-
-    ##ToDo
-    ##ToDo
-
-    ##Sample Cost
-    ##Sample Cost
-
-    path(
-        'api/pl_sample_cost_entry/',
-        PlSampleCostEntryAPI.as_view(),
-        name='pl-sample-cost-entry'
-    ),
-
-    path(
-        'api/pl_sample_cost_entry/list/',
-        PlSampleCostEntryListAPI.as_view(),
-        name='pl-sample-cost-entry-list'
-    ),
-
-    path(
-        'api/pl_sample_cost_entry/<str:date>/',
-        PlSampleCostEntryDetailAPI.as_view(),
-        name='pl-sample-cost-entry-detail'
-    ),
-
-    path(
-        'api/pl_sample_cost_entry/view/<str:date>/',
-        PlSampleCostEntryViewAPI.as_view(),
-        name='pl-sample-cost-entry-view'
-    ),
-
-    ##Sample Cost
-    ##Sample Cost
-    ##Sample Cost
-
-    ##Activity Completion
-    ##Activity Completion
+    path('api/pl_sample_cost_entry/',PlSampleCostEntryAPI.as_view(), name='pl-sample-cost-entry'),
+    path('api/pl_sample_cost_entry/list/', PlSampleCostEntryListAPI.as_view(),name='pl-sample-cost-entry-list'),
+    path('api/pl_sample_cost_entry/<str:date>/', PlSampleCostEntryDetailAPI.as_view(),name='pl-sample-cost-entry-detail'),
+    path('api/pl_sample_cost_entry/view/<str:date>/', PlSampleCostEntryViewAPI.as_view(), name='pl-sample-cost-entry-view'),
 
     # path('api/cbr/activity-completion/list/', ListCbrEntryForActivityCompletionAPI.as_view(), name='cbr-activity-completion-list'),
     # path('api/cbr/todo/responsible/<int:cbr_id>/', GetCbrToDoListForResponsibleDataAPI.as_view(), name='cbr-todo-responsible'),
@@ -1205,8 +1139,9 @@ urlpatterns = [
     path('api/cbr/todo/responsible/<int:id>/', GetPlanCompData.as_view(), name='cbr-todo-responsible'),
     path('api/activity/info/<int:save_ud>/', GetActivityInfoAPI.as_view(), name='activity-info'),
 
-    ##Activity Completion
-    ##Activity Completion
+    path('api/admin/export/<int:tenant_id>/', CompanyDatabaseExportAPIView.as_view(), name='company-db-export'),
+    path('api/admin/export/status/<int:job_id>/', export_status),
+
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
