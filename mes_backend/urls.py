@@ -175,13 +175,12 @@ from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 from core.api.terms_popup_check_api import TermsPopupCheckAPIView
 
-from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection, getApiList
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
+
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
+
+from core.api.api_mgmt import getApiList, SaveApi, getApi,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet,getApiList
 # api
-
-from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet
-from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection
-
-from core.api.api_mgmt import getApiList, SaveApi, getApi
 
 from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishMasterListAPI,

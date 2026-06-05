@@ -3,6 +3,15 @@ from core.models.api_management import ApiConfigModel
 
 from django.db import models
 
+from core.models import ConnectionAuthModel
+from core.models.api_management import ApiConfigModel
+
+class ConnectionAuthSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ConnectionAuthModel
+        fields = "__all__"
+
+
 class ApiSerializer(serializers.ModelSerializer): 
 
     description = serializers.CharField(required=False, allow_blank=True)
