@@ -179,6 +179,9 @@ from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, 
 # api
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection
+
+from core.api.api_mgmt import getApiList, SaveApi, getApi
 
 from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishMasterListAPI,
@@ -762,6 +765,8 @@ urlpatterns = [
 
     
     path("api/admin/get_api_list/", getApiList.as_view()),
+    path("api/admin/save_api/", SaveApi.as_view()),
+    path("api/admin/get_api/<int:pk>/", getApi.as_view()),
 
     
     #api management

@@ -16,7 +16,7 @@ from core.serializers.menu_config import MenuGroupSaveSerializer
 from core.models import Company
 from core.models.admin.admin_users import AdminUser
 from core.serializers.company_serializer import CompanySerializer
-from core.serializers.connection_auth import ConnectionAuthSerializer, ApiListSerializer
+from core.serializers.connection_auth import ConnectionAuthSerializer
 
 from rest_framework.pagination import PageNumberPagination
 from django.db.models import Q
