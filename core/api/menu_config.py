@@ -355,84 +355,91 @@ class getActiveCompanyList(APIView):
         return api_response('false',total_count,'','',serializer.data,'',200)
 
 
-# class SaveConnectionAuth(APIView):
+class SaveConnectionAuth(APIView):
 
-#     def post(self, request):
+    def post(self, request):
 
-#         cmp_id = request.data.get('company_id')
-#         authdetails = request.data.get('authdetails', [])
+        cmp_id = request.data.get('company_id')
+        authdetails = request.data.get('authdetails', [])
 
-   
 
-#         # Save new configuration
-#         for row in authdetails:
+        duplicates = []
 
-#             is_exists = ConnectionAuthModel.objects.filter(
-#                 company_id=cmp_id,
-#                 name=row.get('name'),
-#                 auth_type=row.get('auth_type')
-#             ).exists()
+        for row in authdetails:
 
-#             if not is_exists:
-#                 ConnectionAuthModel.objects.create(
-#                     company_id=cmp_id,
-#                     s_no=row.get('s_no'),
-#                     name=row.get('name'),
-#                     auth_type=row.get('auth_type')
-#                 )
+            is_exists = ConnectionAuthModel.objects.filter(
+                company_id=cmp_id,
+                name=row.get('name'),
+                auth_type=row.get('auth_type')
+            ).exists()
 
-#         return api_response('false',0,'','Saved Successfully',[],'',200)
+            if is_exists:
+                duplicates.append(row.get('name'))
+                continue
 
+            ConnectionAuthModel.objects.create(
+                company_id=cmp_id,
+                s_no=row.get('s_no'),
+                name=row.get('name'),
+                auth_type=row.get('auth_type')
+            )
+
+        return api_response(
+            'true',
+            0,
+            'success',
+            f'Saved Successfully. Duplicate Records: {", ".join(duplicates)}',
+            [],
+            200
+        )
+        
 class getCompanyConnList(APIView):
 
-            def post(self, request):
+    def post(self, request):
 
-                company_id = request.data.get('company_id')
+        company_id = request.data.get('company_id')
 
-                queryset = ConnectionAuthModel.objects.filter(
-                    company_id=company_id
-                )
-                search = request.data.get('search')
+        queryset = ConnectionAuthModel.objects.filter(
+            company_id=company_id
+        )
+        search = request.data.get('search')
 
-                if search:
-                    queryset = queryset.filter(
-                        Q(name__icontains=search)
-                    )
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search)
+            )
 
-                total_count = queryset.count()
+        total_count = queryset.count()
 
-                paginator = PageNumberPagination()
-                paginator.page_size = request.GET.get('page_size', 10)
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
 
-                result_page = paginator.paginate_queryset(
-                    queryset,
-                    request
-                )
+        result_page = paginator.paginate_queryset(
+            queryset,
+            request
+        )
 
-                serializer = ConnectionAuthSerializer(result_page, many=True)
+        serializer = ConnectionAuthSerializer(result_page, many=True)
 
-                auth_type_map = {
-                    'no_auth': 'No Auth',
-                    'api_key': 'API Key',
-                    'bearer_token': 'Bearer Token',
-                    'jwt_bearer': 'JWT Bearer',
-                    'basic_auth': 'Basic Auth'
-                }
+        auth_type_map = {
+            'no_auth': 'No Auth',
+            'api_key': 'API Key',
+            'bearer_token': 'Bearer Token',
+            'jwt_bearer': 'JWT Bearer',
+            'basic_auth': 'Basic Auth'
+        }
 
-                for dt in serializer.data:
-                   dt['auth_det'] = dt['auth_type']
-                   dt['auth_type'] = auth_type_map.get(dt['auth_type'],dt['auth_type'])
+        for dt in serializer.data:
+            dt['auth_det'] = dt['auth_type']
+            dt['auth_type'] = auth_type_map.get(dt['auth_type'],dt['auth_type'])
 
-                return api_response('false',queryset.count(), '','', serializer.data,'',200)
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
             
 class DeleteConnection(APIView):
 
-    def post(self, request):           
+    def post(self, request, pk):
 
-
-        connection_id = request.data.get('id')
-
-        deleted_count, _ = ConnectionAuthModel.objects.filter(id=connection_id).delete()
+        deleted_count, _ = ConnectionAuthModel.objects.filter(id=pk).delete()
 
         if deleted_count:
             return api_response(
@@ -454,131 +461,107 @@ class DeleteConnection(APIView):
             errors='',
             http_status=404
         )
-    
-# class SaveConnectionAuth(APIView):
-#  def post(self, request):
-
-#     print(request.data)
-
-#     data = request.data
-#     obj_id = data.get('id')
-
-#     company_id = data.get('company_id')
-#     authdetails = data.get('authdetails', [])
-
-#     name = authdetails.get('name')
-#     auth_type = authdetails.get('auth_type')
-#     # Duplicate Check
-#     duplicate = ConnectionAuthModel.objects.filter(company_id=company_id,name=name,auth_type=auth_type)
-#     authdetails['company_id'] = company_id
-
-#     # Exclude current record while updating
-#     if obj_id:
-#         duplicate = duplicate.exclude(id=obj_id)
-
-#     if duplicate.exists():
-#         return api_response('true',0,'error','Name and Auth Type already exists',[],400)
-
-#     # Update
-#     if obj_id:
-#         instance = ConnectionAuthModel.objects.filter(id=obj_id).first()
-
-#         if instance:
-#             serializer = ConnectionAuthSerializer(data=authdetails)
-            
-#         if not serializer.is_valid():
-           
-#          return api_response('true',0,'error','Validation Error',serializer.errors,400)
-
-#         serializer.save()
-
-#         return api_response('true',0,'success','Updated Successfully',serializer.data,200)
-
-
-#     # Create
-#     serializer = ConnectionAuthSerializer(data=data)
-
-#     if serializer.is_valid():
-#         serializer.save()
-
-#         return api_response('true',0,'success','Saved Successfully',serializer.data,200)
-
-#     return api_response('true',0,'error','Validation Error',serializer.errors,400)
 
     
-class SaveConnectionAuth(APIView):
+class SaveConnectionAuthDetails(APIView):
 
     def post(self, request):
 
-        print(request)
+        connection_id = request.data.get('connection_id')
 
-        company_id = request.data.get('company_id')
-        authdetails = request.data.get('authdetails', [])
+        instance = ConnectionAuthModel.objects.filter(
+            id=connection_id
+        ).first()
 
-        for row in authdetails:
-
-            name = row.get('name')
-            auth_type = row.get('auth_type')
-            obj_id = row.get('id')
-
-            duplicate = ConnectionAuthModel.objects.filter(
-                company_id=company_id,
-                name=name,
-                auth_type=auth_type
+        if not instance:
+            return api_response(
+                'true',
+                0,
+                'error',
+                'Connection not found',
+                [],
+                404
             )
 
-            if obj_id:
-                duplicate = duplicate.exclude(id=obj_id)
+        serializer = ConnectionAuthSerializer(
+            instance,
+            data=request.data,
+            partial=True
+        )
 
-            if duplicate.exists():
-                return api_response(
-                    'true',
-                    0,
-                    'error',
-                    f'{name} already exists',
-                    [],
-                    400
-                )
+        if not serializer.is_valid():
+            return api_response(
+                'true',
+                0,
+                'error',
+                'Validation Error',
+                serializer.errors,
+                400
+            )
 
-            row['company_id'] = company_id
-
-            if obj_id:
-                instance = ConnectionAuthModel.objects.filter(
-                    id=obj_id
-                ).first()
-
-                serializer = ConnectionAuthSerializer(
-                    instance,
-                    data=row,
-                    partial=True
-                )
-            else:
-                serializer = ConnectionAuthSerializer(
-                    data=row
-                )
-
-            if not serializer.is_valid():
-                return api_response(
-                    'true',
-                    0,
-                    'error',
-                    'Validation Error',
-                    serializer.errors,
-                    400
-                )
-
-            serializer.save()
+        serializer.save()
 
         return api_response(
             'true',
             0,
             'success',
-            'Saved Successfully',
-            [],
+            'Updated Successfully',
+            serializer.data,
             200
         )
     
+class getAuthApiDet(APIView):
 
+    def post(self, request):
+
+        connection_id = request.data.get('connection_id')
+
+        queryset = ConnectionAuthModel.objects.filter(
+            id=connection_id
+        )
+        search = request.data.get('search')
+
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search)
+            )
+
+        total_count = queryset.count()
+
+        paginator = PageNumberPagination()
+        paginator.page_size = request.GET.get('page_size', 10)
+
+        result_page = paginator.paginate_queryset(
+            queryset,
+            request
+        )
+
+        serializer = ConnectionAuthSerializer(result_page, many=True)
+
+        auth_type_map = {
+            'no_auth': 'No Auth',
+            'api_key': 'API Key',
+            'bearer_token': 'Bearer Token',
+            'jwt_bearer': 'JWT Bearer',
+            'basic_auth': 'Basic Auth'
+        }
+
+        for dt in serializer.data:
+            dt['auth_det'] = dt['auth_type']
+            dt['auth_type'] = auth_type_map.get(dt['auth_type'],dt['auth_type'])
+
+        return api_response('false',queryset.count(), '','', serializer.data,'',200)
+    
+class getAuthDet(APIView):
+
+    def get(self, request, pk):
+
+        instance = ConnectionAuthModel.objects.get(pk=pk)
+
+        serializer = ConnectionAuthSerializer(instance)
+
+        return api_response('false',0,'','', serializer.data, 200)  
+    
 class getApiList(APIView):
 
     def post(self, request):
@@ -607,3 +590,4 @@ class getApiList(APIView):
         serializer = ApiListSerializer(result_page, many=True)
 
         return api_response('false',queryset.count(), '','', serializer.data,'',200)
+        

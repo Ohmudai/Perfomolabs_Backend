@@ -6,10 +6,11 @@ class ConnectionAuthModel(models.Model):
     
     id = models.AutoField(primary_key=True)
     s_no = models.IntegerField()
-    company_id = models.IntegerField(null=True, blank=True)
+    company = models.ForeignKey(Company,on_delete=models.PROTECT)
     name = models.CharField(max_length=100)        
     auth_type = models.CharField(max_length=100)     
     key = models.TextField(null=True, blank=True)     
+    payload = models.TextField(null=True, blank=True)     
     value = models.TextField(null=True, blank=True)     
     add_to = models.CharField(max_length=100, null=True, blank=True)
     bearer_token = models.TextField(null=True, blank=True)
@@ -20,6 +21,8 @@ class ConnectionAuthModel(models.Model):
     password = models.CharField(max_length=100, null=True, blank=True)
     created_by = models.CharField(max_length=255, null=True, blank=True)
     updated_by = models.CharField(max_length=255, null=True, blank=True)
+    is_active = models.BooleanField(default=False,null=True, blank=True)
+
 
     class Meta:
         db_table = "core_company_api_auth_dtl"

@@ -176,6 +176,9 @@ from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploa
 from core.api.terms_popup_check_api import TermsPopupCheckAPIView
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection, getApiList
+# api
+
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet
 
 from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishMasterListAPI,
@@ -751,7 +754,10 @@ urlpatterns = [
     path("api/admin/getActiveCompanyList/", getActiveCompanyList.as_view()),
     path("api/admin/SaveConnectionAuth/", SaveConnectionAuth.as_view()),
     path("api/admin/getCompanyConnList/", getCompanyConnList.as_view()),
-    path("api/admin/DeleteConnection/", DeleteConnection.as_view()),
+    path("api/admin/DeleteConnection/<int:pk>/", DeleteConnection.as_view()),
+    path("api/admin/SaveConnectionAuthDetails/", SaveConnectionAuthDetails.as_view()),
+    path("api/admin/getAuthApiDet/", getAuthApiDet.as_view()),
+    path("api/admin/getAuthDet/<int:pk>/", getAuthDet.as_view()),
 
 
     
