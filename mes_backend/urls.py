@@ -175,7 +175,7 @@ from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 from core.api.terms_popup_check_api import TermsPopupCheckAPIView
 
-from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig,getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection, getApiList
 
 from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishMasterListAPI,
@@ -752,6 +752,10 @@ urlpatterns = [
     path("api/admin/SaveConnectionAuth/", SaveConnectionAuth.as_view()),
     path("api/admin/getCompanyConnList/", getCompanyConnList.as_view()),
     path("api/admin/DeleteConnection/", DeleteConnection.as_view()),
+
+
+    
+    path("api/admin/get_api_list/", getApiList.as_view()),
 
     
     #api management
