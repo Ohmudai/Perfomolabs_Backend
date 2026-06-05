@@ -16,7 +16,7 @@ from core.serializers.menu_config import MenuGroupSaveSerializer
 from core.models import Company
 from core.models.admin.admin_users import AdminUser
 from core.serializers.company_serializer import CompanySerializer
-from core.serializers.connection_auth import ConnectionAuthSerializer, ApiListSerializer
+from core.serializers.connection_auth import ConnectionAuthSerializer
 
 from rest_framework.pagination import PageNumberPagination
 from django.db.models import Q
@@ -578,32 +578,3 @@ class SaveConnectionAuth(APIView):
             200
         )
     
-
-class getApiList(APIView):
-
-    def post(self, request):
-
-        company_id = request.data.get('company_id')
-        connection_id = request.data.get('connection_id')
-
-        queryset = ApiConfigModel.objects.filter(
-            company_id=company_id, connection_id = connection_id
-        )
-        search = request.data.get('search')
-
-        if search:
-            queryset = queryset.filter(
-                Q(name__icontains=search)
-            )
-
-        paginator = PageNumberPagination()
-        paginator.page_size = request.GET.get('page_size', 10)
-
-        result_page = paginator.paginate_queryset(
-            queryset,
-            request
-        )
-
-        serializer = ApiListSerializer(result_page, many=True)
-
-        return api_response('false',queryset.count(), '','', serializer.data,'',200)
