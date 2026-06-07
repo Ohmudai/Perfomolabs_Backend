@@ -3,10 +3,10 @@
 from core.services.api_response  import api_response
 from rest_framework.views import APIView
 
-from core.models.api_management import  ApiConfigModel
+from core.models.api_management import  ApiConfigModel, ApiParamConfigModel
 from core.models import Company
 
-from core.serializers.api_mgmt import  ApiSerializer, ApiListSerializer,ConnectionAuthSerializer
+from core.serializers.api_mgmt import  ApiSerializer, ApiListSerializer,ConnectionAuthSerializer, ApiParamsSerializer
 
 from rest_framework.pagination import PageNumberPagination
 from django.db.models import Q
@@ -338,3 +338,17 @@ class getApi(APIView):
 
         return api_response('false',0,'','', serializer.data, 200)  
     
+class getApiParams(APIView):
+
+    def get(self, request, api_id):
+
+        instances = ApiParamConfigModel.objects.filter(api_id=api_id)
+
+        serializer = ApiParamsSerializer(instances, many=True)
+
+        
+
+        return api_response('false',0,'','', serializer.data, 200)  
+    
+
+
