@@ -2686,7 +2686,7 @@ class getPartySB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = PartyMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = PartyMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2708,7 +2708,7 @@ class getCompanySB(APIView, UserMixin):
         if error:
             return error       
 
-        size_data = Company.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = CompanyMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2763,7 +2763,7 @@ class getBuyerSB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = BuyerMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = BuyerMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2785,7 +2785,7 @@ class getUomSB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = UomMas.objects.filter(is_active=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = UomMas.objects.filter(is_active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2807,7 +2807,7 @@ class geColorSB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = ColorMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = ColorMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2829,7 +2829,7 @@ class getFabtypeSB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = FabricTypeMas.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = FabricTypeMas.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2851,7 +2851,7 @@ class getFabSB(APIView, UserMixin):
         if error:
             return error       
 
-        size_data = FabricTypeMas.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = FabricTypeMas.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2873,7 +2873,7 @@ class getMillSB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = MesMillMasModel.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = MesMillMasModel.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2895,7 +2895,7 @@ class getProcesssSB(APIView, UserMixin):
         if error:
             return error
       
-        size_data = MesProcessMasModel.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = MesProcessMasModel.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2917,7 +2917,7 @@ class getEmblishSB(APIView, UserMixin):
         if error:
             return error      
 
-        size_data = MesEmbellishmentMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('id', 'name')
+        size_data = MesEmbellishmentMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
