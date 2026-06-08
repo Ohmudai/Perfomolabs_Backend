@@ -19,6 +19,10 @@ import json
 # =====================================================
 # 1. CAPACITY ENTRY LIST API
 # =====================================================
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+from django.db.models import F
+
 class CapacityEntryListAPI(APIView, UserMixin):
 
     permission_classes = [AllowAny]
@@ -29,7 +33,10 @@ class CapacityEntryListAPI(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
 
         try:
 
@@ -37,37 +44,30 @@ class CapacityEntryListAPI(APIView, UserMixin):
                 page = int(request.data.get('page', 1))
                 page_size = int(request.data.get('page_size', 10))
             except (ValueError, TypeError):
-                page, page_size = 1, 10
+                page = 1
+                page_size = 10
 
             offset = (page - 1) * page_size
 
             queryset = CapacityEntry.objects.filter(
                 tenant_id=tenant_id
-            ).select_related('cmp').annotate(
+            ).annotate(
                 cmp_name=F('cmp__name')
             ).order_by('-id')
 
             total_count = queryset.count()
 
             rows = list(
-                queryset.values()[offset: offset + page_size]
+                queryset.values(
+                    *[
+                        field.name
+                        for field in CapacityEntry._meta.fields
+                        if field.name != 'cmp'
+                    ],
+                    'cmp_id',
+                    'cmp_name'
+                )[offset:offset + page_size]
             )
-
-            # Annotate cmp_name separately since .values() won't include annotated fields automatically
-            paginated_qs = queryset[offset: offset + page_size]
-            rows = []
-            for obj in paginated_qs:
-                row = {}
-                for field in obj._meta.get_fields():
-                    try:
-                        val = getattr(obj, field.name)
-                        if hasattr(val, 'isoformat'):
-                            val = str(val)
-                        row[field.name] = val
-                    except AttributeError:
-                        pass
-                row['cmp_name'] = obj.cmp.name if obj.cmp else None
-                rows.append(row)
 
             return api_response(
                 'false',
@@ -76,18 +76,25 @@ class CapacityEntryListAPI(APIView, UserMixin):
                 '',
                 {
                     'data': rows,
-                    'rowCount': total_count,
+                    'rowCount': total_count
                 },
                 {
                     'total': total_count,
                     'page': page,
                     'page_size': page_size,
-                    'total_pages': (total_count + page_size - 1) // page_size,
+                    'total_pages': (total_count + page_size - 1) // page_size
                 }
             )
 
         except Exception as e:
-            return api_response('false', 1, 'error', str(e), '', '')
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================
@@ -103,29 +110,48 @@ class CapacityEntryDetailAPI(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
 
         try:
 
             try:
-                instance = CapacityEntry.objects.select_related('cmp').get(
-                    pk=pk,
+                record = CapacityEntry.objects.filter(
+                    id=pk,
                     tenant_id=tenant_id
-                )
+                ).annotate(
+                    company_name=F('cmp__name')
+                ).values(
+                    *[
+                        field.name
+                        for field in CapacityEntry._meta.fields
+                        if field.name != 'cmp'
+                    ],
+                    'cmp_id',
+                    'company_name'
+                ).first()
+
+                if not record:
+                    return api_response(
+                        'false',
+                        1,
+                        'error',
+                        'Capacity Entry not found',
+                        '',
+                        ''
+                    )
+
             except CapacityEntry.DoesNotExist:
-                return api_response('false', 1, 'error', 'Capacity Entry not found', '', '')
-
-            record = {}
-            for field in instance._meta.get_fields():
-                try:
-                    val = getattr(instance, field.name)
-                    if hasattr(val, 'isoformat'):
-                        val = str(val)
-                    record[field.name] = val
-                except AttributeError:
-                    pass
-
-            record['company_name'] = instance.cmp.name if instance.cmp else None
+                return api_response(
+                    'false',
+                    1,
+                    'error',
+                    'Capacity Entry not found',
+                    '',
+                    ''
+                )
 
             return api_response(
                 'true',
@@ -137,8 +163,14 @@ class CapacityEntryDetailAPI(APIView, UserMixin):
             )
 
         except Exception as e:
-            return api_response('false', 1, 'error', str(e), '', '')
-
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 # =====================================================
 # 3. CAPACITY ENTRY CREATE API
