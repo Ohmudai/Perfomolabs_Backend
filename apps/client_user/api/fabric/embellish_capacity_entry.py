@@ -459,47 +459,114 @@ class GetEmblishCapacityDetAPI(APIView, UserMixin):
 # =====================================================
 # 7. GET EMBELLISHMENT CAPACITY DATA BY MONTH
 # =====================================================
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+
 class GetEmblishCapacityDataByMonthAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request, month):
         tenant_id, error = self.get_user_tenat_id(request)
+
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false',
+                1,
+                'error',
+                'Tenant identification failed',
+                '',
+                ''
+            )
 
         try:
-            # ── Header ──────────────────────────────────────────────
+            # Header
             try:
                 header = MesEmblishCapacityEntry.objects.get(
                     month=month,
                     tenant_id=tenant_id
                 )
             except MesEmblishCapacityEntry.DoesNotExist:
-                return api_response('false', 0, '', '', None, '')
+                return api_response(
+                    'false',
+                    0,
+                    '',
+                    '',
+                    None,
+                    ''
+                )
 
-            data = model_to_dict_safe(header)
+            data = {
+                "id": header.id,
+                "month": header.month,
+                "tenant_id": header.tenant_id,
+            }
 
-            # ── Detail lines ─────────────────────────────────────────
-            det_qs = MesEmblishCapacityEntryDet.objects.select_related(
-                'emblish_mas',
-                'emblish_mas__uom'
-            ).filter(
-                capacity_entry_id=header.id,
-                tenant_id=tenant_id
+            # Detail List
+            details = (
+                MesEmblishCapacityEntryDet.objects
+                .select_related(
+                    "emblish_mas",
+                    "emblish_mas__uom_id"
+                )
+                .filter(
+                    capacity_entry_id=header.id,
+                    tenant_id=tenant_id
+                )
             )
 
             emblish_list = []
-            for det in det_qs:
-                row = model_to_dict_safe(det)
-                row['name'] = det.emblish_mas.name if det.emblish_mas else None
-                row['uom']  = det.emblish_mas.uom.name if det.emblish_mas and det.emblish_mas.uom else None
-                emblish_list.append(row)
 
-            data['emblish_list'] = emblish_list
+            for det in details:
+                emblish_list.append({
+                    "id": det.id,
+                    "capacity_entry_id": det.capacity_entry_id,
+                    "emblish_mas_id": det.emblish_mas_id,
 
-            return api_response('false', 0, '', '', data, '')
+                    "pd_capacity": det.pd_capacity,
+                    "month_capacity": det.month_capacity,
+                    "allotted_capacity": det.allotted_capacity,
+                    "bal_capacity": det.bal_capacity,
+
+                    "created_time": det.created_time,
+                    "updated_time": det.updated_time,
+
+                    "created_by": det.created_by,
+                    "updated_by": det.updated_by,
+                    "session_id": det.session_id,
+
+                    "tenant_id": det.tenant_id,
+
+                    # Extra fields
+                    "name": det.emblish_mas.name if det.emblish_mas else None,
+
+                    "uom": (
+                        det.emblish_mas.uom_id.name
+                        if det.emblish_mas and det.emblish_mas.uom_id
+                        else None
+                    )
+                })
+
+            data["emblish_list"] = emblish_list
+
+            return api_response(
+                'false',
+                0,
+                '',
+                '',
+                data,
+                ''
+            )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+            import traceback
+            print(traceback.format_exc())
+
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
