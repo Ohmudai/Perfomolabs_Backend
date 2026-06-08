@@ -55,4 +55,25 @@ class ApiConfigModel(models.Model):
 
     class Meta:
         db_table = "core_company_api_dtl"
+
+
+class ApiParamConfigModel(models.Model):
+    
+    id = models.AutoField(primary_key=True)
+    company = models.ForeignKey(Company,on_delete=models.PROTECT)
+    connection = models.ForeignKey(ConnectionAuthModel,on_delete=models.PROTECT)
+    api = models.ForeignKey(ApiConfigModel,on_delete=models.PROTECT)
+    field_name = models.CharField(max_length=100)        
+    location = models.CharField(max_length=100)        
+    data_type = models.CharField(max_length=100)       
+    required = models.BooleanField(default=True)   
+    default_value = models.CharField(max_length=100)        
+    status = models.BooleanField(default=True)    
+    created_time = models.DateTimeField(auto_now_add=True)
+    updated_time = models.DateTimeField(auto_now=True)
+    created_by = models.CharField(max_length=255, blank=True)
+    updated_by = models.CharField(max_length=255,blank=True)
+
+    class Meta:
+        db_table = "core_company_api_param_dtl"
     
