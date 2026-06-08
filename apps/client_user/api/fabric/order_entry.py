@@ -15,11 +15,13 @@ from apps.client_user.serializers.fabric.order_entry_serializer import CbrEntryS
 
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
-from rest_framework.pagination import PageNumberPagination
+from django.core.paginator import Paginator
 from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
 from apps.client_user.models.Common.merchandiser_mas import MerchantMas
 from apps.client_user.models.Common.marketing_manager_mas import MarketingManagerMas
 from django.db.models import Q
+from apps.client_user.models.Common.fabric_type import FabricTypeMas
+from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
 
 
 import json
@@ -444,34 +446,63 @@ class OrderEntryListAPI(APIView,UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
         
         current_user_id, error = self.get_current_user(request)
-        UserConfig = PlUserConfigModel.objects.get(user_id=current_user_id)
+        UserConfig = PlUserConfigModel.objects.get(user_id=current_user_id, tenant_id= tenant_id)
         
         # getting reporing users
 
         if UserConfig.pl_admin == False :
              
             queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).filter(Q(merchant_id=UserConfig.merchant_id) |
-            Q(mm_id=UserConfig.mm_id)).order_by('id')
+            Q(mm_id=UserConfig.mm_id)).order_by('-id')
 
         else : 
 
-            queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).order_by('id')
-                
-        search =  post_data.get('search')
+            queryset = CbrEntry.objects.filter(completed=0, tenant_id = tenant_id).order_by('-id')                
 
-        if search :
-           queryset = queryset.filter(
-                Q(cbr_no__icontains=search) |
-                Q(style__name__icontains=search) |
-                Q(mm__name__icontains=search) |
-                Q(merchant__name__icontains=search) |
-                Q(buyer__name__icontains=search) 
-            )
+            sort_model = post_data.get('sortModel', [])
 
-        paginator = PageNumberPagination()
-        paginator.page_size = post_data.get('page_size', 20)
+            sort_mapping = {
+                'cbr_no': 'cbr_no',
+                'style_no': 'style__name',
+                'buyer_name': 'buyer__name',
+                'merchant_name': 'merchant__name',
+                'mm_name': 'mm__name',
+                'order_qty': 'order_qty',
+                'order_value': 'order_value',
+                'ord_rec_date': 'ord_rec_date',
+                'shipment_via': 'shipment_via',
+            }
 
-        result_page = paginator.paginate_queryset(queryset, request)
+            if sort_model:
+                col_id = sort_model[0].get('colId')
+                sort = sort_model[0].get('sort')
+
+                field = sort_mapping.get(col_id)
+
+                if field:
+                    queryset = queryset.order_by(
+                        field if sort == 'asc' else f'-{field}'
+                    )
+            else:
+                queryset = queryset.order_by('-id')
+
+            search =  post_data.get('search')
+
+
+            if search :
+             queryset = queryset.filter(
+                    Q(cbr_no__icontains=search) |
+                    Q(style__name__icontains=search) |
+                    Q(mm__name__icontains=search) |
+                    Q(merchant__name__icontains=search) |
+                    Q(buyer__name__icontains=search) 
+                )
+
+        page = int(post_data.get('page', 1))
+        page_size = post_data.get('page_size', 20)
+        paginator = Paginator(queryset, page_size)
+
+        result_page = paginator.get_page(page)
 
         serializer = CbrEntrySerializer(result_page, many=True)
 
@@ -510,7 +541,12 @@ class OrderEntryDetailAPI(APIView, UserMixin):
                         mm.name AS mm_name,
                         m.name  AS merchant_name,
                         se.name AS season_name,
-                        cu.name AS currency_code
+                        cu.name AS currency_code,
+                        bud.name AS buyer_dept_name,
+                        st.name AS style_type,
+                        gft.name AS gray_fab_type,
+                        ffm.name AS finish_fab_type,
+                        cmpacc.name AS book_acc
                     FROM cbr_entry ce
                     LEFT JOIN order_style_no        s  ON s.id  = ce.style_id
                     LEFT JOIN buyer_mas              b  ON b.id  = ce.buyer_id
@@ -518,6 +554,11 @@ class OrderEntryDetailAPI(APIView, UserMixin):
                     LEFT JOIN merchandiser_mas        m  ON m.id  = ce.merchant_id
                     LEFT JOIN season                 se ON se.id = ce.season_id
                     LEFT JOIN currency_mas           cu ON cu.id = ce.currency_id
+                    LEFT JOIN buyer_dept_mas           bud ON bud.id = ce.buyer_dept_id
+                    LEFT JOIN style_type           st ON st.id = ce.style_type_id
+                    LEFT JOIN gray_fabric_type_mas           gft ON gft.id = ce.gray_fabric_type_id
+                    LEFT JOIN finish_fabric_mas           ffm ON ffm.id = ce.sustain_fab_id
+                    LEFT JOIN company_accounts           cmpacc ON cmpacc.id = ce.booking_acc_id
                     WHERE ce.id = %s AND ce.tenant_id = %s
                 """, [pk, tenant_id])
 
@@ -533,6 +574,19 @@ class OrderEntryDetailAPI(APIView, UserMixin):
 
                 # ── Convert comma-separated fields to arrays ──────────────
                 data = parse_array_fields(data, ['fabric_type_id', 'emplishment_id'])
+
+                fabric_names = FabricTypeMas.objects.filter(
+                    id__in=data.get('fabric_type_id', [])
+                ).values_list('name', flat=True)
+
+                data['fabric_type_name'] = ', '.join(fabric_names)
+
+                # Embellishments
+                emb_names = MesEmbellishmentMas.objects.filter(
+                    id__in=data.get('emplishment_id', [])
+                ).values_list('name', flat=True)
+
+                data['emplishment_name'] = ', '.join(emb_names)
 
                 cursor.execute("""
                     SELECT

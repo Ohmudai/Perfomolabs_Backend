@@ -177,6 +177,11 @@ from core.api.terms_popup_check_api import TermsPopupCheckAPIView
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
+from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
+
+from core.api.api_mgmt import getApiList, SaveApi, getApi,getApiParams, getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet,getApiList
+# api
+
 from apps.client_user.api.fabric.embellish_capacity_entry import (
     GetEmblishMasterListAPI,
     AddEmblishCapacityEntryAPI,
@@ -744,6 +749,28 @@ urlpatterns = [
     path("api/admin/save_menu_config/",saveMenuConfig.as_view()), 
     # menu config
     # menu config
+
+
+    #api management
+    #api management
+    path("api/admin/getActiveCompanyList/", getActiveCompanyList.as_view()),
+    path("api/admin/SaveConnectionAuth/", SaveConnectionAuth.as_view()),
+    path("api/admin/getCompanyConnList/", getCompanyConnList.as_view()),
+    path("api/admin/DeleteConnection/<int:pk>/", DeleteConnection.as_view()),
+    path("api/admin/SaveConnectionAuthDetails/", SaveConnectionAuthDetails.as_view()),
+    path("api/admin/getAuthApiDet/", getAuthApiDet.as_view()),
+    path("api/admin/getAuthDet/<int:pk>/", getAuthDet.as_view()),
+
+
+    
+    path("api/admin/get_api_list/", getApiList.as_view()),
+    path("api/admin/save_api/", SaveApi.as_view()),
+    path("api/admin/get_api/<int:pk>/", getApi.as_view()),
+    path("api/admin/get_api_params/<int:api_id>/", getApiParams.as_view()),
+
+    
+    #api management
+    #api management
 
 
     ##embellishment entry

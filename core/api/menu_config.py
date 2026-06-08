@@ -320,4 +320,5 @@ class saveMenuConfig(APIView) :
                     return api_response('true', '', 'success','Plies updated', '' ,'',200)
                             
             else :                
-                return api_response('false','', 'error','', serializer.errors,'',500) 
+                return api_response('false','', 'error','', serializer.errors,'',500)
+            
