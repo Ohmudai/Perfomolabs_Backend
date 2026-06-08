@@ -40,27 +40,46 @@ class GetEmblishMasterListAPI(APIView, UserMixin):
 
     def get(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
-        if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        try:
-            queryset = MesEmbellishmentMas.objects.select_related('uom').filter(
-                status=1,
-                tenant_id=tenant_id
-            ).values(
-                emblish_mas_id=F('id'),
-                name=F('name'),
-                uom_id=F('uom_id'),
-                uom=F('uom__name'),
+        if error:
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
             )
 
-            data = list(queryset)
+        try:
+            data = list(
+                MesEmbellishmentMas.objects.select_related('uom')
+                .filter(
+                    status=1,
+                    tenant_id=tenant_id
+                )
+                .values(
+                    'name',
+                    'uom_id',
+                    emblish_mas_id=F('id'),                   
+                    uom=F('uom_id__name')
+                )
+            )
 
-            return api_response('false', 0, '', '', data, '')
+            return api_response(
+                'false',
+                0,
+                '',
+                '',
+                data,
+                ''
+            )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================
@@ -136,55 +155,81 @@ class AddEmblishCapacityEntryAPI(APIView, UserMixin):
 # =====================================================
 # 3. LIST EMBELLISHMENT CAPACITY ENTRIES (paginated)
 # =====================================================
+from django.db.models import Q
+
 class ListEmblishCapacityEntryAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
+
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
 
         try:
             try:
-                page      = int(request.data.get('page', 1))
+                page = int(request.data.get('page', 1))
                 page_size = int(request.data.get('page_size', 10))
             except (ValueError, TypeError):
                 page, page_size = 1, 10
 
             offset = (page - 1) * page_size
-            month  = request.data.get('month')
+            month = request.data.get('month')
 
             filters = Q(tenant_id=tenant_id)
 
             if month and month not in ('', 'null'):
                 filters &= Q(month=month)
 
-            queryset    = MesEmblishCapacityEntry.objects.filter(filters).order_by('-id')
+            queryset = MesEmblishCapacityEntry.objects.filter(
+                filters
+            ).order_by('-id')
+
             total_count = queryset.count()
 
-            rows = []
-            for obj in queryset[offset: offset + page_size]:
-                row = model_to_dict_safe(obj)
-                rows.append(row)
+            rows = list(
+                queryset.values(
+                    *[
+                        field.name
+                        for field in MesEmblishCapacityEntry._meta.fields
+                        if field.name != 'tenant'
+                    ],
+                    'tenant_id'
+                )[offset:offset + page_size]
+            )
 
             return api_response(
-                'false', 0, 'success', '',
+                'false',
+                0,
+                'success',
+                '',
                 {
-                    'data':     rows,
+                    'data': rows,
                     'rowCount': total_count,
                 },
                 {
-                    'total':       total_count,
-                    'page':        page,
-                    'page_size':   page_size,
+                    'total': total_count,
+                    'page': page,
+                    'page_size': page_size,
                     'total_pages': (total_count + page_size - 1) // page_size,
                 }
             )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+            import traceback
+            print(traceback.format_exc())
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================
@@ -195,30 +240,49 @@ class GetEmblishCapacityEntryAPI(APIView, UserMixin):
     authentication_classes = []
 
     def get(self, request, pk):
+
         tenant_id, error = self.get_user_tenat_id(request)
+
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
 
         try:
-            # ── Header ──────────────────────────────────────────────
+
+            # Header
             try:
                 header = MesEmblishCapacityEntry.objects.get(
                     id=pk,
                     tenant_id=tenant_id
                 )
             except MesEmblishCapacityEntry.DoesNotExist:
-                return api_response('false', 1, 'error', 'Entry not found', '', '')
+                return api_response(
+                    'false',
+                    1,
+                    'error',
+                    'Entry not found',
+                    '',
+                    ''
+                )
 
-            data = model_to_dict_safe(header)
+            data = {
+                field.name: getattr(header, field.name)
+                for field in header._meta.fields
+                if field.name != 'tenant'
+            }
+            data['tenant_id'] = header.tenant_id
 
-            # ── Detail lines — left-join so every master row appears ─
-            # Fetch all active master rows for this tenant
-            master_qs = MesEmbellishmentMas.objects.select_related('uom').filter(
+            # Master List
+            master_qs = MesEmbellishmentMas.objects.select_related(
+                'uom_id'
+            ).filter(
                 status=1,
                 tenant_id=tenant_id
             )
 
-            # Fetch existing detail rows for this entry
+            # Detail Map
             det_map = {
                 d.emblish_mas_id: d
                 for d in MesEmblishCapacityEntryDet.objects.filter(
@@ -228,27 +292,45 @@ class GetEmblishCapacityEntryAPI(APIView, UserMixin):
             }
 
             emblish_list = []
+
             for master in master_qs:
                 det = det_map.get(master.id)
+
                 emblish_list.append({
-                    'emblish_mas_id':    master.id,
-                    'id':                det.id if det else None,
+                    'emblish_mas_id': master.id,
+                    'id': det.id if det else None,
                     'capacity_entry_id': det.capacity_entry_id if det else None,
-                    'pd_capacity':       det.pd_capacity if det else 0,
-                    'month_capacity':    det.month_capacity if det else 0,
+                    'pd_capacity': det.pd_capacity if det else 0,
+                    'month_capacity': det.month_capacity if det else 0,
                     'allotted_capacity': det.allotted_capacity if det else 0,
-                    'bal_capacity':      det.bal_capacity if det else 0,
-                    'name':              master.name,
-                    'uom':               master.uom.name if master.uom else None,
+                    'bal_capacity': det.bal_capacity if det else 0,
+                    'name': master.name,
+                    'uom_id': master.uom_id_id,
+                    'uom': master.uom_id.name if master.uom_id else None,
                 })
 
             data['emblish_list'] = emblish_list
 
-            return api_response('false', 0, '', '', data, '')
+            return api_response(
+                'false',
+                0,
+                '',
+                '',
+                data,
+                ''
+            )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+            import traceback
+            print(traceback.format_exc())
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================
