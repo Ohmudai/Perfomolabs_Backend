@@ -1,11 +1,34 @@
-from django.db import connection, transaction
+from django.db import transaction
+from django.db.models import F, Value, Q
+from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
 
+# ── Import your models (adjust paths as needed) ──────────────────────────────
+from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
+from apps.client_user.models.fabric.emblish_capacity_entry import MesEmblishCapacityEntry
+from apps.client_user.models.fabric.emblish_capacity_entry_det import MesEmblishCapacityEntryDet
+
 import json
+
+
+# =====================================================
+# HELPER — serialize a model instance to plain dict
+# =====================================================
+def model_to_dict_safe(instance):
+    result = {}
+    for field in instance._meta.get_fields():
+        try:
+            val = getattr(instance, field.name)
+            if hasattr(val, 'isoformat'):
+                val = str(val)
+            result[field.name] = val
+        except AttributeError:
+            pass
+    return result
 
 
 # =====================================================
@@ -21,20 +44,17 @@ class GetEmblishMasterListAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         try:
-            with connection.cursor() as cursor:
-                cursor.execute("""
-                    SELECT
-                        em.id          AS emblish_mas_id,
-                        em.name,
-                        em.uom_id,
-                        um.name        AS uom
-                    FROM embellishment_mas em
-                    LEFT JOIN uom_mas um ON um.id = em.uom_id
-                    WHERE em.status = 1
-                    AND em.tenant_id = %s
-                """, [tenant_id])
-                cols = [c[0] for c in cursor.description]
-                data = [dict(zip(cols, row)) for row in cursor.fetchall()]
+            queryset = MesEmbellishmentMas.objects.select_related('uom').filter(
+                status=1,
+                tenant_id=tenant_id
+            ).values(
+                emblish_mas_id=F('id'),
+                name=F('name'),
+                uom_id=F('uom_id'),
+                uom=F('uom__name'),
+            )
+
+            data = list(queryset)
 
             return api_response('false', 0, '', '', data, '')
 
@@ -61,76 +81,49 @@ class AddEmblishCapacityEntryAPI(APIView, UserMixin):
             emblish_list = data.get('emblish_list', [])
             save_id      = data.get('id') or None
 
-            with connection.cursor() as cursor:
+            if save_id:
+                # ── Update existing header ──────────────────────────
+                updated = MesEmblishCapacityEntry.objects.filter(
+                    id=save_id,
+                    tenant_id=tenant_id
+                ).update(
+                    working_days=data.get('working_days'),
+                    month=data.get('month'),
+                    updated_time=timezone.now()
+                )
+                capacity_entry_id = save_id
 
-                if save_id:
-                    # ── Update existing header ──────────────────────────
-                    cursor.execute("""
-                        UPDATE emblish_capacity_entry
-                        SET working_days = %s,
-                            month        = %s,
-                            updated_time = NOW()
-                        WHERE id = %s
-                        AND tenant_id = %s
-                    """, [
-                        data.get('working_days'),
-                        data.get('month'),
-                        save_id,
-                        tenant_id
-                    ])
-                    capacity_entry_id = save_id
+            else:
+                # ── Insert new header ───────────────────────────────
+                header = MesEmblishCapacityEntry.objects.create(
+                    working_days=data.get('working_days'),
+                    month=data.get('month'),
+                    tenant_id=tenant_id,
+                )
+                capacity_entry_id = header.id
 
+            # ── Detail lines ────────────────────────────────────────
+            for line in emblish_list:
+                line_id = line.get('id') or None
+
+                if line_id:
+                    MesEmblishCapacityEntryDet.objects.filter(
+                        id=line_id,
+                        tenant_id=tenant_id
+                    ).update(
+                        emblish_mas_id=line.get('emblish_mas_id'),
+                        pd_capacity=line.get('pd_capacity', 0),
+                        month_capacity=line.get('month_capacity', 0),
+                        updated_time=timezone.now()
+                    )
                 else:
-                    # ── Insert new header ───────────────────────────────
-                    cursor.execute("""
-                        INSERT INTO emblish_capacity_entry (
-                            working_days, month, tenant_id,
-                            created_time, updated_time
-                        )
-                        VALUES (%s, %s, %s, NOW(), NOW())
-                    """, [
-                        data.get('working_days'),
-                        data.get('month'),
-                        tenant_id
-                    ])
-                    capacity_entry_id = cursor.lastrowid
-
-                # ── Detail lines ────────────────────────────────────────
-                for line in emblish_list:
-                    line_id = line.get('id') or None
-
-                    if line_id:
-                        cursor.execute("""
-                            UPDATE emblish_capacity_entry_det
-                            SET emblish_mas_id = %s,
-                                pd_capacity    = %s,
-                                month_capacity = %s,
-                                updated_time   = NOW()
-                            WHERE id = %s
-                            AND tenant_id = %s
-                        """, [
-                            line.get('emblish_mas_id'),
-                            line.get('pd_capacity',    0),
-                            line.get('month_capacity', 0),
-                            line_id,
-                            tenant_id
-                        ])
-
-                    else:
-                        cursor.execute("""
-                            INSERT INTO emblish_capacity_entry_det (
-                                capacity_entry_id, emblish_mas_id,
-                                pd_capacity, month_capacity,
-                                tenant_id, created_time, updated_time
-                            )
-                            VALUES (%s, %s, %s, %s, %s, NOW(), NOW())
-                        """, [
-                            capacity_entry_id,
-                            line.get('emblish_mas_id'),
-                            line.get('pd_capacity',    0),
-                            line.get('month_capacity', 0),
-                            tenant_id
-                        ])
+                    MesEmblishCapacityEntryDet.objects.create(
+                        capacity_entry_id=capacity_entry_id,
+                        emblish_mas_id=line.get('emblish_mas_id'),
+                        pd_capacity=line.get('pd_capacity', 0),
+                        month_capacity=line.get('month_capacity', 0),
+                        tenant_id=tenant_id,
+                    )
 
             msg = 'Emblishment Capacity Updated' if save_id else 'Emblishment Capacity Saved'
             return api_response('true', 0, 'success', msg, '', '')
@@ -162,44 +155,21 @@ class ListEmblishCapacityEntryAPI(APIView, UserMixin):
             offset = (page - 1) * page_size
             month  = request.data.get('month')
 
-            where_clause = "WHERE tenant_id = %s"
-            params       = [tenant_id]
+            filters = Q(tenant_id=tenant_id)
 
             if month and month not in ('', 'null'):
-                where_clause += " AND month = %s"
-                params.append(month)
+                filters &= Q(month=month)
 
-            with connection.cursor() as cursor:
+            queryset    = MesEmblishCapacityEntry.objects.filter(filters).order_by('-id')
+            total_count = queryset.count()
 
-                # total count
-                cursor.execute(
-                    f"SELECT COUNT(*) FROM emblish_capacity_entry {where_clause}",
-                    params
-                )
-                total_count = cursor.fetchone()[0]
-
-                # paginated data
-                cursor.execute(
-                    f"""
-                    SELECT *
-                    FROM emblish_capacity_entry
-                    {where_clause}
-                    ORDER BY id DESC
-                    LIMIT %s OFFSET %s
-                    """,
-                    params + [page_size, offset]
-                )
-                columns = [col[0] for col in cursor.description]
-                rows    = [dict(zip(columns, row)) for row in cursor.fetchall()]
-
-            for row in rows:
-                for key, val in row.items():
-                    if hasattr(val, 'isoformat'):
-                        row[key] = str(val)
+            rows = []
+            for obj in queryset[offset: offset + page_size]:
+                row = model_to_dict_safe(obj)
+                rows.append(row)
 
             return api_response(
-                'false', 0, 'success',
-                '',
+                'false', 0, 'success', '',
                 {
                     'data':     rows,
                     'rowCount': total_count,
@@ -230,50 +200,49 @@ class GetEmblishCapacityEntryAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         try:
-            with connection.cursor() as cursor:
+            # ── Header ──────────────────────────────────────────────
+            try:
+                header = MesEmblishCapacityEntry.objects.get(
+                    id=pk,
+                    tenant_id=tenant_id
+                )
+            except MesEmblishCapacityEntry.DoesNotExist:
+                return api_response('false', 1, 'error', 'Entry not found', '', '')
 
-                # Header
-                cursor.execute("""
-                    SELECT * FROM emblish_capacity_entry
-                    WHERE id = %s AND tenant_id = %s
-                """, [pk, tenant_id])
-                cols = [c[0] for c in cursor.description]
-                row  = cursor.fetchone()
-                if not row:
-                    return api_response('false', 1, 'error', 'Entry not found', '', '')
+            data = model_to_dict_safe(header)
 
-                data = dict(zip(cols, row))
-                for k, v in data.items():
-                    if hasattr(v, 'isoformat'):
-                        data[k] = str(v)
+            # ── Detail lines — left-join so every master row appears ─
+            # Fetch all active master rows for this tenant
+            master_qs = MesEmbellishmentMas.objects.select_related('uom').filter(
+                status=1,
+                tenant_id=tenant_id
+            )
 
-                # Detail lines — left-join so every master row appears
-                cursor.execute("""
-                    SELECT
-                        em.id          AS emblish_mas_id,
-                        x.id,
-                        x.capacity_entry_id,
-                        COALESCE(x.pd_capacity,       0) AS pd_capacity,
-                        COALESCE(x.month_capacity,    0) AS month_capacity,
-                        COALESCE(x.allotted_capacity, 0) AS allotted_capacity,
-                        COALESCE(x.bal_capacity,      0) AS bal_capacity,
-                        em.name,
-                        um.name AS uom
-                    FROM embellishment_mas em
-                    LEFT JOIN (
-                        SELECT * FROM emblish_capacity_entry_det
-                        WHERE capacity_entry_id = %s
-                        AND tenant_id = %s
-                    ) x ON em.id = x.emblish_mas_id
-                    LEFT JOIN uom_mas um ON um.id = em.uom_id
-                    WHERE em.status = 1
-                    AND em.tenant_id = %s
-                """, [pk, tenant_id, tenant_id])
+            # Fetch existing detail rows for this entry
+            det_map = {
+                d.emblish_mas_id: d
+                for d in MesEmblishCapacityEntryDet.objects.filter(
+                    capacity_entry_id=pk,
+                    tenant_id=tenant_id
+                )
+            }
 
-                det_cols = [c[0] for c in cursor.description]
-                data['emblish_list'] = [
-                    dict(zip(det_cols, r)) for r in cursor.fetchall()
-                ]
+            emblish_list = []
+            for master in master_qs:
+                det = det_map.get(master.id)
+                emblish_list.append({
+                    'emblish_mas_id':    master.id,
+                    'id':                det.id if det else None,
+                    'capacity_entry_id': det.capacity_entry_id if det else None,
+                    'pd_capacity':       det.pd_capacity if det else 0,
+                    'month_capacity':    det.month_capacity if det else 0,
+                    'allotted_capacity': det.allotted_capacity if det else 0,
+                    'bal_capacity':      det.bal_capacity if det else 0,
+                    'name':              master.name,
+                    'uom':               master.uom.name if master.uom else None,
+                })
+
+            data['emblish_list'] = emblish_list
 
             return api_response('false', 0, '', '', data, '')
 
@@ -295,40 +264,34 @@ class GetEmblishCapacityViewAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         try:
-            with connection.cursor() as cursor:
+            # ── Header ──────────────────────────────────────────────
+            try:
+                header = MesEmblishCapacityEntry.objects.get(
+                    id=pk,
+                    tenant_id=tenant_id
+                )
+            except MesEmblishCapacityEntry.DoesNotExist:
+                return api_response('false', 1, 'error', 'Entry not found', '', '')
 
-                # Header
-                cursor.execute("""
-                    SELECT * FROM emblish_capacity_entry
-                    WHERE id = %s AND tenant_id = %s
-                """, [pk, tenant_id])
-                cols = [c[0] for c in cursor.description]
-                row  = cursor.fetchone()
-                if not row:
-                    return api_response('false', 1, 'error', 'Entry not found', '', '')
+            data = model_to_dict_safe(header)
 
-                data = dict(zip(cols, row))
-                for k, v in data.items():
-                    if hasattr(v, 'isoformat'):
-                        data[k] = str(v)
+            # ── Only saved detail lines ──────────────────────────────
+            det_qs = MesEmblishCapacityEntryDet.objects.select_related(
+                'emblish_mas',
+                'emblish_mas__uom'
+            ).filter(
+                capacity_entry_id=pk,
+                tenant_id=tenant_id
+            )
 
-                # Only saved detail lines
-                cursor.execute("""
-                    SELECT
-                        d.*,
-                        em.name,
-                        um.name AS uom
-                    FROM emblish_capacity_entry_det d
-                    LEFT JOIN embellishment_mas em ON em.id = d.emblish_mas_id
-                    LEFT JOIN uom_mas um           ON um.id = em.uom_id
-                    WHERE d.capacity_entry_id = %s
-                    AND d.tenant_id = %s
-                """, [pk, tenant_id])
+            emblish_list = []
+            for det in det_qs:
+                row = model_to_dict_safe(det)
+                row['name'] = det.emblish_mas.name if det.emblish_mas else None
+                row['uom']  = det.emblish_mas.uom.name if det.emblish_mas and det.emblish_mas.uom else None
+                emblish_list.append(row)
 
-                det_cols = [c[0] for c in cursor.description]
-                data['emblish_list'] = [
-                    dict(zip(det_cols, r)) for r in cursor.fetchall()
-                ]
+            data['emblish_list'] = emblish_list
 
             return api_response('false', 0, '', '', data, '')
 
@@ -364,55 +327,45 @@ class GetEmblishCapacityDetAPI(APIView, UserMixin):
             if not id_list or not month:
                 return api_response('false', 1, 'error', 'emplishment_id and month are required', '', '')
 
-            placeholders = ','.join(['%s'] * len(id_list))
+            # ── Primary query ────────────────────────────────────────
+            det_qs = MesEmblishCapacityEntryDet.objects.select_related(
+                'capacity_entry',
+                'emblish_mas',
+                'emblish_mas__uom'
+            ).filter(
+                capacity_entry__month=month,
+                capacity_entry__tenant_id=tenant_id,
+                tenant_id=tenant_id,
+                emblish_mas_id__in=id_list
+            )
 
-            with connection.cursor() as cursor:
+            data = []
+            for det in det_qs:
+                data.append({
+                    'emblish_mas_id':   det.emblish_mas_id,
+                    'plannedqty':       det.month_capacity if det.month_capacity > 0 else 1,
+                    'pre_allotted_qty': det.allotted_capacity,
+                    'name':             det.emblish_mas.name if det.emblish_mas else '',
+                    'uom':              det.emblish_mas.uom.name
+                                        if det.emblish_mas and det.emblish_mas.uom else '',
+                })
 
-                cursor.execute(f"""
-                    SELECT
-                        d.emblish_mas_id,
-                        CASE WHEN d.month_capacity > 0 THEN d.month_capacity ELSE 1 END AS plannedqty,
-                        d.allotted_capacity AS pre_allotted_qty
-                    FROM emblish_capacity_entry e
-                    INNER JOIN emblish_capacity_entry_det d ON e.id = d.capacity_entry_id
-                    WHERE e.month = %s
-                    AND e.tenant_id = %s
-                    AND d.tenant_id = %s
-                    AND d.emblish_mas_id IN ({placeholders})
-                """, [month, tenant_id, tenant_id] + id_list)
-
-                cols = [c[0] for c in cursor.description]
-                data = [dict(zip(cols, row)) for row in cursor.fetchall()]
-
-                # Fallback — no entry for this month
-                if not data:
-                    cursor.execute(f"""
-                        SELECT
-                            id  AS emblish_mas_id,
-                            0   AS plannedqty,
-                            0   AS pre_allotted_qty
-                        FROM embellishment_mas
-                        WHERE id IN ({placeholders})
-                        AND tenant_id = %s
-                    """, id_list + [tenant_id])
-                    cols = [c[0] for c in cursor.description]
-                    data = [dict(zip(cols, row)) for row in cursor.fetchall()]
-
-                # Attach name + UOM for each row
-                for d in data:
-                    cursor.execute("""
-                        SELECT em.name, um.name AS uom
-                        FROM embellishment_mas em
-                        LEFT JOIN uom_mas um ON um.id = em.uom_id
-                        WHERE em.id = %s AND em.tenant_id = %s
-                    """, [d['emblish_mas_id'], tenant_id])
-                    meta = cursor.fetchone()
-                    if meta:
-                        d['name'] = meta[0] or ''
-                        d['uom']  = meta[1] or ''
-                    else:
-                        d['name'] = ''
-                        d['uom']  = ''
+            # ── Fallback — no entry exists for this month ────────────
+            if not data:
+                fallback_qs = MesEmbellishmentMas.objects.select_related('uom').filter(
+                    id__in=id_list,
+                    tenant_id=tenant_id
+                )
+                data = [
+                    {
+                        'emblish_mas_id':   em.id,
+                        'plannedqty':       0,
+                        'pre_allotted_qty': 0,
+                        'name':             em.name,
+                        'uom':              em.uom.name if em.uom else '',
+                    }
+                    for em in fallback_qs
+                ]
 
             return api_response('false', 0, '', '', data, '')
 
@@ -434,41 +387,34 @@ class GetEmblishCapacityDataByMonthAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         try:
-            with connection.cursor() as cursor:
+            # ── Header ──────────────────────────────────────────────
+            try:
+                header = MesEmblishCapacityEntry.objects.get(
+                    month=month,
+                    tenant_id=tenant_id
+                )
+            except MesEmblishCapacityEntry.DoesNotExist:
+                return api_response('false', 0, '', '', None, '')
 
-                # Header
-                cursor.execute("""
-                    SELECT * FROM emblish_capacity_entry
-                    WHERE month = %s AND tenant_id = %s
-                """, [month, tenant_id])
-                cols = [c[0] for c in cursor.description]
-                row  = cursor.fetchone()
+            data = model_to_dict_safe(header)
 
-                if not row:
-                    return api_response('false', 0, '', '', None, '')
+            # ── Detail lines ─────────────────────────────────────────
+            det_qs = MesEmblishCapacityEntryDet.objects.select_related(
+                'emblish_mas',
+                'emblish_mas__uom'
+            ).filter(
+                capacity_entry_id=header.id,
+                tenant_id=tenant_id
+            )
 
-                data = dict(zip(cols, row))
-                for k, v in data.items():
-                    if hasattr(v, 'isoformat'):
-                        data[k] = str(v)
+            emblish_list = []
+            for det in det_qs:
+                row = model_to_dict_safe(det)
+                row['name'] = det.emblish_mas.name if det.emblish_mas else None
+                row['uom']  = det.emblish_mas.uom.name if det.emblish_mas and det.emblish_mas.uom else None
+                emblish_list.append(row)
 
-                # Detail lines
-                cursor.execute("""
-                    SELECT
-                        d.*,
-                        em.name,
-                        um.name AS uom
-                    FROM emblish_capacity_entry_det d
-                    LEFT JOIN embellishment_mas em ON em.id = d.emblish_mas_id
-                    LEFT JOIN uom_mas um           ON um.id = em.uom_id
-                    WHERE d.capacity_entry_id = %s
-                    AND d.tenant_id = %s
-                """, [data['id'], tenant_id])
-
-                det_cols = [c[0] for c in cursor.description]
-                data['emblish_list'] = [
-                    dict(zip(det_cols, r)) for r in cursor.fetchall()
-                ]
+            data['emblish_list'] = emblish_list
 
             return api_response('false', 0, '', '', data, '')
 
