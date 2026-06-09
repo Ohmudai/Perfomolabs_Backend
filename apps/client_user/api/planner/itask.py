@@ -468,7 +468,6 @@ class GetQrData(APIView, UserMixin):
         except (IndexError, TypeError):
             manual_close = False
 
-
         return_data = {}
 
         if qr_type == 'normal' :

@@ -15,8 +15,13 @@ class PlanUserDetSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
-    user = serializers.CharField(
-        source='user.user_name',
+    user_name = serializers.CharField(
+        source='user.username',
+        read_only=True
+    )
+
+    eligible_user_name = serializers.CharField(
+        source='eligible_user.username',
         read_only=True
     )
 
@@ -33,6 +38,8 @@ class PlanUserDetSerializer(serializers.ModelSerializer):
         model  = PlanUserDet
         fields = [
             'qr_id',
+            'user_name',
+            'eligible_user_name',
             'id',
             'plan_mas',
             'cbr',
