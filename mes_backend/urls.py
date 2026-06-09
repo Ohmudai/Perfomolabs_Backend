@@ -179,7 +179,7 @@ from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, 
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
-from core.api.api_mgmt import getApiList, SaveApi, getApi,getApiParams, getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet,getApiList
+from core.api.api_mgmt import getApiList, SaveApi, getApi,getApiParams, getActiveCompanyList,SaveConnectionAuth,getCompanyConnList,DeleteConnection,SaveConnectionAuthDetails,getAuthApiDet,getAuthDet,getApiList,SaveParamConfig,ExecuteAPI,JWTTest,SaveApiDetInfoJson
 # api
 
 from apps.client_user.api.fabric.embellish_capacity_entry import (
@@ -758,14 +758,18 @@ urlpatterns = [
     path("api/admin/getCompanyConnList/", getCompanyConnList.as_view()),
     path("api/admin/DeleteConnection/<int:pk>/", DeleteConnection.as_view()),
     path("api/admin/SaveConnectionAuthDetails/", SaveConnectionAuthDetails.as_view()),
+    path("api/admin/SaveApiDetInfoJson/", SaveApiDetInfoJson.as_view()),
     path("api/admin/getAuthApiDet/", getAuthApiDet.as_view()),
     path("api/admin/getAuthDet/<int:pk>/", getAuthDet.as_view()),
 
-
+    path("api/admin/SaveParamConfig/", SaveParamConfig.as_view()),
+    path("api/admin/ExecuteAPI/<int:api_id>/",ExecuteAPI.as_view()),
+    path("api/admin/JWTTest",JWTTest.as_view()),
     
     path("api/admin/get_api_list/", getApiList.as_view()),
     path("api/admin/save_api/", SaveApi.as_view()),
     path("api/admin/get_api/<int:pk>/", getApi.as_view()),
+    path("api/admin/get_api_params/<int:api_id>/", getApiParams.as_view()),
     path("api/admin/get_api_params/<int:api_id>/", getApiParams.as_view()),
 
     
