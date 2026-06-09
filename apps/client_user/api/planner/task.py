@@ -91,7 +91,7 @@ class saveActEntry(APIView, UserMixin):
 
         elif post_data.get('status') == 'rejected' : 
 
-            updation_for_rej_task(post_data.get('id'),post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
+            updation_for_rej_task(activity_entry.id,post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
  
 
         
@@ -114,7 +114,7 @@ class StartTaskViaQr(APIView, UserMixin):
         if post_data.get('from_entry') == 'normal' : 
 
             save_id = post_data.get('id')
-            complete_date = timezone.now()
+            complete_date =   post_data.get('completed_date') if bool(post_data.get('completed_date')) else  timezone.now()
 
             preActData = PlanUserDet.objects.filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id= post_data.get('src_activity_id'), color_id= post_data.get('color_id') ).exclude( activity__type='sourcing' ).values( 'src_activity_id','act_st_date','act_end_date', 'activity__name')
 

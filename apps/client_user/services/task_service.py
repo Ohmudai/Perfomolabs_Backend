@@ -9,7 +9,7 @@ from apps.client_user.utils.task_helpers import (update_act_deviation_single,upd
 from apps.client_user.models.planner.pl_product_config import  PlProductConfigModel
 
 # services/common_service.py
-from django.db.models import Max
+from django.db.models import Max, F
 
 from datetime import  timedelta
 from django.utils import timezone
@@ -75,14 +75,18 @@ def updation_for_rej_task (id,activity_id, cbr_id,color_id) :
     # Add current activity
     single_child_chain.append(activity_id)
 
-    # Get records from PlanUserDet
+
+    # # Get records from PlanUserDet
     plan_users = PlanUserDet.objects.filter(
         cbr_id = cbr_id,
         activity_id__in = single_child_chain,
         color_id = color_id
     )
 
-    # Insert into ActivityRejectionDet
+    
+    print(plan_users)
+
+    # # Insert into ActivityRejectionDet
     rejection_records = []
 
     for obj in plan_users:
@@ -101,7 +105,7 @@ def updation_for_rej_task (id,activity_id, cbr_id,color_id) :
                 act_st_date=obj.act_st_date,
                 act_end_date=obj.act_end_date,
                 completed=obj.completed,
-                instant_task=obj.instant_task,
+                instant_task = 0,
                 created_time=obj.created_time,
                 updated_time=obj.updated_time,
                 created_by=obj.created_by,
@@ -112,7 +116,7 @@ def updation_for_rej_task (id,activity_id, cbr_id,color_id) :
     PlActivityRejDet.objects.bulk_create(rejection_records)
 
 
-    # Update plan_user_det
+    # # Update plan_user_det
     PlanUserDet.objects.filter(
         cbr_id=cbr_id,
         activity_id__in=single_child_chain,
