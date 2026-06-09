@@ -91,7 +91,7 @@ class saveActEntry(APIView, UserMixin):
 
         elif post_data.get('status') == 'rejected' : 
 
-            updation_for_rej_task(post_data.get('id'),post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
+            updation_for_rej_task(activity_entry.id,post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
  
 
         
@@ -114,17 +114,16 @@ class StartTaskViaQr(APIView, UserMixin):
         if post_data.get('from_entry') == 'normal' : 
 
             save_id = post_data.get('id')
-            complete_date = timezone.now()
+            complete_date =   post_data.get('completed_date') if bool(post_data.get('completed_date')) else  timezone.now()
 
-            query = "select src_activity_id ,  act_st_date, act_end_date from pl_plan_user_det where plan_mas_id = %s and activity_id = %s and (select type from activity_mas where id = pl_plan_user_det.activity_id) != 'sourcing' and color_id = %s"
-
-            preActData = RawQueryService.fetch_all(query, [post_data.get('plan_mas_id'), post_data.get('src_activity_id'),post_data.get('color_id')])
+            preActData = PlanUserDet.objects.filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id= post_data.get('src_activity_id'), color_id= post_data.get('color_id') ).exclude( activity__type='sourcing' ).values( 'src_activity_id','act_st_date','act_end_date', 'activity__name')
 
             current_act_src_delay = PlPlanEntryDet.objects.values('source_delay').filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id =  post_data.get('activity_id')).first()
-
             
             some_src_not_started = False
             some_src_not_finished = False
+
+            act_name  = ''
             
             for pre in preActData :
 
@@ -133,14 +132,16 @@ class StartTaskViaQr(APIView, UserMixin):
                     if pre['act_st_date'] == None :
 
                         some_src_not_started = True
-                
+                        act_name = pre['activity__name']
+                 
                     if pre['act_end_date'] == None and current_act_src_delay['source_delay'] == '0':
 
                         some_src_not_finished = True
+                        act_name = pre['activity__name']
                 else :
                     break
 
-            if some_src_not_started == False and some_src_not_finished == False :
+            if some_src_not_started == False and some_src_not_finished == False:
                 
                 if post_data.get('activity_type') == 'finish_only' : 
 
@@ -196,6 +197,17 @@ class StartTaskViaQr(APIView, UserMixin):
                         check_and_update_pre_prod_completion(post_data.get('cbr_id'), post_data.get('activity_id'), tenant_id)
 
                         return api_response('true','', 'success','Task Started', '','',200)
+                    
+            else : 
+
+                if some_src_not_started :
+
+                    return api_response('true','', 'warning', f"{act_name} Not started", '','',200)
+
+                else :
+
+                    return api_response('true','', 'warning',f"{act_name} Not finished", '','',200)
+
         
         else : 
         
@@ -299,15 +311,14 @@ class RejectTaskViaQr(APIView, UserMixin):
                 return api_response('true','', 'success','Done', '','',200)
         else :
 
-            query = "select src_activity_id ,  act_st_date, act_end_date from pl_plan_user_det where plan_mas_id = %s and activity_id = %s and (select type from activity_mas where id = pl_plan_user_det.activity_id) != 'sourcing' and color_id = %s"
-
-            preActData = RawQueryService.fetch_all(query, [post_data.get('plan_mas_id'), post_data.get('src_activity_id'),post_data.get('color_id')])
+            preActData = PlanUserDet.objects.filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id= post_data.get('src_activity_id'), color_id= post_data.get('color_id') ).exclude( activity__type='sourcing' ).values( 'src_activity_id','act_st_date','act_end_date', 'activity__name')
 
             current_act_src_delay = PlPlanEntryDet.objects.values('source_delay').filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id =  post_data.get('activity_id')).first()
-
             
             some_src_not_started = False
             some_src_not_finished = False
+
+            act_name  = ''
             
             for pre in preActData :
 
@@ -330,6 +341,17 @@ class RejectTaskViaQr(APIView, UserMixin):
                     updation_for_rej_task(post_data.get('id'),post_data.get('activity_id'), post_data.get('cbr_id'),post_data.get('color_id'))
 
                 return api_response('true','', 'success','Done', '','',200)
+            
+            else : 
+
+                if some_src_not_started :
+
+                    return api_response('true','', 'warning', f"{act_name} Not started", '','',200)
+
+                else :
+
+                    return api_response('true','', 'warning',f"{act_name} Not finished", '','',200)
+
 
             
 

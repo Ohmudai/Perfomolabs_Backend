@@ -6,6 +6,8 @@ from django.utils.decorators import method_decorator
 from django.utils import timezone
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from apps.client_user.models.Common.responsibility_mas import ResponsibilityMas
+from apps.client_user.models.Common.sizegroup import SizeGroupMas
+from apps.client_user.models.fabric.order_entry import CbrEntry
 from apps.client_user.paginators.common.pagination import MasterPagination
 import json
 from apps.client_user.serializers.common.activity_mas_serializer import ActivitySerializer
@@ -15,6 +17,9 @@ from core.services.auth_service import AuthService
 from core.mixins.user_mixin import UserMixin
 from django.shortcuts import get_object_or_404
 from apps.client_user.services.raw_query_service import RawQueryService
+from django.db.models import F, Q
+from core.models.user.users import User
+
 
 from apps.client_user.models.Common.gray_fabric_type import GrayFabricTypeMas
 from apps.client_user.serializers.common.gray_fabric_type_serializer import GrayFabricTypeSerializer
@@ -142,10 +147,10 @@ class getGrayFabricTypeSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')       
 
-        Query = "SELECT id AS value, name FROM gray_fabric_type_mas WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        size_data = GrayFabricTypeMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -236,9 +241,10 @@ class getFinishFabricSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+        
+        size_data = FinishFabricMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
-        Query = "SELECT id AS value, name FROM finish_fabric_mas WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -330,8 +336,8 @@ class getFabricTypeSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "SELECT id AS value, name FROM fabric_type_mas WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        size_data = FabricTypeMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -429,16 +435,15 @@ class getCurrencySB(APIView, UserMixin):
                 'Tenant identification failed', '', ''
             )
 
-        query = """
-            SELECT id AS value, name, fin_year_rates
-            FROM currency_mas
-            WHERE status = %s
-            AND tenant_id = %s
-        """
-
-        currency_data = RawQueryService.fetch_all(
-            query,
-            [1, tenant_id]
+        currency_data = CurrencyMas.objects.filter(
+            status=1,
+            tenant_id=tenant_id
+        ).annotate(
+            value=F('id')
+        ).values(
+            'value',
+            'name',
+            'fin_year_rates'
         )
 
         # Current FY
@@ -576,23 +581,40 @@ class getOrderStyleNoSB(APIView, UserMixin):
         style_id = request.query_params.get('style_id') or request.data.get('style_id')
 
         if style_id:
-            Query = """
-                SELECT id AS value, name FROM order_style_no 
-                WHERE status = %s AND tenant_id = %s 
-                AND (id NOT IN (SELECT style_id FROM cbr_entry WHERE tenant_id = %s)
-                OR id = %s);
-            """          
-            
-            size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id, style_id])
-        else:
-            Query = """
-                SELECT id AS value, name FROM order_style_no 
-                WHERE status = %s AND tenant_id = %s 
-                AND id NOT IN (SELECT style_id FROM cbr_entry WHERE tenant_id = %s);
-            """
+            used_style_ids = CbrEntry.objects.filter(
+                tenant_id=tenant_id
+            ).values_list('style_id', flat=True)
 
-            print("Query:", Query)
-            size_data = RawQueryService.fetch_all(Query, [1, tenant_id, tenant_id])
+            size_data = OrderStyleNoMas.objects.filter(
+                status=1,
+                tenant_id=tenant_id
+            ).filter(
+                Q(id=style_id) | ~Q(id__in=used_style_ids)
+            ).annotate(
+                value=F("id")
+            ).values(
+                "value",
+                "name"
+            )
+
+        else:
+            used_style_ids = CbrEntry.objects.filter(
+                tenant_id=tenant_id
+            ).values_list(
+                "style_id", flat=True
+            )
+
+            size_data = OrderStyleNoMas.objects.filter(
+                status=1,
+                tenant_id=tenant_id
+            ).exclude(
+                id__in=used_style_ids
+            ).annotate(
+                value=F("id")
+            ).values(
+                "value",
+                "name"
+            )
 
         return api_response('false', '', 'success', '', size_data, '', 200)
 
@@ -685,8 +707,8 @@ class getStyleTypeSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "SELECT id AS value, name FROM style_type WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        size_data = StyleTypeMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -777,9 +799,9 @@ class getSeasonSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+       
+        size_data = SeasonMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
-        Query = "SELECT id AS value, name FROM season WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -871,8 +893,8 @@ class getCompanyAccountsSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "SELECT id AS value, name FROM company_accounts WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        size_data = CompanyAccountsMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -962,10 +984,9 @@ class getBuyerStyleNoSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')    
 
-        Query = "SELECT id AS value, name FROM buyer_style_no WHERE status = %s AND tenant_id = %s;"
-        size_data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        size_data = BuyerStyleNoMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', size_data, '', 200)
 
 
@@ -1066,10 +1087,10 @@ class GetMarketingManagerSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')        
 
-        Query = "SELECT id AS value, name FROM marketing_manager_mas WHERE status = %s AND tenant_id = %s;"
-        data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        data = MarketingManagerMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+
         return api_response('false', '', 'success', '', data, '', 200)
 
 
@@ -1169,10 +1190,10 @@ class GetMerchandiserSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')        
 
-        Query = "SELECT id AS value, name FROM merchandiser_mas WHERE status = %s AND tenant_id = %s;"
-        data = RawQueryService.fetch_all(Query, [1, tenant_id])
+        data = MerchantMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+
         return api_response('false', '', 'success', '', data, '', 200)
 
 
@@ -1187,8 +1208,7 @@ class GetUserSB(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        Query = "SELECT user_id AS value, username AS name FROM users WHERE tenant_id = %s;"
-        data = RawQueryService.fetch_all(Query, [tenant_id])
+        data = User.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values("value", "name=F('username')")
         return api_response('false', '', 'success', '', data, '', 200)
 
 
@@ -1278,10 +1298,9 @@ class GetBuyerDeptSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')     
 
-        query     = "SELECT id AS value, name FROM buyer_dept_mas WHERE status = %s AND tenant_id = %s;"
-        data      = RawQueryService.fetch_all(query, [1, tenant_id])
+        data = BuyerDeptMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)
     
 ## Buyer Department Master    
@@ -1295,10 +1314,9 @@ class GetSizeGroupSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')       
 
-        query     = "SELECT id AS value, name FROM size_group_mas WHERE status = %s AND tenant_id = %s;"
-        data      = RawQueryService.fetch_all(query, [1, tenant_id])
+        data = SizeGroupMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)
 
 
@@ -1388,10 +1406,9 @@ class GetSizeSB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')       
 
-        query = "SELECT id AS value, name FROM size_mas WHERE status = %s AND tenant_id = %s;"
-        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        data = SizeMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)
 
 ## Size Master
@@ -1516,10 +1533,9 @@ class GetResponsibilitySB(APIView, UserMixin):
     def post(self, request):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')        
 
-        query = "SELECT id AS value, name FROM responsibility_mas WHERE status = %s AND tenant_id = %s;"
-        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        data = ResponsibilityMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)
     
     ## Responsibility Master
@@ -1632,9 +1648,8 @@ class GetActivitySB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
             return error
-
-        query = "SELECT id AS value, name FROM activity_mas WHERE status = %s AND tenant_id = %s;"
-        data  = RawQueryService.fetch_all(query, [1, tenant_id])
+        
+        data = ActivityMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)    
     
    ## Activity Master

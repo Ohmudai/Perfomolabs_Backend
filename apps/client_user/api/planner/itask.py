@@ -462,8 +462,11 @@ class GetQrData(APIView, UserMixin):
 
         id = info[0]
         qr_type = info[1]
-        manual_close = True if info[2] else False
 
+        try:
+            manual_close = bool(info[2])
+        except (IndexError, TypeError):
+            manual_close = False
 
         return_data = {}
 
