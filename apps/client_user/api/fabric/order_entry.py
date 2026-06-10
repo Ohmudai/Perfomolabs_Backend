@@ -723,8 +723,8 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                 item_id = item.get('id')
 
                 buyer_ord_no    = item.get('buyer_ord_no',   '')
-                buyer_ord_dt    = '2025-12-01'
-                buyer_ex_fac_dt = '2025-12-01'
+                buyer_ord_dt    = post_data.get('ord_rec_date')
+                buyer_ex_fac_dt = post_data.get('ex_factory_date')
                 po_no           = item.get('po_no',          '')
                 po_ex_fac_dt    = clean_date(item.get('po_ex_fac_dt') or item.get('delivery_date'))
                 buyer_name      = item.get('buyer_name',     '')
@@ -733,6 +733,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                 style_id        = clean_int(item.get('style_id'))
                 style_type      = item.get('style_type',     '')
                 total_ord_qty   = clean_int(item.get('total_ord_qty') or item.get('qty'))
+                size_group_id   = clean_int(item.get('size_group_id'))
 
                 po_defaults = dict(
                     buyer_ord_no   =buyer_ord_no,
@@ -740,6 +741,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                     buyer_ex_fac_dt=buyer_ex_fac_dt,
                     po_no          =po_no,
                     po_ex_fac_dt   =po_ex_fac_dt,
+                    size_group_id   =size_group_id,
                     buyer_name     =buyer_name,
                     buyer_id       =buyer_id,
                     style_no       =style_no,
@@ -855,91 +857,170 @@ class UpdatePOEntryAPI(APIView, UserMixin):
 # =====================================================
 # 8. GET PO ENTRY
 # =====================================================
+
+from apps.client_user.models.fabric.order_entry import CbrEntry
+from apps.client_user.models.fabric.cbr_po_details import CbrPoDetails
+from apps.client_user.models.fabric.cbr_po_clrwise import CbrPoClrwise
+from apps.client_user.models.fabric.cbr_po_sizewise import CbrPoSizewise
+
+
 class GetPOEntryAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request, cbr_id):
+
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false',
+                1,
+                'error',
+                'Tenant identification failed',
+                '',
+                ''
+            )
 
         try:
-            # ── CBR Header ────────────────────────────────────────────────
+
             cbr = (
                 CbrEntry.objects
-                .filter(id=cbr_id, tenant_id=tenant_id)
+                .filter(
+                    id=cbr_id,
+                    tenant_id=tenant_id
+                )
                 .annotate(
-                    mm_name      =F('mm__name'),
-                    buyer        =F('buyer__name'),
-                    buyer_style_no=F('buyer_style__name'),
-                    merchant     =F('merchant__name'),
-                    style        =F('style__name'),
-                    currency     =F('currency__name'),
+                    mm_name=F('mm__name'),
+                    buyer_name=F('buyer__name'),
+                    buyer_style_name=F('buyer_style__name'),
+                    merchant_name=F('merchant__name'),
+                    style_name=F('style__name'),
+                    currency_name=F('currency__name'),
                 )
                 .values(
-                    'id', 'cbr_no', 'mm_id', 'merchant_id', 'ord_rec_date',
-                    'buyer_id', 'buyer_dept_id', 'month', 'style_id',
-                    'style_type_id', 'desc', 'season_id', 'fabric_type_id',
-                    'emplishment_id', 'currency_id',
-                    'order_qty', 'price', 'order_value', 'po_qty',
-                    'buyer_style_id', 'ex_factory_date',
-                    # annotated
-                    'mm_name', 'buyer', 'buyer_style_no',
-                    'merchant', 'style', 'currency',
+                    'id',
+                    'cbr_no',
+                    'mm_id',
+                    'merchant_id',
+                    'ord_rec_date',
+                    'buyer_id',
+                    'buyer_dept_id',
+                    'month',
+                    'style_id',
+                    'style_type_id',
+                    'desc',
+                    'season_id',
+                    'fabric_type_id',
+                    'emplishment_id',
+                    'currency_id',
+                    'order_qty',
+                    'price',
+                    'order_value',
+                    'po_qty',
+                    'buyer_style_id',
+                    'ex_factory_date',
+
+                    'mm_name',
+                    'buyer_name',
+                    'buyer_style_name',
+                    'merchant_name',
+                    'style_name',
+                    'currency_name',
                 )
                 .first()
             )
 
             if not cbr:
-                return api_response('false', 1, 'error', 'CBR not found', '', '')
+                return api_response(
+                    'false',
+                    1,
+                    'error',
+                    'CBR not found',
+                    '',
+                    ''
+                )
 
             data = dict(cbr)
-            data['display_cbr_no'] = f"{data.get('style', '')} / {data.get('cbr_no', '')}"
 
-            # ── PO Items ──────────────────────────────────────────────────
-            po_items_qs = (
+            data['display_cbr_no'] = (
+                f"{data.get('style_name', '')} / "
+                f"{data.get('cbr_no', '')}"
+            )
+
+            po_items = list(
                 CbrPoDetails.objects
-                .filter(cbr_id=cbr_id, tenant_id=tenant_id)
+                .filter(
+                    cbr_id=cbr_id,
+                    tenant_id=tenant_id
+                )
                 .values()
             )
-            po_items = list(po_items_qs)
 
             for item in po_items:
+
                 po_id = item['id']
 
-                # Colors
                 colors = list(
                     CbrPoClrwise.objects
-                    .filter(po_id=po_id, tenant_id=tenant_id)
+                    .filter(
+                        po_id=po_id,
+                        tenant_id=tenant_id
+                    )
+                    .annotate(
+                        color_name=F('color__name')
+                    )
                     .values()
                 )
 
                 for color in colors:
-                    # Sizes
+
                     sizes = list(
                         CbrPoSizewise.objects
-                        .filter(po_id=po_id, po_clrwise_id=color['id'], tenant_id=tenant_id)
-                        .annotate(size_name=F('size__name'))
+                        .filter(
+                            po_id=po_id,
+                            po_clrwise_id=color['id'],
+                            tenant_id=tenant_id
+                        )
+                        .annotate(
+                            size_name=F('size__name')
+                        )
                         .values()
                     )
-                    for s in sizes:
-                        s['qty'] = float(s['qty'])
 
-                    color['sizes']         = sizes
+                    for size in sizes:
+                        if size.get('qty'):
+                            size['qty'] = float(size['qty'])
+
+                    color['sizes'] = sizes
                     color['removed_sizes'] = []
 
-                item['colors']         = colors
+                item['colors'] = colors
                 item['removed_colors'] = []
 
-            data['po_items']         = po_items
+            data['po_items'] = po_items
             data['removed_po_items'] = []
 
-            return api_response('false', 0, '', '', data, data)
+            return api_response(
+                'false',
+                0,
+                '',
+                '',
+                data,
+                data
+            )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+            import traceback
+            print(traceback.format_exc())
+
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================
@@ -955,8 +1036,8 @@ class GetPOSizesAPI(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         try:
-            from apps.client_user.models.Common.size_group_mas import SizeGroupMas
-            from apps.client_user.models.Common.size_mas import SizeMas
+            from apps.client_user.models.Common.sizegroup import SizeGroupMas
+            from apps.client_user.models.Common.size import SizeMas
 
             size_group = (
                 SizeGroupMas.objects
@@ -968,15 +1049,32 @@ class GetPOSizesAPI(APIView, UserMixin):
             if not size_group:
                 return api_response('false', 1, 'error', 'Size group not found', '', '')
 
-            size_ids = [s.strip() for s in size_group['sizes'].split(',') if s.strip()]
+            size_ids = [
+                s.strip()
+                for s in size_group['sizes'].split(',')
+                if s.strip()
+            ]
 
-            data = list(
-                SizeMas.objects
-                .filter(id__in=size_ids)
-                .values(value=F('id'), name=F('name'))
+            data = [
+                {
+                    "value": size.id,
+                    "name": size.name
+                }
+                for size in SizeMas.objects.filter(
+                    id__in=size_ids,
+                    tenant_id=tenant_id
+                )
+            ]
+
+            return api_response(
+                'false',
+                0,
+                '',
+                '',
+                data,
+                ''
             )
 
-            return api_response('false', 0, '', '', data, '')
 
         except Exception as e:
             import traceback; print(traceback.format_exc())
