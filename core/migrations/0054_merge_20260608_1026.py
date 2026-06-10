@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0050_alter_apiconfigmodel_created_by_and_more'),
+        ('core', '0050_rename_company_id_connectionauthmodel_company'),
         ('core', '0053_connectionauthmodel_payload'),
     ]
 

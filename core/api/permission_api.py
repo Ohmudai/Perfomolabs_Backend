@@ -143,7 +143,7 @@ class PermissionAPI(APIView):
         slug = permission.slug
 
         # check in roles
-        roles = Role.objects.filter(deleted_at__isnull=True)
+        roles = Role.objects.filter(tenant=tenant_id, deleted_at__isnull=True)
         for role in roles:
             if isinstance(role.permissions, list) and slug in role.permissions:
                 return Response(
@@ -152,7 +152,7 @@ class PermissionAPI(APIView):
                 )
 
         # check in users
-        users = User.objects.filter(deleted_at__isnull=True)
+        users = User.objects.filter(tenant=tenant_id, deleted_at__isnull=True)
         for user in users:
             if isinstance(user.permissions, list) and slug in user.permissions:
                 return Response(

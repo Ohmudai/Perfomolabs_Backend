@@ -30,7 +30,7 @@ class DepartmentAPI(APIView):
         return admin_user, None
     
     def get(self, request, department_id=None):
-        _, error = self.get_admin_user(request)
+        admin_user, error = self.get_admin_user(request)
         if error:
             return error
 
