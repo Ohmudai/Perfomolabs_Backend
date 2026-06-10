@@ -182,8 +182,10 @@ class TaskCompletionSerializer(serializers.ModelSerializer):
     price = serializers.CharField(source='cbr.price', read_only=True)
     order_qty = serializers.CharField(source='cbr.order_qty', read_only=True)
     cbr_no = serializers.CharField(source='cbr.cbr_no', read_only=True)
-
     act_list = PlanUserDetSerializer(many=True,source='user_details')
+
+    act_list = serializers.SerializerMethodField()
+
  
     class Meta:
         model  = PlPlanEntryMas
@@ -200,3 +202,11 @@ class TaskCompletionSerializer(serializers.ModelSerializer):
             'order_qty',
             'cbr_no',
         ] 
+
+
+    def get_act_list(self, obj):
+        queryset = obj.user_details.filter(
+            activity__type = 'pre_production'
+        )
+
+        return PlanUserDetSerializer(queryset, many=True).data

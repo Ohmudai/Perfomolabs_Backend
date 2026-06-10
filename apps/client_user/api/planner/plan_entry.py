@@ -1027,7 +1027,7 @@ class DeletePlanningAPI(APIView, UserMixin):
             PlPlanResponsibilityDet.objects.filter(plan_mas_id=plan_id).delete()
             PlPlanEntryDet.objects.filter(plan_mas_id=plan_id).delete()
             plan.delete()
-            CbrEntry.objects.filter(id=plan.cbr_id, tenant_id=tenant_id).update(plan_id=0)
+            CbrEntry.objects.filter(id=plan.cbr_id, tenant_id=tenant_id).update(plan_id=None)
 
         return api_response('true', 0, 'success', 'Plan Deleted Successfully', {
             'id':          plan_id,

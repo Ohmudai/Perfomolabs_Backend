@@ -27,16 +27,16 @@ def get_max_task_no():
 def get_color_css(status):
       
     if status in ['OnTime', 'Upcoming', 'Today']:
-        return 'background-color: #FFE352; color:black'
+        return 'background-color: #FFE352; color:black;padding: 4px; border-radius: 5px'
 
     elif status in ['Delay', 'Over Delay']:
-        return 'background-color: #FF6B6B; color:white'
+        return 'background-color: #FF6B6B; color:white;padding: 4px; border-radius: 5px'
 
     elif status in ['Delay Completed', 'Over Delay Completed']:
-        return 'background-color: #FFB367; color:black'
+        return 'background-color: #FFB367; color:black;padding: 4px; border-radius: 5px'
 
     elif status == 'OnTime Completed':
-        return 'background-color: #28A745; color:black'
+        return 'background-color: #28A745; color:black;padding: 4px; border-radius: 5px'
 
     return ''
 

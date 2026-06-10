@@ -14,6 +14,9 @@ from apps.client_user.serializers.common.tenant_serializer import TenantSerializ
 from core.models import Tenant, Company, User, Department
 from apps.client_user.models.Common.color import ColorMas
 from apps.client_user.serializers.common.color_serializer import ColorSerializer
+from django.db.models import F, Q
+from datetime import datetime
+from dateutil.relativedelta import relativedelta
 
 from apps.client_user.models.Common.fabric_type import FabricTypeMas
 from apps.client_user.serializers.common.fabric_type_serializer import FabricTypeSerializer
@@ -25,7 +28,11 @@ from apps.client_user.models.Common.gray_fabric_type import GrayFabricTypeMas
 from apps.client_user.serializers.common.gray_fabric_type_serializer import GrayFabricTypeSerializer
 
 from apps.client_user.models.Common.buyer import BuyerMas
+from apps.client_user.models.fabric.mill import MesMillMasModel
+from apps.client_user.models.fabric.process_mas import MesProcessMasModel
+from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
 from apps.client_user.serializers.common.buyer_serializer import BuyerSerializer
+
 
 from apps.client_user.models.Common.size import SizeMas
 from apps.client_user.serializers.common.size_serializer import SizeSerializer
@@ -2677,21 +2684,9 @@ class getPartySB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM party_mas
-            WHERE status = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = PartyMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2711,21 +2706,9 @@ class getCompanySB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error       
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM company_mas
-            WHERE status = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = CompanyMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2746,31 +2729,19 @@ class getMonthSB(APIView, UserMixin):
 
         if error:
             return error
+        
+        start_date = datetime.strptime("2026-01-01", "%Y-%m-%d")
+        end_date = datetime.strptime("2027-12-01", "%Y-%m-%d")
 
-        Query = """
-            SELECT 
-                concat(year(MIN(date)),'-',DATE_FORMAT(MIN(date),'%%m'),'-','01') as value,
-                concat(SUBSTRING(monthname(MIN(date)),1,3),' - ', year(MIN(date))) as name
-            FROM (
-                SELECT * FROM (
-                    SELECT adddate('2025-01-01', t4.i*10000 + t3.i*1000 + t2.i*100 + t1.i*10 + t0.i) date
-                    FROM 
-                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t0,
-                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t1,
-                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t2,
-                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t3,
-                        (select 0 i union select 1 union select 2 union select 3 union select 4 union select 5 union select 6 union select 7 union select 8 union select 9) t4
-                ) v
-                WHERE date BETWEEN '2026-01-01' AND '2027-12-01'
-            ) x
-            GROUP BY year(date), month(date)
-            ORDER BY year(date), month(date)
-        """
+        size_data = []
 
-        size_data = RawQueryService.fetch_all(
-            Query,
-            []
-        )
+        current = start_date
+        while current <= end_date:
+            size_data.append({
+                "value": current.strftime("%Y-%m-01"),
+                "name": current.strftime("%b - %Y")
+            })
+            current += relativedelta(months=1)
         
         return api_response(
             'false',
@@ -2790,21 +2761,9 @@ class getBuyerSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM buyer_mas
-            WHERE status = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = BuyerMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2824,21 +2783,9 @@ class getUomSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM uom_mas
-            WHERE is_active = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = UomMas.objects.filter(is_active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         
         return api_response(
             'false',
@@ -2858,21 +2805,9 @@ class geColorSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM color_mas
-            WHERE status = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = ColorMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2892,21 +2827,9 @@ class getFabtypeSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM mes_fabric_type
-            WHERE active = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = FabricTypeMas.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2926,21 +2849,9 @@ class getFabSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error       
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM mes_fabric_mas
-            WHERE active = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = FabricTypeMas.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2960,21 +2871,9 @@ class getMillSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM mes_mill_mas
-            WHERE active = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = MesMillMasModel.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -2995,20 +2894,8 @@ class getProcesssSB(APIView, UserMixin):
 
         if error:
             return error
-
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM mes_process_mas
-            WHERE active = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+      
+        size_data = MesProcessMasModel.objects.filter(active=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
@@ -3028,21 +2915,9 @@ class getEmblishSB(APIView, UserMixin):
         tenant_id, error = self.get_user_tenat_id(request)
 
         if error:
-            return error
+            return error      
 
-        Query = """
-            SELECT 
-                id AS value,
-                name
-            FROM embellishment_mas
-            WHERE status = %s
-            AND tenant_id = %s
-        """
-
-        size_data = RawQueryService.fetch_all(
-            Query,
-            [1, tenant_id]
-        )
+        size_data = MesEmbellishmentMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
 
         return api_response(
             'false',
