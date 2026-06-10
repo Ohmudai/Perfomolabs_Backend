@@ -208,7 +208,7 @@ from core.api.client_user_uplod_api import UserBulkUploadAPI
 from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUserConfig, SaveCmpConfig, listCompany, getCmpConfig, getProductConfig, SaveProductConfig
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI, GetITemplateSB
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
-from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, StartITask, RejectITask, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
+from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
 from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry
 from core.api.export_api import CompanyDatabaseExportAPIView
 
@@ -1058,7 +1058,7 @@ urlpatterns = [
     path("api/planner/pl_inst_tem_act/<int:pk>/",  PlInstantTemplateActivityGetAPI.as_view()),
     path("api/planner/pl_inst_tem_act_save/",      PlInstantTemplateActivitySaveAPI.as_view()),
     path('api/planner/is_temp_sb/',                 GetITemplateSB.as_view()),
-    path('api/planner/get_tmp_act/<int:template_mas_id>/',  GetInstantTmpData.as_view()),
+    path('api/planner/get_tmp_act/<int:template_mas_id>/<int:cmp_id>/',  GetInstantTmpData.as_view()),
 
 
     path('api/planner/save_itask/',          SaveInstantTask.as_view()),
@@ -1068,10 +1068,8 @@ urlpatterns = [
     path('api/planner/update_app/<int:plan_id>/<int:value>/',          UpdateApp.as_view()),
     path('api/planner/list_itask_app/',          getInstantTaskListApp.as_view()),
 
-
-    path('api/planner/start_itask/',          StartITask.as_view()),    
+  
     path('api/planner/update_itask/',          UpdateITask.as_view()),    
-    path('api/planner/reject_itask/',          RejectITask.as_view()),    
     path('api/planner/get_itask_cmp/<int:id>/',          GetInstantMasCompData.as_view()),
     path('api/planner/get_task_info/<int:id>/',          GetTaskInfo.as_view()),
     path('api/planner/get_act_info/<int:id>/<str:type>/',          getActivityInfo.as_view()),

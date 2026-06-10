@@ -91,13 +91,15 @@ class InstantTaskDetSerializer(serializers.ModelSerializer):
     buyer = serializers.CharField(source='instant_mas.buyer.name', read_only=True)
     instant_style = serializers.CharField(source='instant_mas.instant_style.name', read_only=True)
     activity_name = serializers.CharField(source='activity.name', read_only=True)
-    activity_approval = serializers.CharField(source='activity.activity_approval', read_only=True)
+    activity_approval = serializers.CharField(source='activity.approval', read_only=True)
     cbr_no = serializers.SerializerMethodField(read_only=True)
+    task_owner = serializers.CharField(source='user.first_name',read_only=True)
+    scan_by = serializers.CharField(source='eligible_user.first_name',read_only=True)
  
     class Meta:
         model  = PlUserInstantDetModel
         fields = [
-          'id', 'step', 'issue_entry_id', 'revised_id', 'qr_id', 'completed', 'reject_cnt', 'activity_behavior', 'activity_type', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date', 'act_deviation', 'status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity_id', 'eligible_user_id', 'instant_mas_id', 'src_activity_id', 'user_id', 'buyer','instant_style','instant_no','activity_name','no_of_pcs','cc_no','buyer_status','cbr_no','activity_approval'] 
+          'id', 'step', 'issue_entry_id', 'revised_id', 'qr_id', 'completed', 'reject_cnt', 'activity_behavior', 'activity_type', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date', 'act_deviation', 'status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity_id', 'eligible_user_id', 'instant_mas_id', 'src_activity_id', 'user_id', 'buyer','instant_style','instant_no','activity_name','no_of_pcs','cc_no','buyer_status','cbr_no','activity_approval','task_owner','scan_by'] 
         
 
     
