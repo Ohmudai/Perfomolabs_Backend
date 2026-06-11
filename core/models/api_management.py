@@ -76,4 +76,26 @@ class ApiParamConfigModel(models.Model):
 
     class Meta:
         db_table = "core_company_api_param_dtl"
+
+
+class ApiJsonUserConfig(models.Model):
+    
+    id = models.AutoField(primary_key=True)
+    company = models.CharField(max_length=100)        
+    username = models.CharField(max_length=100)        
+    email = models.CharField(max_length=100)        
+    address = models.CharField(max_length=100)       
+    zip = models.CharField(max_length=100)   
+    state = models.CharField(max_length=100)        
+    country = models.CharField(max_length=100)        
+    phone = models.CharField(max_length=100) 
+    photo = models.CharField(max_length=200) 
+    created_time = models.DateTimeField(auto_now_add=True)
+    updated_time = models.DateTimeField(auto_now=True)
+    created_by = models.CharField(max_length=255, blank=True)
+    updated_by = models.CharField(max_length=255,blank=True)
+
+    class Meta:
+        db_table = "coreapi_user_test"
+    
     

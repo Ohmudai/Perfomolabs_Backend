@@ -4,6 +4,7 @@ from apps.client_user.models.planner.pl_team_mas import TeamsMasModel
 from apps.client_user.models.Common.buyer import BuyerMas
 from apps.client_user.models.planner.pl_instant_style_mas import InstantStyleMasModel
 from apps.client_user.models.planner.pl_instant_template_mas import PlInstantTemplateMas
+from apps.client_user.models.Common.company import CompanyMas
 
 
 
@@ -24,6 +25,9 @@ class PlInstantTaskMasModel(models.Model):
     tenant        = models.ForeignKey('core.Tenant', on_delete=models.CASCADE, null=True, blank=True)
     
     approved = models.IntegerField(default=0)
+
+    
+    cmp = models.ForeignKey(CompanyMas, on_delete=models.PROTECT,null=True, blank=True)
 
     completed = models.CharField(max_length=255, blank=True)
     buyer_status = models.CharField(max_length=255, blank=True)

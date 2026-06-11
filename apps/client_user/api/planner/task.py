@@ -252,6 +252,23 @@ class StartTaskViaQr(APIView, UserMixin):
                     else :
                         
                         PlUserInstantDetModel.objects.filter(id=save_id).update(act_st_date = complete_date, act_end_date = complete_date, completed = 1)
+                        update_task_status(save_id)
+                        update_status_for_task(save_id);  
+
+                else :
+
+                    if post_data.get('activity_status') == 'need_start' :
+                        
+                        PlUserInstantDetModel.objects.filter(id=save_id).update(act_st_date = complete_date)
+                        update_task_status(save_id)
+                        update_status_for_task(save_id);  
+                        
+                    else :
+                                                
+                        PlUserInstantDetModel.objects.filter(id=save_id).update(act_end_date = complete_date, completed = 1)
+                        update_task_status(save_id)
+                        update_status_for_task(save_id);  
+
                         
 
                 return api_response('true','', 'success','Done', '','',200)

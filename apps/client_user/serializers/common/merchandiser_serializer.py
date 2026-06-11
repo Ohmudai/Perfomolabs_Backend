@@ -5,14 +5,11 @@ from apps.client_user.models.Common.merchandiser_mas import MerchantMas
 class MerchantMasSerializer(serializers.ModelSerializer):
 
     
-    users_id = serializers.CharField(
-        source='users.user_id',
-        read_only=True 
-    )
+
 
     class Meta:
         model = MerchantMas
-        fields = [ 'id', 'name', 'users','status', 'created_time', 'updated_time','created_by', 'updated_by', 'users_id']
+        fields = [ 'id', 'name', 'status', 'created_time', 'updated_time','created_by', 'updated_by']
         
         read_only_fields = ['id', 'created_time', 'updated_time']
 

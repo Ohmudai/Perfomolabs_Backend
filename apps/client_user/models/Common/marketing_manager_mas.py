@@ -1,13 +1,7 @@
 from django.db import models
-from core.models.user.users import ( User )
 
 class MarketingManagerMas(models.Model):
     name = models.CharField(max_length=60)
-    users = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        db_column='users_id'
-    )
     status = models.BooleanField()
     created_time = models.DateTimeField()
     updated_time = models.DateTimeField()
