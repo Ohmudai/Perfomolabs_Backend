@@ -1024,9 +1024,6 @@ class MarketingManagerMasAPI(APIView, UserMixin):
         data['updated_by'] = 1
         # # data['tenant_id'] = tenant_id
 
-        if 'users_id' in data:
-            data['users'] = data.pop('users_id')
-
         name = data.get('name')
 
         if MarketingManagerMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
@@ -1064,8 +1061,6 @@ class MarketingManagerMasDetailAPI(APIView, UserMixin):
         data = request.data.copy()
         if 'id' in data and data['id'] == '':
             data.pop('id')
-        if 'users_id' in data:
-            data['users'] = data.pop('users_id')
 
         name = data.get('name')
 
@@ -1128,9 +1123,6 @@ class MerchantMasAPI(APIView, UserMixin):
         data['updated_by'] = 1
         # data['tenant_id'] = tenant_id
 
-        if 'users_id' in data:
-            data['users'] = data.pop('users_id')
-
         name = data.get('name')
 
         if MerchantMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
@@ -1167,8 +1159,6 @@ class MerchantMasDetailAPI(APIView, UserMixin):
         data = request.data.copy()
         if 'id' in data and data['id'] == '':
             data.pop('id')
-        if 'users_id' in data:
-            data['users'] = data.pop('users_id')
 
         name = data.get('name')
 

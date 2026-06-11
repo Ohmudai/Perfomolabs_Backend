@@ -55,7 +55,7 @@ class InstantTaskMasSerializer(serializers.ModelSerializer):
     class Meta:
         model  = PlInstantTaskMasModel
         fields = [
-           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'buyer','buyer_id', 'instant_style', 'team','assignee', 'template','instant_list','tenant'
+           'id', 'instant_no', 'assign_date', 'st_date', 'end_date', 'no_of_pcs', 'approved', 'completed', 'buyer_status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'buyer','buyer_id', 'instant_style', 'team','assignee', 'template','instant_list','tenant','cmp'
         ]
         extra_kwargs = {
             'approved':            {'required': False},
@@ -218,12 +218,20 @@ class UserInstantTasksSerializer(serializers.ModelSerializer):
     
     buyer = serializers.CharField(source='instant_mas.buyer.name', read_only=True)
     style = serializers.CharField(source='instant_mas.instant_style.name', read_only=True)
+    instant_no = serializers.CharField(source='instant_mas.instant_no', read_only=True)
     activity_name = serializers.CharField(source='activity.name', read_only=True)
     assignee = serializers.CharField(source='user.first_name', read_only=True)
     scanner = serializers.CharField(source='eligible_user.first_name', read_only=True)
-    qr_id = serializers.CharField(source='id', read_only=True)
+    
+    qr_id = serializers.SerializerMethodField()
 
     class Meta:
         model  = PlUserInstantDetModel
         fields = [
-           'id', 'step', 'issue_entry_id', 'revised_id', 'qr_id', 'completed', 'reject_cnt', 'activity_behavior', 'activity_type', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date', 'act_deviation', 'status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity_id', 'eligible_user_id', 'instant_mas_id', 'src_activity_id', 'user_id','buyer','style','activity_name','assignee','scanner'] 
+           'id', 'step', 'issue_entry_id', 'revised_id', 'qr_id', 'completed', 'reject_cnt', 'activity_behavior', 'activity_type', 'plan_st_date', 'plan_end_date', 'act_st_date', 'act_end_date', 'act_deviation', 'status', 'created_time', 'updated_time', 'created_by', 'updated_by', 'activity_id', 'eligible_user_id', 'instant_mas_id', 'src_activity_id', 'user_id','buyer','style','activity_name','assignee','scanner','instant_no'] 
+
+    def get_qr_id(self,obj) : 
+          
+        qr_id = f"{obj.id}/instant"	
+
+        return qr_id

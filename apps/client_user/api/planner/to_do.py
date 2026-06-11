@@ -94,11 +94,11 @@ class GetToDoListAPI(APIView,UserMixin):
 
         if admin == True :
             
-            queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).order_by('id')
+            queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id)
 
         else : 
             
-            queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users)).order_by('id')
+            queryset = PlanUserDet.objects.filter(completed=0, activity__type='pre_production',cbr__completed=0, tenant_id = tenant_id).filter(Q(user_id=current_user_id) | Q(user_id__in = reporting_users))
             
         search =  post_data.get('search')
 
@@ -111,6 +111,30 @@ class GetToDoListAPI(APIView,UserMixin):
                 Q(user__username__icontains=search) |
                 Q(eligible_user__username__icontains=search)
             )
+           
+        sort_model = post_data.get('sortModel', [])
+
+        sort_mapping = {
+            '0': 'plan_mas__cbr__cbr_no',
+            '1': 'plan_mas__cbr__style__name',
+        }
+
+        if sort_model:
+            col_id = sort_model[0].get('colId')
+            sort_dir = sort_model[0].get('sort')
+
+            field_name = sort_mapping.get(col_id)
+
+            if field_name:
+
+                if sort_dir == 'desc':
+                    field_name = f'-{field_name}'
+                    
+            print(field_name)
+            queryset = queryset.order_by(field_name)
+
+        else:
+            queryset = queryset.order_by('id')
 
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)
