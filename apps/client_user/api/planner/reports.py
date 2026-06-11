@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny
 from django.db.models import Q, Sum, Max, F
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
+from apps.client_user.models.fabric.order_entry import CbrEntry
 
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
@@ -278,6 +279,180 @@ class GetMMWiseDelayStatusDataAPI(APIView, UserMixin):
             '',
             '',
             response_data,
+            '',
+            200
+        )
+
+
+from django.db.models import (
+    Q,
+    Count,
+    Sum
+)
+from rest_framework.views import APIView
+
+
+class GetOrderProgressData(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        data = request.data
+
+        filters = Q(
+            tenant_id=tenant_id,         
+            activity__type='pre_production',
+            cbr__completed=0
+        )
+
+        if data.get("cbr_id"):
+            filters &= Q(cbr_id=data["cbr_id"])
+
+        if data.get("merchant_id"):
+            filters &= Q(cbr__merchant_id=data["merchant_id"])
+
+        if data.get("buyer_id"):
+            filters &= Q(cbr__buyer_id=data["buyer_id"])
+
+        if data.get("mm_id"):
+            filters &= Q(cbr__mm_id=data["mm_id"])
+
+        if data.get("buyer_style_no"):
+            filters &= Q(
+                cbr__buyer_style_no=data["buyer_style_no"]
+            )
+
+        if data.get("cmp_id"):
+            filters &= Q(cbr__cmp_id=data["cmp_id"])
+
+        if data.get("filter_st_date"):
+            filters &= Q(
+                cbr__ex_factory_date__gte=data["filter_st_date"]
+            )
+
+        if data.get("filter_end_date"):
+            filters &= Q(
+                cbr__ex_factory_date__lte=data["filter_end_date"]
+            )
+
+        plans = (
+            PlanUserDet.objects
+            .filter(filters)            
+            .values(
+                'cbr_id',
+                'cbr__merchant_id',
+                'cbr__buyer_id',
+                'cbr__mm_id',
+                'cbr__buyer_style_no'
+            )
+            .annotate(
+                total_activity=Count('id'),
+                total_deviation=Sum('order_deviation')
+            )
+            # .order_by(
+            #     data.get("sorting", "cbr__ex_factory_date")
+            # )
+        )
+
+        total_count = plans.count()
+
+        limit = int(data.get("limit", 5))
+        offset = int(data.get("offset", 0))
+
+        plans = plans[offset:offset + limit]
+
+        response_data = []
+
+        for plan in plans:
+
+            cbr = (
+                CbrEntry.objects
+                .select_related(
+                    'buyer',
+                    'merchant',
+                    'mm',
+                    'cmp',
+                    'style',
+                    'currency',
+                    'buyer_style',
+              )
+                .get(id=plan['cbr_id'])
+            )
+
+            total_act = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=cbr.id,
+                    activity__type='pre_production'
+                )
+                .count()
+            )
+
+            completed = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=cbr.id,
+                    activity__type='pre_production',
+                    completed=1
+                )
+                .count()
+            )
+
+            tna_comp_perc = (
+                round((completed / total_act) * 100, 2)
+                if total_act > 0 else 0
+            )
+
+            response_data.append({
+                "cbr_id": cbr.id,
+                "style_image_url": cbr.cbr_img_url,
+                "cbr_no": f"{cbr.style} / {cbr.cbr_no}",
+                "buyer_style_no": cbr.buyer_style_no,
+                "merchant": (
+                    cbr.merchant.name
+                    if cbr.merchant else ""
+                ),
+                "buyer": (
+                    cbr.buyer.name
+                    if cbr.buyer else ""
+                ),
+                "mm_name": (
+                    cbr.mm.name
+                    if cbr.mm else ""
+                ),
+                "unit": (
+                    cbr.cmp.name
+                    if cbr.cmp else ""
+                ),
+                "order_qty": cbr.order_qty,
+                "ord_rec_date": cbr.ord_rec_date,
+                "ex_factory_date": cbr.ex_factory_date,
+                "currency": (
+                    cbr.currency.name
+                    if cbr.currency else ""
+                ),
+                "total_activity": plan["total_activity"],
+                "total_deviation": plan["total_deviation"] or 0,
+                "total_act": total_act,
+                "completed": completed,
+                "tna_comp_perc": tna_comp_perc,
+                "width": f"width:{tna_comp_perc}%"
+            })
+
+        return api_response(
+            'false',
+            total_count,
+            '',
+            '',
+            {
+                "data": response_data,
+                "total": total_count
+            },
             '',
             200
         )
