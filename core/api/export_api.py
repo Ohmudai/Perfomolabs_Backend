@@ -23,7 +23,7 @@ class CompanyDatabaseExportAPIView(APIView, AdminUserMixin):
             )
 
         job = ExportJob.objects.create(
-            tenant=tenant_id,
+            tenant_id=tenant_id,
             status="PENDING"
         )
 
