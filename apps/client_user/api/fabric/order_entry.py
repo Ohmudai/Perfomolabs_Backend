@@ -397,6 +397,7 @@ class OrderEntryDetailAPI(APIView, UserMixin):
                     gray_fab_type   =F('gray_fabric_type__name'),
                     finish_fab_type =F('sustain_fab__name'),
                     book_acc        =F('booking_acc__name'),
+                    buyer_style_name=F('buyer_style__name'),  # <-- changed
                 )
                 .values()   # returns all model fields + the annotated ones
                 .first()
@@ -450,6 +451,64 @@ class OrderEntryDetailAPI(APIView, UserMixin):
                 row["uom_id"] = master["uom_id_id"] if master else None
 
             data["emblish_list"] = emblish_qs           
+
+            po_ids = list(
+                CbrPoDetails.objects.filter(
+                    cbr_id=pk,
+                    tenant_id=tenant_id
+                ).values_list('id', flat=True)
+            )
+
+            colors = CbrPoClrwise.objects.filter(
+                po_id__in=po_ids,
+                tenant_id=tenant_id
+            ).select_related('color')
+
+            sizes = CbrPoSizewise.objects.filter(
+                po_id__in=po_ids,
+                tenant_id=tenant_id
+            ).select_related('size')
+
+            size_columns = sorted(
+                set(
+                    sizes.values_list('size__name', flat=True)
+                )
+            )
+
+            color_map = {}
+
+            # Create color rows
+            for clr in colors:
+                color_map[clr.color_id] = {
+                    "color": clr.color.name,
+                    "sizes": {},
+                    "total": 0
+                }
+
+            # Fill size quantities
+            for row in sizes:
+
+                color_id = row.color_id
+
+                if color_id not in color_map:
+                    continue
+
+                size_name = row.size.name
+
+                color_map[color_id]["sizes"][size_name] = (
+                    color_map[color_id]["sizes"].get(size_name, 0)
+                    + row.qty
+                )
+
+                color_map[color_id]["total"] += row.qty
+
+            # Fill missing sizes with 0
+            for color_row in color_map.values():
+                for size in size_columns:
+                    color_row["sizes"].setdefault(size, 0)
+
+            data["sizeColumns"] = list(size_columns)
+            data["colorSizeData"] = list(color_map.values())
 
             return api_response('false', 0, 'success', '', data, '')
 
