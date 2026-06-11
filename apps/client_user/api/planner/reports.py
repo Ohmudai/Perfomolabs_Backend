@@ -1,6 +1,7 @@
 from django.db.models import Q
 from rest_framework.views import APIView
-
+from rest_framework.permissions import AllowAny
+from django.db.models import Q, Sum, Max, F
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
 
@@ -154,6 +155,120 @@ class GetTandASummaryData(APIView, UserMixin):
                         if plan_user and plan_user.act_end_date
                         else ""
                 })
+
+            response_data.append(row)
+
+        return api_response(
+            'false',
+            len(response_data),
+            '',
+            '',
+            response_data,
+            '',
+            200
+        )
+    
+
+
+class GetMMWiseDelayStatusDataAPI(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        data = request.data
+
+        response_data = []
+
+        plans = (
+            PlPlanEntryMas.objects
+            .filter(tenant_id=tenant_id)
+            .filter(
+                Q(pre_prod_cmplted=0) |
+                Q(pre_prod_cmplted__isnull=True)
+            )
+            .filter(
+                Q(cbr__completed=0) |
+                Q(cbr__completed__isnull=True)
+            )
+            .select_related(
+                'cbr',
+                'cbr__buyer',
+                'cbr__merchant',
+                'cbr__mm',
+                'cbr__style',
+                'cbr__buyer_style'
+            )
+        )
+     
+        
+        merchant_id = 0
+        mm_id = 0
+
+        for plan in plans:
+
+            pending_activity_qs = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=plan.cbr_id,
+                    activity__type='pre_production',
+                    act_end_date__isnull=True
+                )                
+                .order_by(
+                    'plan_st_date',
+                    'plan_end_date'
+                )
+            )        
+
+            pending_activity = pending_activity_qs.first()
+
+            # if not pending_activity:
+            #     continue
+
+            # if (pending_activity.order_deviation or 0) < 7:
+            #     continue
+
+            cbr = plan.cbr
+
+            row = {
+                "cbr_id": cbr.id,
+                "buyer": cbr.buyer.name if cbr.buyer else "",
+                "merchant": cbr.merchant.name if cbr.merchant else "",
+                "mm": cbr.mm.name if cbr.mm else "",
+                "cbr_no": f"{cbr.style} / {cbr.cbr_no}",
+                "buyer_style_no": (
+                    cbr.buyer_style_no
+                    if cbr.buyer_style_no
+                    else (
+                        cbr.buyer_style.name
+                        if cbr.buyer_style
+                        else ""
+                    )
+                ),
+                "activity_name": pending_activity.activity.name,
+                "plan_st_date": pending_activity.plan_st_date,
+                "plan_end_date": pending_activity.plan_end_date,
+                "act_st_date": pending_activity.act_st_date,
+                "act_end_date": pending_activity.act_end_date,
+                "act_deviation": pending_activity.act_deviation,
+                "order_deviation": pending_activity.order_deviation,
+                "ex_factory_date": cbr.ex_factory_date,
+            }
+
+            if cbr.mm_id != mm_id:
+                row["show_mm"] = True
+                mm_id = cbr.mm_id
+            else:
+                row["show_mm"] = False
+
+            if cbr.merchant_id != merchant_id:
+                row["show_merchant"] = True
+                merchant_id = cbr.merchant_id
+            else:
+                row["show_merchant"] = False
 
             response_data.append(row)
 

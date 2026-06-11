@@ -20,7 +20,7 @@ from django.conf.urls.static import static
 from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
-from apps.client_user.api.planner.reports import GetTandASummaryData
+from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetTandASummaryData
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
@@ -1175,6 +1175,7 @@ urlpatterns = [
     ##Reports
 
     path('api/planner/tanda-summary/',GetTandASummaryData.as_view(),name='tanda_summary'),
+    path('api/planner/mm_delay_report/',GetMMWiseDelayStatusDataAPI.as_view(),name='mm_delay_report'),
 
     ##Reports
     ##Reports
