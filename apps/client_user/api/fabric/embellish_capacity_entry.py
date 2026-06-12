@@ -3,6 +3,7 @@ from django.db.models import F, Value, Q
 from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
+from django.utils import timezone
 
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
@@ -49,7 +50,7 @@ class GetEmblishMasterListAPI(APIView, UserMixin):
 
         try:
             data = list(
-                MesEmbellishmentMas.objects.select_related('uom')
+                MesEmbellishmentMas.objects.select_related('uom_id')
                 .filter(
                     status=1,
                     tenant_id=tenant_id
@@ -370,7 +371,7 @@ class GetEmblishCapacityViewAPI(APIView, UserMixin):
             for det in det_qs:
                 row = model_to_dict_safe(det)
                 row['name'] = det.emblish_mas.name if det.emblish_mas else None
-                row['uom']  = det.emblish_mas.uom.name if det.emblish_mas and det.emblish_mas.uom else None
+                row['uom']  = det.emblish_mas.uom_id.name if det.emblish_mas and det.emblish_mas.uom_id else None
                 emblish_list.append(row)
 
             data['emblish_list'] = emblish_list
@@ -413,7 +414,7 @@ class GetEmblishCapacityDetAPI(APIView, UserMixin):
             det_qs = MesEmblishCapacityEntryDet.objects.select_related(
                 'capacity_entry',
                 'emblish_mas',
-                'emblish_mas__uom'
+                'emblish_mas__uom_id'
             ).filter(
                 capacity_entry__month=month,
                 capacity_entry__tenant_id=tenant_id,
@@ -428,13 +429,13 @@ class GetEmblishCapacityDetAPI(APIView, UserMixin):
                     'plannedqty':       det.month_capacity if det.month_capacity > 0 else 1,
                     'pre_allotted_qty': det.allotted_capacity,
                     'name':             det.emblish_mas.name if det.emblish_mas else '',
-                    'uom':              det.emblish_mas.uom.name
-                                        if det.emblish_mas and det.emblish_mas.uom else '',
+                    'uom':              det.emblish_mas.uom_id.name
+                                        if det.emblish_mas and det.emblish_mas.uom_id else '',
                 })
 
             # ── Fallback — no entry exists for this month ────────────
             if not data:
-                fallback_qs = MesEmbellishmentMas.objects.select_related('uom').filter(
+                fallback_qs = MesEmbellishmentMas.objects.select_related('uom_id').filter(
                     id__in=id_list,
                     tenant_id=tenant_id
                 )
@@ -444,7 +445,7 @@ class GetEmblishCapacityDetAPI(APIView, UserMixin):
                         'plannedqty':       0,
                         'pre_allotted_qty': 0,
                         'name':             em.name,
-                        'uom':              em.uom.name if em.uom else '',
+                        'uom':              em.uom_id.name if em.uom_id else '',
                     }
                     for em in fallback_qs
                 ]
