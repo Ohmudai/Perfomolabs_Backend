@@ -4,7 +4,7 @@ from django.db import connection, transaction
 from django.db.models import Max, F, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-
+from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
@@ -23,6 +23,7 @@ from apps.client_user.models.Common.marketing_manager_mas import MarketingManage
 from django.db.models import Q
 from apps.client_user.models.Common.fabric_type import FabricTypeMas
 from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
+from apps.client_user.models.Common import UomMas
 
 # Import models for PO entry tables
 from apps.client_user.models.fabric.cbr_po_sizewise import (
@@ -426,31 +427,69 @@ class OrderEntryDetailAPI(APIView, UserMixin):
             data['emplishment_name'] = ', '.join(emb_names)
 
             # ── Embellishment detail rows ─────────────────────────────────
+            capacity_map = {
+                x["emblish_mas_id"]: x
+                for x in MesEmblishCapacityEntryDet.objects.filter(
+                    tenant_id=tenant_id,
+                    capacity_entry__month=data["month"]
+                ).values(
+                    "emblish_mas_id",
+                    "allotted_capacity",
+                    "month_capacity"
+                )
+            }
+
             emblish_qs = list(CbrEntryEmblishDet.objects.filter(
                         cbr_entry_id=pk,
                         tenant_id=tenant_id
                     ).values()
                 )
 
-            master_map = {
-                x["id"]: x
-                for x in MesEmbellishmentMas.objects.filter(
-                    tenant_id=tenant_id,
-                    status=1
-                ).values(
-                    "id",
-                    "name",
-                    "uom_id_id"
-                )
-            }
+            master_map = { x["id"]: x for x in MesEmbellishmentMas.objects.filter( tenant_id=tenant_id, status=1 ).values( "id", "name", "uom_id_id" ) } 
+            
+            uom_map = { x["id"]: x["name"] for x in UomMas.objects.filter( tenant_id=tenant_id, is_active=1 ).values("id", "name") }
 
             for row in emblish_qs:
+
                 master = master_map.get(row["emblish_mas_id"])
 
-                row["emblish_name"] = master["name"] if master else None
+                row["name"] = master["name"] if master else None
                 row["uom_id"] = master["uom_id_id"] if master else None
+                row["uom"] = uom_map.get(row["uom_id"])
 
-            data["emblish_list"] = emblish_qs           
+                # Capacity details
+                capacity = capacity_map.get(row["emblish_mas_id"], {})
+
+                plannedqty = capacity.get("month_capacity") or 1
+                allotted_capacity = capacity.get("allotted_capacity") or 0
+
+                row["plannedqty"] = plannedqty
+                row["allotted_capacity"] = allotted_capacity
+
+                # PHP:
+                # pre_order_tot_qty = order_tot_qty
+                row["pre_order_tot_qty"] = row.get("order_tot_qty", 0)
+
+                # PHP:
+                # allotted_capacity - order_tot_qty
+                row["pre_allotted_qty"] = (
+                    allotted_capacity - row.get("order_tot_qty", 0)
+                )
+
+                # PHP:
+                # round((($pre_allotted_qty + order_tot_qty) / plannedqty) * 100)
+                row["allotted_per"] = round(
+                    (
+                        (
+                            row["pre_allotted_qty"]
+                            + row.get("order_tot_qty", 0)
+                        )
+                        / plannedqty
+                    ) * 100
+                ) if plannedqty else 0
+
+            data["emblish_list"] = emblish_qs
+
 
             po_ids = list(
                 CbrPoDetails.objects.filter(
@@ -725,6 +764,8 @@ def _add_allotted_capacity(month, emblish_mas_id, order_tot_qty, tenant_id):
     """
     Update allotted capacity for the given month + embellishment, scoped to tenant.
     """
+
+    print(month, emblish_mas_id, order_tot_qty, tenant_id)
     if not month or not emblish_mas_id:
         return
 
@@ -734,14 +775,23 @@ def _add_allotted_capacity(month, emblish_mas_id, order_tot_qty, tenant_id):
         return
 
     MesEmblishCapacityEntryDet.objects.filter(
-        capacity_entry_id=entry.id,
-        emblish_mas_id=emblish_mas_id,
-        tenant_id=tenant_id,
-    ).update(
-        allotted_capacity=F('allotted_capacity') + order_tot_qty,
-        bal_capacity     =F('month_capacity') - (F('allotted_capacity') + order_tot_qty),
-        updated_time     =timezone.now(),
-    )
+    capacity_entry_id=entry.id,
+    emblish_mas_id=emblish_mas_id,
+    tenant_id=tenant_id,
+).update(
+    allotted_capacity=
+        Coalesce(F('allotted_capacity'), Value(0)) + order_tot_qty,
+
+    bal_capacity=
+        Coalesce(F('month_capacity'), Value(0))
+        - (
+            Coalesce(F('allotted_capacity'), Value(0))
+            + order_tot_qty
+        ),
+
+    updated_time=timezone.now(),
+)
+   
 
 
 # =====================================================
