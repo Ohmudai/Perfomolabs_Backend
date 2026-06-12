@@ -20,7 +20,7 @@ class MesEmblishCapacityEntryDet(models.Model):
         db_column='emblish_mas_id'
     )
     pd_capacity = models.IntegerField()
-    month_capacity = models.IntegerField()
+    month_capacity = models.BigIntegerField()
     allotted_capacity = models.IntegerField(null=True, blank=True)
     bal_capacity = models.IntegerField(null=True, blank=True)
 
