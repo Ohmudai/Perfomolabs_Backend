@@ -116,7 +116,7 @@ class StartTaskViaQr(APIView, UserMixin):
             save_id = post_data.get('id')
             complete_date =   post_data.get('completed_date') if bool(post_data.get('completed_date')) else  timezone.now()
 
-            preActData = PlanUserDet.objects.filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id= post_data.get('src_activity_id'), color_id= post_data.get('color_id') ).exclude( activity__type='sourcing' ).values( 'src_activity_id','act_st_date','act_end_date', 'activity__name')
+            preActData = PlanUserDet.objects.filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id= post_data.get('src_activity_id'), color_id= post_data.get('color_id') ).exclude(activity__type='sourcing' ).values( 'src_activity_id','act_st_date','act_end_date', 'activity__name')
 
             current_act_src_delay = PlPlanEntryDet.objects.values('source_delay').filter(plan_mas_id = post_data.get('plan_mas_id'), activity_id =  post_data.get('activity_id')).first()
             
@@ -133,8 +133,9 @@ class StartTaskViaQr(APIView, UserMixin):
 
                         some_src_not_started = True
                         act_name = pre['activity__name']
+
                  
-                    if pre['act_end_date'] == None and current_act_src_delay['source_delay'] == '0':
+                    if pre['act_end_date'] == None and current_act_src_delay['source_delay'] == 0:
 
                         some_src_not_finished = True
                         act_name = pre['activity__name']
@@ -345,7 +346,7 @@ class RejectTaskViaQr(APIView, UserMixin):
 
                         some_src_not_started = True
                 
-                    if pre['act_end_date'] == None and current_act_src_delay['source_delay'] == '0':
+                    if pre['act_end_date'] == None and current_act_src_delay['source_delay'] == 0:
 
                         some_src_not_finished = True
                 else :
