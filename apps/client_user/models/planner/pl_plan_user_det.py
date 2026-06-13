@@ -11,7 +11,8 @@ class PlanUserDet(models.Model):
     cbr                  = models.ForeignKey(CbrEntry,       on_delete=models.CASCADE, related_name='plan_user_details')
     user                 = models.ForeignKey(User,          on_delete=models.CASCADE, related_name='plan_user_details')
     eligible_user        = models.ForeignKey(User,          on_delete=models.CASCADE, related_name='plan_eligible_user_details')
-    activity             = models.ForeignKey(ActivityMas,    on_delete=models.CASCADE, related_name='plan_user_details')
+    activity             = models.ForeignKey(ActivityMas,    on_delete=models.CASCADE, related_name='plan_user_details')    
+    sequence     = models.IntegerField(null=True, blank=True)
     src_activity         = models.ForeignKey(
         ActivityMas,
         on_delete    = models.SET_NULL,

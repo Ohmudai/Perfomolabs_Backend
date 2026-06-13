@@ -61,12 +61,13 @@ CORS_ALLOWED_ORIGINS = [
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
     "http://localhost:65080",
-    "http://localhost:50401"
+    "http://localhost:49676"
     
 ]
 
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'authorization',
+    'x-tenant-id'
 ]
 
 CORS_ALLOW_CREDENTIALS = True

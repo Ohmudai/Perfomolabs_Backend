@@ -30,11 +30,15 @@ from apps.client_user.utils.task_helpers import (
 )
 
 
-class getTaskMasList(APIView):
+class getTaskMasList(APIView, UserMixin):
 
     def post(self, request):
+          
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
-        queryset = PlPlanEntryMas.objects.all().order_by('id')
+        queryset = PlPlanEntryMas.objects.filter(tenant_id = tenant_id).order_by('id')
         
         # search =  request.POST.get('search')
 

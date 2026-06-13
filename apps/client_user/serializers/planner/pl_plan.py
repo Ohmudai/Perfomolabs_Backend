@@ -205,8 +205,7 @@ class TaskCompletionSerializer(serializers.ModelSerializer):
 
 
     def get_act_list(self, obj):
-        queryset = obj.user_details.filter(
-            activity__type = 'pre_production'
-        )
+        print(obj)
+        queryset = obj.user_details.filter(activity__type = 'pre_production').order_by('sequence')
 
         return PlanUserDetSerializer(queryset, many=True).data
