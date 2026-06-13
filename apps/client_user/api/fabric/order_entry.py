@@ -836,6 +836,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                 buyer_ex_fac_dt = post_data.get('ex_factory_date')
                 po_no           = item.get('po_no',          '')
                 po_ex_fac_dt    = clean_date(item.get('po_ex_fac_dt') or item.get('delivery_date'))
+                destination      = item.get('destination',     '')
                 buyer_name      = item.get('buyer_name',     '')
                 buyer_id        = clean_int(item.get('buyer_id'))
                 style_no        = item.get('style_no',       '')
@@ -847,6 +848,7 @@ class UpdatePOEntryAPI(APIView, UserMixin):
                 po_defaults = dict(
                     buyer_ord_no   =buyer_ord_no,
                     buyer_ord_dt   =buyer_ord_dt,
+                    destination   =destination,
                     buyer_ex_fac_dt=buyer_ex_fac_dt,
                     po_no          =po_no,
                     po_ex_fac_dt   =po_ex_fac_dt,
@@ -1068,6 +1070,8 @@ class GetPOEntryAPI(APIView, UserMixin):
             for item in po_items:
 
                 po_id = item['id']
+
+                item['qty'] = item['total_ord_qty']
 
                 colors = list(
                     CbrPoClrwise.objects
