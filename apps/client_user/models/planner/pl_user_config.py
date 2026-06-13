@@ -8,8 +8,8 @@ class PlUserConfigModel(models.Model):
 
     id = models.AutoField(primary_key=True)
 
-    res_ids = models.CharField(max_length=150)
-    instant_team_ids = models.CharField(max_length=150)
+    res_ids = models.CharField(max_length=150,blank=True)
+    instant_team_ids = models.CharField(max_length=150, blank=True)
     pl_admin = models.BooleanField(default=True) 
     
     created_by = models.IntegerField(null=True, blank=True)
