@@ -42,11 +42,15 @@ class UserMixin:
         """
         Returns admin user or raises exception with error response
         """
+        tenant_id = request.headers.get("X-Tenant-ID")
+        if tenant_id:
+            return tenant_id, None
+
         user, error_response = self.get_user(request)
         if error_response:
             return None, error_response
+
         return user.tenant_id, None
-    
     def get_current_user(self, request):
         """
         Returns admin user or raises exception with error response

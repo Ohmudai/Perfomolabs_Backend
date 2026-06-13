@@ -286,7 +286,6 @@ class TenantListCreateAPI(APIView, UserMixin):
 
         try:
             tenants = Tenant.objects.filter(
-                tenant_id= admin_user.tenant_id,
                 deleted_at__isnull=True
             ).order_by('-id')
 
@@ -372,7 +371,6 @@ class TenantDetailAPI(APIView,UserMixin):
         try:
             return Tenant.objects.get(
                 pk=pk,
-                tenant_id= admin_user.tenant_id,
                 deleted_at__isnull=True
             )
         except Tenant.DoesNotExist:
