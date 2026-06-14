@@ -9,6 +9,11 @@ from apps.client_user.models.fabric.order_entry import CbrEntry
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.Common.activity_mas import ActivityMas
+from django.db.models import Count, Sum
+from django.db.models import F, Value
+from django.db.models.functions import Concat
+from django.db.models import F, Value, CharField
+from django.db.models.functions import Concat, Cast
 
 
 class GetTandASummaryData(APIView, UserMixin):
@@ -366,6 +371,43 @@ class GetOrderProgressData(APIView, UserMixin):
 
         response_data = []
 
+       
+
+        summary = CbrEntry.objects.aggregate(
+            total_cbr_count=Count('id'),
+            total_order_value=Sum('order_value')
+        )
+
+        summary['total_order_value_cr'] = round(
+            (summary['total_order_value'] or 0) / 10000000,
+            2
+        )
+
+
+
+        all_order_details = list(
+            CbrEntry.objects.annotate(
+                display_cbr_no=Concat(
+                    F('style__name'),
+                    Value(' / '),
+                    Cast('cbr_no', CharField()),
+                    output_field=CharField()
+                )
+            ).values(
+                'id',
+                'display_cbr_no',
+                'order_qty',
+                'order_value',
+                'buyer__name',
+                'buyer_style__name',
+                'style_type__name',
+                'merchant__name',
+                'mm__name',
+                'cmp__name',
+                'ex_factory_date',
+            )
+        )
+
         for plan in plans:
 
             cbr = (
@@ -447,11 +489,13 @@ class GetOrderProgressData(APIView, UserMixin):
         return api_response(
             'false',
             total_count,
-            '',
+            'success',
             '',
             {
                 "data": response_data,
-                "total": total_count
+                "total": total_count,
+                "summary": summary,
+                "all_order_details": all_order_details,
             },
             '',
             200

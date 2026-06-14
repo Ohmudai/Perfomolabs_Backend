@@ -209,7 +209,7 @@ from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUs
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI, GetITemplateSB
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
 from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
-from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry
+from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler,UpdateInstantActivityStatus
 from core.api.export_api import CompanyDatabaseExportAPIView
 
 # Karthii-planner
@@ -1184,6 +1184,15 @@ urlpatterns = [
     ##Reports
     ##Reports
     ##Reports
+
+    ##Scheduler
+    ##Scheduler
+
+    path('api/planner/scheduler_for_tna/',UpdateTasksInScheduler.as_view(),name='scheduler_tanda'),
+    path('api/planner/scheduler_for_instant_tasks/',UpdateInstantActivityStatus.as_view(),name='scheduler_instant'),
+
+    ##Scheduler
+    ##Scheduler
 
 ]
 if settings.DEBUG:

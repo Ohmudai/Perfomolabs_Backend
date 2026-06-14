@@ -7,6 +7,8 @@ from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.planner.pl_company_config import PlCmpConfigModel
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from datetime import date, timedelta
+from datetime import timedelta
+from django.utils import timezone
 
 # services/common_service.py
 from django.db.models import Max
@@ -250,3 +252,65 @@ def update_status_for_task(plan_mas_id) :
     return True
 
 
+
+def update_all_task_status(tenant_id):
+
+    today = timezone.now().date()
+
+    records = (
+        PlUserInstantDetModel.objects
+        .filter( tenant_id=tenant_id,activity__type='pre_production')
+        .values(
+            'id',
+            'plan_st_date',
+            'plan_end_date',
+            'act_st_date',
+            'act_end_date'
+        )
+    )
+
+    for data in records:
+
+        status = ""
+
+        # Started
+        if data['act_st_date']:
+
+            # Completed
+            if data['act_end_date']:
+
+                plan_end = data['plan_end_date']
+                act_end = data['act_end_date']
+
+                if act_end <= plan_end + timedelta(days=3):
+                    status = "OnTime Completed"
+                else:
+                    status = "Delay Completed"
+
+            # Started but not completed
+            else:
+
+                plan_end = data['plan_end_date']
+
+                if today < plan_end:
+                    status = "Upcoming"
+                elif today <= plan_end + timedelta(days=3):
+                    status = "Today"
+                else:
+                    status = "Delay"
+
+        # Not started
+        else:
+
+            plan_start = data['plan_st_date']
+
+            if today < plan_start:
+                status = "Upcoming"
+            elif today <= plan_start + timedelta(days=3):
+                status = "Today"
+            else:
+                status = "Delay"
+
+        PlUserInstantDetModel.objects.filter(id=data['id']).update(
+            status=status
+        )

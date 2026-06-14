@@ -7,6 +7,7 @@ from django.db.models import Q
 from core.mixins.user_mixin import UserMixin
 from django.utils import timezone
 from apps.client_user.services.raw_query_service import RawQueryService
+from apps.client_user.services.instant_task_service import update_all_task_status
 import json
 
 from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDetModel
@@ -15,6 +16,7 @@ from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.planner.pl_activity_rej_det import PlActivityRejDet
 from apps.client_user.models.planner.pl_activity_entry import PlActivityEntry
+from apps.client_user.models.planner.pl_plan_mas import PlPlanResponsibilityDet,PlPlanEntryDet,PlPlanEntryMas
 
 
 from apps.client_user.serializers.planner.pl_instant_template import GetUserDataSerializer 
@@ -31,7 +33,7 @@ from core.services.api_response import api_response
 from apps.client_user.services.instant_task_service import get_max_task_no, update_task_status, update_status_for_task
 
 from django.db.models.expressions import RawSQL
-
+from apps.client_user.utils.task_helpers import update_status_bulk,update_act_deviation_bulk
 
 class GeMainTaskInfo(APIView, UserMixin):
     
@@ -393,3 +395,92 @@ class GetUserForRes(APIView, UserMixin):
         serializer = GetUserDataSerializer(queryset, many=True)
 
         return api_response('false','', '','', serializer.data,'',200)
+    
+
+class UpdateTasksInScheduler(APIView, UserMixin):
+
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
+
+        try:
+            # Get all plan entries
+            plan_mas_list = PlPlanEntryMas.objects.filter(
+                tenant_id=tenant_id
+            )
+
+            for plan in plan_mas_list:
+                update_status_bulk(plan.id)
+                update_act_deviation_bulk(plan.id)
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Tasks updated successfully',
+                '',
+                '',
+                200
+            )
+
+        except Exception as e:
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                '',
+                500
+            )
+        
+class UpdateInstantActivityStatus(APIView, UserMixin):
+
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response(
+                'false',
+                1,
+                'error',
+                'Tenant identification failed',
+                '',
+                ''
+            )
+
+        try:
+
+            update_all_task_status(tenant_id)
+
+            return api_response(
+                'true',
+                0,
+                'success',
+                'Instant activity statuses updated successfully',
+                '',
+                '',
+                200
+            )
+
+        except Exception as e:
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                '',
+                500
+            )
