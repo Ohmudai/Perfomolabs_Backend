@@ -17,7 +17,8 @@ class UserConfigSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
-    reporting_to = serializers.CharField(
+    reporting_to = serializers.CharField(  allow_null=True,
+    required=False,
     source='reporting_to_id' )
     class Meta:
         model = PlUserConfigModel

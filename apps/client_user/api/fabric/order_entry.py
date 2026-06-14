@@ -346,6 +346,7 @@ class OrderEntryListAPI(APIView, UserMixin):
                     Q(style__name__icontains=search) |
                     Q(mm__name__icontains=search) |
                     Q(merchant__name__icontains=search) |
+                    Q(buyer_style__name__icontains=search) |
                     Q(buyer__name__icontains=search)
                 )
 

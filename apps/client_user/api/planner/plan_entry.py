@@ -528,6 +528,7 @@ class AddPlanningAPI(APIView, UserMixin):
                             'act_st_date':       act_st_date,
                             'act_end_date':      act_end_date,
                             'completed':         completed,
+                            'sequence':          act['sequence'],
                             **ts_fields(),
                         }
 

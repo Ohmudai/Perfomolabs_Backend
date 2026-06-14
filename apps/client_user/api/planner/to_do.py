@@ -89,8 +89,8 @@ class GetToDoListAPI(APIView,UserMixin):
 
         # getting reporing users
 
-        reporting_users = PlUserConfigModel.objects.filter(reporting_to=current_user_id).values_list('user_id', flat=True)
-        admin = PlUserConfigModel.objects.get(user_id=current_user_id).pl_admin
+        reporting_users = PlUserConfigModel.objects.filter(reporting_to=current_user_id,tenant_id = tenant_id).values_list('user_id', flat=True)
+        admin = PlUserConfigModel.objects.get(user_id=current_user_id,tenant_id = tenant_id).pl_admin
 
         if admin == True :
             
