@@ -1120,7 +1120,7 @@ class GetPOEntryAPI(APIView, UserMixin):
                 '',
                 '',
                 data,
-                data
+                '',
             )
 
         except Exception as e:
