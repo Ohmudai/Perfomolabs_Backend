@@ -771,11 +771,69 @@ class GetOrderProgressMom(APIView, UserMixin):
             PlOrderProgressMom.objects
             .filter(
                 tenant_id=tenant_id,
+                cbr_id=cbr_id,
+                type= 'tanda',
+            )
+            .select_related('user')
+            .annotate(
+                user_name=F('user__first_name')
+            )
+            .order_by('-date', '-id')
+        )
+
+        data = []
+
+        for mom in mom_list:
+
+            data.append({
+                "id": mom.id,
+                "date": mom.date,
+                "user_name": mom.user_name,
+                "type": mom.type,
+                "notes": mom.notes,
+                "created_time": mom.created_time
+            })
+
+        return api_response(
+            'true',
+            len(data),
+            '',
+            '',
+            data,
+            '',
+            200
+        )
+    
+class GetOrderProgressMomAll(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        cbr_id = request.data.get("cbr_id")
+
+        if not cbr_id:
+            return api_response(
+                'false',
+                0,
+                'error',
+                'CBR ID is required',
+                '',
+                '',
+                400
+            )
+
+        mom_list = (
+            PlOrderProgressMom.objects
+            .filter(
+                tenant_id=tenant_id,
                 cbr_id=cbr_id
             )
             .select_related('user')
             .annotate(
-                user_name=F('user__username')
+                user_name=F('user__first_name')
             )
             .order_by('-date', '-id')
         )
