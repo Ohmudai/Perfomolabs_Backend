@@ -665,10 +665,10 @@ def build_responsibility_det(plan_id, tenant_id):
     return result
 
 
-def build_all_activity(resp_cache=None):
+def build_all_activity(resp_cache=None,tenant_id=0):
     all_acts = list(
         ActivityMas.objects
-        .filter(status=1)
+        .filter(status=1,tenant_id=tenant_id)
         .order_by('name')
     )
 
@@ -829,6 +829,7 @@ class GetPlanningAPI(APIView, UserMixin):
             })
 
         responsibility_det = build_responsibility_det(plan_id, tenant_id)
+        product_config = get_product_config(tenant_id)
 
         data = {
             'id':                      plan.id,
@@ -856,7 +857,8 @@ class GetPlanningAPI(APIView, UserMixin):
             'price':                   cbr.price,
             'template_activity_det':   template_activity_det,
             'responsibility_det':      responsibility_det,
-            'all_activity':            build_all_activity(resp_cache),
+            'product_config':          product_config,
+            'all_activity':            build_all_activity(resp_cache,tenant_id),
             'holidays':                [],
             'cbr_img_url':             cbr.cbr_img_url,
             'weekly_holiday':          '',
