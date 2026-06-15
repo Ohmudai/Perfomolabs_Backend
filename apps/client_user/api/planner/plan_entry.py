@@ -1515,3 +1515,91 @@ class ListPlanEntryAPI(APIView, UserMixin):
             'data':  data,
             'total': total_count,
         }, '')
+
+class GetActivitySrcDateAPI(APIView, UserMixin):
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response(
+                'false', 1, 'error',
+                'Tenant identification failed', '', ''
+            )
+
+        postdata = request.data
+
+        res_ids = postdata.get('res_ids', [])
+        cmp_id = postdata.get('cmp_id')
+
+        # Responsibility Name Cache
+        resp_cache = {
+            r.id: r.name
+            for r in ResponsibilityMas.objects.filter(id__in=res_ids)
+        }
+
+        result = []
+
+        for responsible_id in res_ids:
+
+            users_qs = (
+                PlUserConfigModel.objects
+                .select_related('user')
+                .extra(
+                    where=["FIND_IN_SET(%s, pl_user_config.res_ids)"],
+                    params=[responsible_id]
+                )
+                .filter(
+                    tenant_id=tenant_id,
+                    user__status_id=1
+                )
+            )
+
+            # Equivalent of:
+            # FIND_IN_SET(cmp_id, allowed_cmp_id)
+            if cmp_id:
+                users_qs = users_qs.extra(
+                    where=["FIND_IN_SET(%s, allowed_cmp_id)"],
+                    params=[cmp_id]
+                )
+
+            users_qs = users_qs.order_by(
+                'user__first_name',
+                'user__last_name'
+            )
+
+            res_users = [
+                {
+                    "value": user.user.user_id,
+                    "name": f"{user.user.first_name} {user.user.last_name}".strip()
+                }
+                for user in users_qs
+            ]
+
+            row = {
+                "responsible_id": responsible_id,
+                "responsiblity_name": resp_cache.get(
+                    responsible_id, ''
+                ),
+                "res_users": res_users
+            }
+
+            # Auto assign if only one user exists
+            if len(res_users) == 1:
+                row["user_id"] = res_users[0]["value"]
+
+            result.append(row)
+
+        return api_response(
+            'false',
+            0,
+            'success',
+            '',
+            {
+                'responsibility_det': result
+            },
+            ''
+        )

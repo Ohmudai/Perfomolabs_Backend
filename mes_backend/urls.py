@@ -76,7 +76,7 @@ from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.client_user.api.planner.to_do import GetToDoListAPI
 from apps.client_user.api.planner.activity import getTaskMasList , GetPlanCompData, GetActivityInfoAPI
 from apps.client_user.api.planner.sample_cost import PlSampleCostEntryAPI,PlSampleCostEntryListAPI,PlSampleCostEntryDetailAPI,PlSampleCostEntryViewAPI
-from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
+from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI,GetActivitySrcDateAPI
 
 from apps.maintanance.api.asset_api import (
      AssetListCreateAPI, AssetDetailAPI,
@@ -1145,6 +1145,8 @@ urlpatterns = [
     path("api/pl_clone_cbr_sb/",                     PlCloneCbrSBForPlanAPI.as_view()),
     path("api/plan/cbr_det/<int:cbr_id>/",           GetCbrDetAPI.as_view()),
     path("api/pl_template_sb_plan/",                 PlTemplateSBForPlanAPI.as_view()),
+    path("api/pl_get_activity_src_date/",            GetActivitySrcDateAPI.as_view()
+),
     path('api/template_activity/<int:template_id>/<int:fin_year>/<int:cbr_id>/', GetTemplateActivityAPI.as_view(), name='get-template-activity'),
     path('api/planning/save/', AddPlanningAPI.as_view(), name='add-planning'),
 
