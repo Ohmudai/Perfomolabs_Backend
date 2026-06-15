@@ -665,10 +665,10 @@ def build_responsibility_det(plan_id, tenant_id):
     return result
 
 
-def build_all_activity(resp_cache=None):
+def build_all_activity(resp_cache=None,tenant_id=0):
     all_acts = list(
         ActivityMas.objects
-        .filter(status=1)
+        .filter(status=1,tenant_id=tenant_id)
         .order_by('name')
     )
 
@@ -829,6 +829,7 @@ class GetPlanningAPI(APIView, UserMixin):
             })
 
         responsibility_det = build_responsibility_det(plan_id, tenant_id)
+        product_config = get_product_config(tenant_id)
 
         data = {
             'id':                      plan.id,
@@ -856,7 +857,8 @@ class GetPlanningAPI(APIView, UserMixin):
             'price':                   cbr.price,
             'template_activity_det':   template_activity_det,
             'responsibility_det':      responsibility_det,
-            'all_activity':            build_all_activity(resp_cache),
+            'product_config':          product_config,
+            'all_activity':            build_all_activity(resp_cache,tenant_id),
             'holidays':                [],
             'cbr_img_url':             cbr.cbr_img_url,
             'weekly_holiday':          '',
@@ -1385,6 +1387,7 @@ class ListPlanEntryAPI(APIView, UserMixin):
         if error:
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
+    
         postdata = request.data
         user_id  = request.user.user_id if request.user.is_authenticated else None
 
@@ -1460,22 +1463,15 @@ class ListPlanEntryAPI(APIView, UserMixin):
         data = []
         for plan in queryset:
             cbr = plan.cbr
+            
+            config = PlCmpConfigModel.objects.filter(cmp_id = cbr.cmp_id, tenant_id=tenant_id).values('first_activity_id').first()
+
+            first_activity_id  = config['first_activity_id'] if config else None   
 
             style_name = cbr.style.name if cbr.style_id else ''
             cbr_no     = f"{style_name} / {cbr.cbr_no}"
 
-            # first_activity = first_activity_map.get(cbr.id, '')
-
-            first_activity = 1 #hardcoded
-
-            started_cnt = PlanUserDet.objects.filter(
-                plan_mas_id=plan.id,
-                tenant_id=tenant_id,
-            ).exclude(
-                activity_id=first_activity
-            ).exclude(
-                act_st_date=None
-            ).count()
+            started_cnt = PlanUserDet.objects.filter(plan_mas_id=plan.id,tenant_id=tenant_id).exclude(activity_id=first_activity_id).exclude(act_st_date=None).count()
 
             edit_flg = started_cnt == 0
 
@@ -1511,6 +1507,8 @@ class ListPlanEntryAPI(APIView, UserMixin):
                 'revised_ex_factory_date': revised_ex,
                 'edit_flg':                edit_flg,
                 'revise_flg':              revise_flg,
+                'started_cnt':              started_cnt,
+                'first_activity':              first_activity_id,
             })
 
         return api_response('false', 0, 'success', '', {

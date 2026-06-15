@@ -4,6 +4,7 @@ from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from django.utils import timezone
+from datetime import datetime
 
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
@@ -12,6 +13,9 @@ from core.mixins.user_mixin import UserMixin
 from apps.client_user.models.fabric.embellishment_mas import MesEmbellishmentMas
 from apps.client_user.models.fabric.emblish_capacity_entry import MesEmblishCapacityEntry
 from apps.client_user.models.fabric.emblish_capacity_entry_det import MesEmblishCapacityEntryDet
+
+from datetime import datetime
+
 
 import json
 
@@ -386,75 +390,170 @@ class GetEmblishCapacityViewAPI(APIView, UserMixin):
 # =====================================================
 # 6. GET EMBELLISHMENT CAPACITY DETAIL (for order/planning)
 # =====================================================
+
 class GetEmblishCapacityDetAPI(APIView, UserMixin):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
+
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+            return api_response(
+                'false',
+                1,
+                'error',
+                'Tenant identification failed',
+                '',
+                ''
+            )
 
         try:
+
             emplishment_ids_raw = request.data.get('emplishment_id', '')
-            month               = request.data.get('month', '')
+            month = request.data.get('month', '')
 
             try:
                 if isinstance(emplishment_ids_raw, list):
                     id_list = [int(i) for i in emplishment_ids_raw]
                 else:
-                    id_list = [int(i.strip()) for i in str(emplishment_ids_raw).split(',') if i.strip()]
+                    id_list = [
+                        int(i.strip())
+                        for i in str(emplishment_ids_raw).split(',')
+                        if i.strip()
+                    ]
             except ValueError:
-                return api_response('false', 1, 'error', 'Invalid emplishment_id', '', '')
+                return api_response(
+                    'false',
+                    1,
+                    'error',
+                    'Invalid emplishment_id',
+                    '',
+                    ''
+                )
 
             if not id_list or not month:
-                return api_response('false', 1, 'error', 'emplishment_id and month are required', '', '')
+                return api_response(
+                    'false',
+                    1,
+                    'error',
+                    'emplishment_id and month are required',
+                    '',
+                    ''
+                )
+            
+             
 
-            # ── Primary query ────────────────────────────────────────
-            det_qs = MesEmblishCapacityEntryDet.objects.select_related(
-                'capacity_entry',
-                'emblish_mas',
-                'emblish_mas__uom_id'
-            ).filter(
-                capacity_entry__month=month,
-                capacity_entry__tenant_id=tenant_id,
-                tenant_id=tenant_id,
-                emblish_mas_id__in=id_list
+            month_date = datetime.strptime(month, "%Y-%m-%d").date()
+
+            det_qs = (
+                MesEmblishCapacityEntryDet.objects
+                .select_related(
+                    'capacity_entry',
+                    'emblish_mas',
+                    'emblish_mas__uom_id'
+                )
+                .filter(
+                    tenant_id=tenant_id,
+                    capacity_entry__tenant_id=tenant_id,
+                    emblish_mas_id__in=id_list
+                )
+                .extra(
+                    where=["emblish_capacity_entry.month = %s"],
+                    params=[str(month_date)]  # "2026-06-01" → properly quoted in SQL
+                )
             )
 
             data = []
+
             for det in det_qs:
+
+                plannedqty = (
+                    det.month_capacity
+                    if det.month_capacity and det.month_capacity > 0
+                    else 1
+                )
+
+                allotted_capacity = det.allotted_capacity or 0
+
                 data.append({
-                    'emblish_mas_id':   det.emblish_mas_id,
-                    'plannedqty':       det.month_capacity if det.month_capacity > 0 else 1,
-                    'pre_allotted_qty': det.allotted_capacity,
-                    'name':             det.emblish_mas.name if det.emblish_mas else '',
-                    'uom':              det.emblish_mas.uom_id.name
-                                        if det.emblish_mas and det.emblish_mas.uom_id else '',
+                    "emblish_mas_id": det.emblish_mas_id,
+
+                    # PHP fields
+                    "plannedqty": plannedqty,
+                    "pre_allotted_qty": allotted_capacity,
+
+                    # Additional useful fields
+                    "allotted_capacity": allotted_capacity,
+                    "pre_order_tot_qty": 0,
+                    "allotted_per": 0,
+
+                    # Master fields
+                    "name": (
+                        det.emblish_mas.name
+                        if det.emblish_mas
+                        else ''
+                    ),
+                    "uom": (
+                        det.emblish_mas.uom_id.name
+                        if det.emblish_mas
+                        and det.emblish_mas.uom_id
+                        else ''
+                    )
                 })
 
-            # ── Fallback — no entry exists for this month ────────────
+            # Fallback (same as PHP)
             if not data:
-                fallback_qs = MesEmbellishmentMas.objects.select_related('uom_id').filter(
-                    id__in=id_list,
-                    tenant_id=tenant_id
-                )
-                data = [
-                    {
-                        'emblish_mas_id':   em.id,
-                        'plannedqty':       0,
-                        'pre_allotted_qty': 0,
-                        'name':             em.name,
-                        'uom':              em.uom_id.name if em.uom_id else '',
-                    }
-                    for em in fallback_qs
-                ]
 
-            return api_response('false', 0, '', '', data, '')
+                fallback_qs = (
+                    MesEmbellishmentMas.objects
+                    .select_related('uom_id')
+                    .filter(
+                        tenant_id=tenant_id,
+                        status=1,
+                        id__in=id_list
+                    )
+                )
+
+                data = []
+
+                for emb in fallback_qs:
+                    data.append({
+                        "emblish_mas_id": emb.id,
+                        "plannedqty": 0,
+                        "pre_allotted_qty": 0,
+                        "allotted_capacity": 0,
+                        "pre_order_tot_qty": 0,
+                        "allotted_per": 0,
+                        "name": emb.name,
+                        "uom": (
+                            emb.uom_id.name
+                            if emb.uom_id
+                            else ''
+                        )
+                    })
+
+            return api_response(
+                'false',
+                0,
+                '',
+                '',
+                data,
+                ''
+            )
 
         except Exception as e:
-            import traceback; print(traceback.format_exc())
-            return api_response('false', 1, 'error', str(e), '', '')
+            import traceback
+            print(traceback.format_exc())
+
+            return api_response(
+                'false',
+                1,
+                'error',
+                str(e),
+                '',
+                ''
+            )
 
 
 # =====================================================

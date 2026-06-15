@@ -9,6 +9,14 @@ from apps.client_user.models.fabric.order_entry import CbrEntry
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.Common.activity_mas import ActivityMas
+from django.db.models import Count, Sum
+from django.db.models import F, Value
+from django.db.models.functions import Concat
+from django.db.models import F, Value, CharField
+from django.db.models.functions import Concat, Cast
+from apps.client_user.services.instant_task_service import get_color_css
+from django.utils import timezone
+from apps.client_user.models.planner.pl_order_progress_mom import PlOrderProgressMom
 
 
 class GetTandASummaryData(APIView, UserMixin):
@@ -366,6 +374,43 @@ class GetOrderProgressData(APIView, UserMixin):
 
         response_data = []
 
+       
+
+        summary = CbrEntry.objects.aggregate(
+            total_cbr_count=Count('id'),
+            total_order_value=Sum('order_value')
+        )
+
+        summary['total_order_value_cr'] = round(
+            (summary['total_order_value'] or 0) / 10000000,
+            2
+        )
+
+
+
+        all_order_details = list(
+            CbrEntry.objects.annotate(
+                display_cbr_no=Concat(
+                    F('style__name'),
+                    Value(' / '),
+                    Cast('cbr_no', CharField()),
+                    output_field=CharField()
+                )
+            ).values(
+                'id',
+                'display_cbr_no',
+                'order_qty',
+                'order_value',
+                'buyer__name',
+                'buyer_style__name',
+                'style_type__name',
+                'merchant__name',
+                'mm__name',
+                'cmp__name',
+                'ex_factory_date',
+            )
+        )
+
         for plan in plans:
 
             cbr = (
@@ -447,11 +492,13 @@ class GetOrderProgressData(APIView, UserMixin):
         return api_response(
             'false',
             total_count,
-            '',
+            'success',
             '',
             {
                 "data": response_data,
-                "total": total_count
+                "total": total_count,
+                "summary": summary,
+                "all_order_details": all_order_details,
             },
             '',
             200
@@ -492,6 +539,32 @@ class GetOrderProgressTandAData(APIView, UserMixin):
                 )
             )
 
+            total_act = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=cbr_id,
+                    activity__type='pre_production'
+                )
+                .count()
+            )
+
+            completed = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=cbr_id,
+                    activity__type='pre_production',
+                    completed=1
+                )
+                .count()
+            )
+
+            tna_comp_perc = (
+                round((completed / total_act) * 100, 2)
+                if total_act > 0 else 0
+            )
+
             # -----------------------
             # Header Data
             # -----------------------
@@ -513,7 +586,8 @@ class GetOrderProgressTandAData(APIView, UserMixin):
                 else cbr.ex_factory_date,
                 "ord_rec_date": cbr.ord_rec_date,
                 "order_qty": cbr.order_qty,
-                "price": cbr.price
+                "price": cbr.price,
+                "tna_comp_perc":tna_comp_perc,
             }
 
             # -----------------------
@@ -533,7 +607,7 @@ class GetOrderProgressTandAData(APIView, UserMixin):
                 )
                 .annotate(
                     title=F('activity__name'),
-                    user_name=F('user__username')
+                    user_name=F('user__first_name')
                 )
                 .order_by('id')
             )
@@ -568,10 +642,8 @@ class GetOrderProgressTandAData(APIView, UserMixin):
                     "deviation": act.act_deviation,
                     "total_deviation": act.total_deviation,
                     "status": act.order_status,
-                    "status_css": (
-                        act.color.name
-                        if act.color else ""
-                    )
+                    "status_css": get_color_css(act.order_status)
+           
                 })
 
             response_data["total_activity_det"] = total_activity_det          
@@ -598,3 +670,135 @@ class GetOrderProgressTandAData(APIView, UserMixin):
                 '',
                 404
             )
+        
+
+class SaveOrderProgressMom(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+        
+        user_id, error = self.get_current_user(request)
+        if error:
+            return error
+
+        cbr_id = request.data.get("cbr_id")
+        notes = request.data.get("notes")
+        mom_type = request.data.get("type", "production")
+
+        if not cbr_id:
+            return api_response(
+                'false', 0, 'error',
+                'CBR ID is required',
+                '', '', 400
+            )
+
+        if not notes:
+            return api_response(
+                'false', 0, 'error',
+                'Notes are required',
+                '', '', 400
+            )
+
+        try:
+
+            cbr = CbrEntry.objects.get(
+                id=cbr_id,
+                tenant_id=tenant_id,              
+            )
+
+            # user = request.user
+
+            PlOrderProgressMom.objects.create(
+                date=timezone.now().date(),            
+                cbr=cbr,
+                type=mom_type,
+                notes=notes,
+                created_time=timezone.now(),
+                updated_time=timezone.now(),
+                created_by='',
+                updated_by='',
+                tenant_id=tenant_id,
+                user_id = user_id,
+            )
+
+            return api_response(
+                'true',
+                1,
+                'success',
+                'MOM saved successfully',
+                '',
+                '',
+                200
+            )
+
+        except CbrEntry.DoesNotExist:
+
+            return api_response(
+                'false',
+                0,
+                'error',
+                'CBR not found',
+                '',
+                '',
+                404
+            )
+        
+class GetOrderProgressMom(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        cbr_id = request.data.get("cbr_id")
+
+        if not cbr_id:
+            return api_response(
+                'false',
+                0,
+                'error',
+                'CBR ID is required',
+                '',
+                '',
+                400
+            )
+
+        mom_list = (
+            PlOrderProgressMom.objects
+            .filter(
+                tenant_id=tenant_id,
+                cbr_id=cbr_id
+            )
+            .select_related('user')
+            .annotate(
+                user_name=F('user__username')
+            )
+            .order_by('-date', '-id')
+        )
+
+        data = []
+
+        for mom in mom_list:
+
+            data.append({
+                "id": mom.id,
+                "date": mom.date,
+                "user_name": mom.user_name,
+                "type": mom.type,
+                "notes": mom.notes,
+                "created_time": mom.created_time
+            })
+
+        return api_response(
+            'true',
+            len(data),
+            '',
+            '',
+            data,
+            '',
+            200
+        )
