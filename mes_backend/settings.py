@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 from datetime import timedelta
 from corsheaders.defaults import default_headers
+from celery.schedules import crontab
 
 load_dotenv()
 
@@ -37,7 +38,9 @@ LOCAL_APPS = [
     'apps.maintanance',      
 ]
 
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS +[
+    "django_celery_beat",
+]
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware', 
@@ -60,7 +63,7 @@ CORS_ALLOWED_ORIGINS = [
     "https://dev.mes.performolabs.in",
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
-    "http://localhost:65080",
+    " http://localhost:62889",
     "http://localhost:49676"
     
 ]
@@ -133,9 +136,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-REDIS_HOST = os.getenv("REDIS_HOST", "172.28.149.153")
-REDIS_PORT = os.getenv("REDIS_PORT", 6379)
-REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "")
+
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
@@ -171,18 +172,26 @@ LOGGING = {
 }
 
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_EMAIL_USER")
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 60
 CELERY_TASK_SOFT_TIME_LIMIT = 180
 # CELERY_BROKER_URL = "redis://139.59.71.145:6379/0"
 # CELERY_RESULT_BACKEND = "redis://139.59.71.145:6379/0"
 ASGI_APPLICATION = "mes_backend.asgi.application"
-SERVER_REDIS_HOST = os.getenv("SERVER_REDIS_HOST")
-SERVER_REDIS_PORT = os.getenv("SERVER_REDIS_PORT")
-SERVER_REDIS_PASSWORD = os.getenv("SERVER_REDIS_PASSWORD")
-CELERY_BROKER_URL = f"redis://:{SERVER_REDIS_PASSWORD}@{SERVER_REDIS_HOST}:{SERVER_REDIS_PORT}/0"
-CELERY_RESULT_BACKEND = f"redis://:{SERVER_REDIS_PASSWORD}@{SERVER_REDIS_HOST}:{SERVER_REDIS_PORT}/0"
+REDIS_HOST = os.getenv("SERVER_REDIS_HOST")
+REDIS_PORT = os.getenv("SERVER_REDIS_PORT")
+REDIS_PASSWORD = os.getenv("SERVER_REDIS_PASSWORD")
+CELERY_BROKER_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/0"
+CELERY_RESULT_BACKEND = f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/0"
+
+
+CELERY_TIMEZONE = 'UTC'
+CELERY_ENABLE_UTC = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True 
+
+CELERY_TASK_TIME_LIMIT = 180     
+CELERY_TASK_SOFT_TIME_LIMIT = 60 
 
 
 CHANNEL_LAYERS = {
@@ -213,4 +222,13 @@ DO_SPACES_BUCKET=os.getenv("DO_SPACES_BUCKET")
 DO_SPACES_REGION=os.getenv("DO_SPACES_REGION")
 DO_SPACES_ENDPOINT=os.getenv("DO_SPACES_ENDPOINT")
 DO_SPACES_CDN_URL=os.getenv("DO_SPACES_CDN_URL")
-CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
+
+
+
+CELERY_BEAT_SCHEDULE = {
+    "check-subscription-every-10-seconds": {
+        "task": "core.task.subscription_notification_task.check_subscription_statuses",
+        "schedule": timedelta(seconds=10),
+    },
+}

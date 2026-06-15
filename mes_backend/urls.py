@@ -70,6 +70,7 @@ from apps.client_user.api.fabric.fab_grn import getGrnDetails, updateGrnDetails,
 from apps.client_user.api.fabric.qc_insepction import save_inspection,FabricInsepctionDetailAPI,get_inspection_init,getRackSB
 
 
+
 from apps.client_user.api.fabric.cutting import getMarkerCreation ,UpdateMarkerMas,UpdatePliesForMarker, getCuttingMarkerList, getCutPlanList, getOrderList, getOrderDetailsAndFirstMarker,getPrirityPlan, getPoNosForStyle, getPriorotyNoList, getOrderDetailsAndFirstPly, UpdatePriorityPlan, getFabRequestList, getFabRequest, UpdateFabricRequest, getStlyeSB, getPlanSB,getFabricReqSB, GmtColorSB, getlotPlanData, SaveLotPlan, getLotPlan, getLotPlanList, fabricSB, PartSb, getLayList, getLayEntry, saveBundling, getBundleList, getLayListForRecSm, SaveBundleData, getSuperMarkerketRec,PartSBForLineISsue,getBundleStkDetData
 
 from apps.client_user.api.fabric.fab_issue import getIssueSB
@@ -175,6 +176,12 @@ from apps.client_user.api.common.size_bulk_upload import SizeBulkUploadAPI
 from apps.client_user.api.common.company_bulk_upload import CompanyBulkUploadAPI
 from apps.client_user.api.common.sizegroup_bulk_upload import SizeGroupBulkUploadAPI
 from core.api.terms_popup_check_api import TermsPopupCheckAPIView
+
+from core.api.subscription_plans import SubscriptionPlanAPI
+from core.api.company_subscription import CompanySubscriptionAPI
+from core.api.user_subscription_plans import UserSubscriptionPlanAPI
+from core.api.company_subscription_plan_company_specific import UserCompanySubscriptionPlanAPI
+from core.api.subscription_notificationlog_api import NotificationlogAPI
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
@@ -1011,6 +1018,25 @@ urlpatterns = [
     path('api/responsibility_sb/',          GetResponsibilitySB.as_view()),
 
     ##Responsibility Master
+
+    ##Subscription plans admin panel API
+    path("api/admin/subscription-plans/", SubscriptionPlanAPI.as_view(), name="subscription-plan-list"),
+    path("api/admin/subscription-plans/<int:id>/", SubscriptionPlanAPI.as_view(), name="subscription-plan-detail"),
+
+##Subscription plans user  API
+    path("api/user/subscription-plans/", UserSubscriptionPlanAPI.as_view(), name="user-subscription-plan-list"),
+    path("api/user/subscription-plans/<int:id>/", UserSubscriptionPlanAPI.as_view(), name="user-subscription-plan-detail"),
+    path("api/user/company-specific-subscription-plans/<int:company_id>/", UserCompanySubscriptionPlanAPI.as_view(), name="user-subscription-plan-detail-sompany-specific"),
+
+
+    #notification log api for admin panel
+      path("api/admin/subscription-notificationlog/", NotificationlogAPI.as_view(), name="company-subscription-notificationlog"),
+
+
+
+    ##Company subscription API admin panel
+    path("api/admin/company-subscription/", CompanySubscriptionAPI.as_view(), name="company-subscription-list"),
+     path("api/admin/company-subscription/<int:id>/", CompanySubscriptionAPI.as_view(), name="company-subscription-list"),
 
     ##Activity Master
     ##Activity Master

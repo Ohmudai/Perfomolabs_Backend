@@ -38,7 +38,7 @@ class DepartmentAPI(APIView):
 
         queryset = Department.objects.filter(
             deleted_at__isnull=True
-        )
+        ).order_by('-id')
 
         if company_id:
             from core.models import Company
@@ -128,6 +128,7 @@ class DepartmentAPI(APIView):
         department.description = request.data.get("description", department.description)
         department.cost_center_code = request.data.get("cost_center_code", department.cost_center_code)
         department.is_active = request.data.get("is_active", department.is_active)
+        department.manager_id =request.data.get("manager", department.manager_id)
         department.save()
 
         return Response({"status": "success", "message": "Department updated"})

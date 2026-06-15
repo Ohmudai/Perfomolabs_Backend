@@ -116,18 +116,14 @@ class TermsPopupCheckAPIView(APIView):
 
             company_id = user.company_id
 
-            # =========================
-            # 1. GET COMPANY TERMS
-            # =========================
+            #latest terms
             latest_terms = TermsAndCondition.objects.filter(
                 company_id=company_id,
                 is_active=True,
                 deleted_at__isnull=True
             ).first()
 
-            # =========================
-            # 2. FALLBACK GLOBAL TERMS
-            # =========================
+            #fallback to global terms
             if not latest_terms:
                 latest_terms = TermsAndCondition.objects.filter(
                     terms_type="GLOBAL",
@@ -155,9 +151,7 @@ class TermsPopupCheckAPIView(APIView):
                 if existing_acceptance.version != latest_terms.version:
                     updated_terms = True
 
-            # =========================
-            # 3. CHECK ACCEPTANCE (UNIFIED)
-            # =========================
+           #check for acceptance
             already_accepted = UserTermsAcceptance.objects.filter(
                 user=user,
                 terms=latest_terms,
@@ -165,9 +159,7 @@ class TermsPopupCheckAPIView(APIView):
                 company_id=None if latest_terms.terms_type == "GLOBAL" else company_id
             ).exists()
 
-            # =========================
-            # 4. RESPONSE LOGIC
-            # =========================
+        
             if already_accepted:
                 return Response({
                     "show_popup": False,
@@ -202,18 +194,14 @@ class TermsPopupCheckAPIView(APIView):
             if not terms_id:
                 return Response({"error": "Terms ID is required"}, status=400)
 
-            # ==========================
-            # 1. COMPANY TERMS FIRST
-            # ==========================
+
             terms = TermsAndCondition.objects.filter(
                 id=terms_id,
                 company_id=company_id,
                 deleted_at__isnull=True
             ).first()
 
-            # ==========================
-            # 2. FALLBACK GLOBAL TERMS
-            # ==========================
+            #fallback to global terms
             if not terms:
                 terms = TermsAndCondition.objects.filter(
                     id=terms_id,
@@ -224,17 +212,13 @@ class TermsPopupCheckAPIView(APIView):
             if not terms:
                 return Response({"error": "Terms not found"}, status=404)
 
-            # ==========================
-            # 3. CHECK EXISTING RECORD (UNIFIED)
-            # ==========================
+            # check for existing record
             existing_record = UserTermsAcceptance.objects.filter(
                 user=user,
                 terms=terms
             ).first()
 
-            # ==========================
-            # 4. CREATE NEW IF NOT EXISTS
-            # ==========================
+            # create newif not exist
             if not existing_record:
                 UserTermsAcceptance.objects.create(
                     user=user,
@@ -247,17 +231,12 @@ class TermsPopupCheckAPIView(APIView):
                     "message": "Terms accepted successfully"
                 })
 
-            # ==========================
-            # 5. SAME VERSION CHECK
-            # ==========================
+            #verison check for accepted terms
             if existing_record.version == terms.version:
                 return Response({
                     "message": "User already accepted latest terms"
                 })
 
-            # ==========================
-            # 6. UPDATE EXISTING RECORD
-            # ==========================
             existing_record.terms = terms
             existing_record.version = terms.version
             existing_record.save()

@@ -51,7 +51,7 @@ class RoleAPI(APIView):
             })
 
         roles = list(
-            Role.objects.filter(deleted_at__isnull=True)
+            Role.objects.filter(deleted_at__isnull=True).order_by('-id')
             .values("id", "name", "company_id", "company__name", "type", "permissions")
         )
 
@@ -129,6 +129,15 @@ class RoleAPI(APIView):
         role.type = request.data.get("type", role.type)
 
         new_company = request.data.get("company_id")
+        tenant_id = (
+            Tenant.objects
+            .filter(company_id=new_company)
+            .order_by("-id")
+            .values_list("id", flat=True)
+            .first()
+        )
+        if not tenant_id:
+            return Response({"error": "Tenant not found"}, status=400)
 
         if new_company:
             if not Company.objects.filter(id=new_company).exists():

@@ -58,7 +58,7 @@ class AdminUserAPI(APIView):
                     }
         
                 )
-            users = AdminUser.objects.filter(deleted_at__isnull=True)
+            users = AdminUser.objects.filter(deleted_at__isnull=True).order_by('-admin_user_id')
             serializer = AdminUserSerializer(users, many=True)
             return Response(
                 {

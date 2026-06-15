@@ -46,7 +46,7 @@ class TermsAndConditionAPI(APIView):
                 return error_response
             queryset = TermsAndCondition.objects.filter(
                  deleted_at__isnull=True 
-                )
+                ).order_by('-id')
             
             if id:
                 queryset = queryset.filter(id=id)

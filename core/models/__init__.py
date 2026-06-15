@@ -47,6 +47,12 @@ from core.models.user_menu import UserMenuModel
 from core.models.export import ExportJob
 from core.models.api_management import ConnectionAuthModel
 
+#subscription plans
+from core.models.subscription_plans import SubscriptionPlan
+from core.models.company_subscriptions import CompanySubscription
+
+from core.models.subscription_notification_log import NotificationLog
+from core.models.subscription_cycle import SubscriptionCycle
 
 # Menu permission
 # Menu permission

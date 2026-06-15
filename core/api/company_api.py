@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework import status
 from django.utils import timezone
-from core.models import Company, Tenant
+from core.models import Company
 from core.models import Company
 from core.models.admin.admin_users import AdminUser
 from core.serializers.company_serializer import CompanySerializer
@@ -40,7 +40,7 @@ class CompanyAPI(APIView):
         if error:
             return error
 
-        queryset = Company.objects.filter(deleted_at__isnull=True)
+        queryset = Company.objects.filter(deleted_at__isnull=True).order_by('-id')
 
         if company_id:
             company = queryset.filter(id=company_id).first()
@@ -55,7 +55,7 @@ class CompanyAPI(APIView):
         return Response({"status": "success", "data": serializer.data})
     
     def post(self, request):
-        admin_user, error = self.get_admin_user(request)
+        _, error = self.get_admin_user(request)
         if error:
             return error
 
@@ -94,7 +94,6 @@ class CompanyAPI(APIView):
             tax_id=data.get("tax_id"),
             gst_no = data.get("gst_no"),
             hsn_code = data.get("hsn_code"),
-            # registration_number=data.get("registration_number"),,
             city=data.get("city"),
             state=data.get("state"),
             country=data.get("country"),
@@ -143,29 +142,15 @@ class CompanyAPI(APIView):
                     {"error": "Company with this name already exists"},
                     status=400
                 )
+        serializer = CompanySerializer(
+                company,
+                data=request.data,
+                partial=True
+            )
+        if not serializer.is_valid():
+            return Response({"error": serializer.errors}, status=400)
 
-        company.name = data.get("name", company.name)
-        company.company_type = data.get("company_type", company.company_type)
-        company.code = data.get("code", company.code)
-        company.address = data.get("address", company.address)
-        company.phone = data.get("phone", company.phone)
-        company.email = data.get("email", company.email)
-        company.website = data.get("website", company.website)
-        # company.registration_number = data.get("registration_number", company.registration_number)
-        company.tax_id = data.get("tax_id", company.tax_id)
-        company.gst_no = data.get("gst_no", company.gst_no)
-        company.hsn_code = data.get("hsn_code", company.hsn_code)
-        company.city = data.get("city", company.city)
-        company.state = data.get("state", company.state)
-        company.country = data.get("country", company.country)
-        company.pin_code = data.get("pin_code", company.pin_code)
-        company.is_primary = data.get("is_primary", company.is_primary)
-        company.logo = data.get("logo", company.logo)
-        company.favicon = data.get("favicon", company.favicon)
-
-        company.save()
-
-        serializer = CompanySerializer(company)
+        serializer.save()
 
         return Response({
             "status": "success",

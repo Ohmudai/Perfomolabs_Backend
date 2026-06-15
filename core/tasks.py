@@ -1,24 +1,31 @@
 import os
 import logging
-from celery import shared_task
 import sib_api_v3_sdk
 from sib_api_v3_sdk.rest import ApiException
+from celery import shared_task
+
+
+from core.models.subscription_notification_log import NotificationLog
 
 logger = logging.getLogger(__name__)
 
-@shared_task(
-    bind=True,
-    max_retries=3,
-    default_retry_delay=30
-)
-def send_email_task(self, subject, message, recipient_list):
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=30, name="core.tasks.send_email_task")
+def send_email_task(self, notification_log_id, subject, message, recipient_list):
+    logger.info("🔥 send_email_task ENTERED")
+    logger.info(f"Recipients: {recipient_list}")
+    logger.info(f"Subject: {subject}")
+    logger.info(f"Message: {message}")
+    # logger.info(f"Sender: {os.getenv("DEFAULT_EMAIL_USER")}")
     if not recipient_list:
         logger.error("No recipients provided")
+        _mark_failed(notification_log_id)
         return False
 
     api_key = os.getenv("BREVO_API_KEY")
     if not api_key:
         logger.error("BREVO_API_KEY missing")
+        _mark_failed(notification_log_id)
         return False
 
     try:
@@ -30,26 +37,37 @@ def send_email_task(self, subject, message, recipient_list):
         )
 
         email = sib_api_v3_sdk.SendSmtpEmail(
-            to=[{"email": email} for email in recipient_list],
-            sender={"email": os.getenv("DEFAULT_FROM_EMAIL")},
+            to=[{"email": recipient} for recipient in recipient_list],
+            sender={"email": os.getenv("DEFAULT_EMAIL_USER")},
             subject=subject,
             text_content=message
         )
 
         api_instance.send_transac_email(email)
         logger.info(f"Email sent to {recipient_list}")
+
+        NotificationLog.objects.filter(id=notification_log_id).update(status="SENT")
         return True
 
     except ApiException as e:
         logger.error(f"Brevo API error: {e}")
-        if self.request.retries < self.max_retries:
-            raise self.retry(exc=e)
-        return False
+        return _handle_failure(self, notification_log_id, e)
+
     except Exception as e:
         logger.error(f"Unexpected error: {e}")
-        if self.request.retries < self.max_retries:
-            raise self.retry(exc=e)
-        return False
+        return _handle_failure(self, notification_log_id, e)
+
+
+def _handle_failure(task, notification_log_id, exc):
+    if task.request.retries < task.max_retries:
+        # leave status as PENDING -- Celery will retry, no final state yet
+        raise task.retry(exc=exc)
+    _mark_failed(notification_log_id)
+    return False
+
+
+def _mark_failed(notification_log_id):
+    NotificationLog.objects.filter(id=notification_log_id).update(status="FAILED")
 
 
 @shared_task(

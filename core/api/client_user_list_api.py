@@ -12,9 +12,9 @@ from core.tasks import send_email_task
 from core.models.auth.password_reset_token import PasswordResetToken
 from core.services.password_service import PasswordService
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 import os
-
+from core.models.company_subscriptions import CompanySubscription
 
 class ClientUserAPI(APIView):
     authentication_classes = []
@@ -94,7 +94,7 @@ class ClientUserAPI(APIView):
                     Q(last_name__icontains=name_filter)
                 )
 
-            users_queryset = users_queryset.order_by('first_name', 'last_name')
+            users_queryset = users_queryset.order_by('-user_id')
 
             users = list(
                 users_queryset.values(
@@ -229,10 +229,60 @@ class ClientUserAPI(APIView):
 
             data = request.data
 
-            required_fields = ["username", "password"]
+            required_fields = ["username", "password","tenant_id"]
             for field in required_fields:
                 if not data.get(field):
                     return Response({"error": f"{field} is required"}, status=400)
+            
+            tenant_id = data.get("tenant_id")
+            # Check active subscription
+            subscription = CompanySubscription.objects.filter(
+                tenant_id=tenant_id,
+                is_active=True,
+                deleted_at__isnull=True
+            ).select_related("subscription_plan").first()
+
+            if not subscription:
+                return Response(
+                    {
+                        "status": "error",
+                        "message": "Please subscribe to a plan before creating users."
+                    },
+                    status=400
+                )
+
+            # Check subscription expiry
+            if subscription.end_date and subscription.end_date < timezone.now():
+                return Response(
+                    {
+                        "status": "error",
+                        "message": "Your subscription has expired. Please renew your subscription."
+                    },
+                    status=400
+                )
+
+            # Get max users allowed from plan
+            max_users = subscription.subscription_plan.max_users
+
+            # Count existing active users for this tenant
+            current_users = User.objects.filter(
+                tenant_id=tenant_id,
+                deleted_at__isnull=True
+            ).count()
+
+            if current_users >= max_users:
+                return Response(
+                    {
+                        "status": "error",
+                        "message": (
+                            f"User limit exceeded. Your current subscription allows "
+                            f"only {max_users} users. Please upgrade your subscription."
+                        ),
+                        "max_users": max_users,
+                        "current_users": current_users
+                    },
+                    status=400
+                )
 
             if  data.get('email'):
                 if User.objects.filter(email=data["email"], deleted_at__isnull=True).exists():
