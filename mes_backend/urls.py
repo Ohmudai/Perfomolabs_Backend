@@ -20,7 +20,7 @@ from django.conf.urls.static import static
 from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
-from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetOrderProgressData
+from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
@@ -1180,6 +1180,8 @@ urlpatterns = [
     path('api/planner/mm_delay_report/',GetMMWiseDelayStatusDataAPI.as_view(),name='mm_delay_report'),
     path('api/planner/order_progress/',GetOrderProgressData.as_view(),name='order_progress_report'),
     path('api/planner/order_progress/tanda/',GetOrderProgressTandAData.as_view(),name='order_progress_tanda_report'),
+    path('api/planner/save_order_progress_mom/',SaveOrderProgressMom.as_view(),name='save_order_progress_mom'),
+    path('api/planner/get_order_progress_mom/',GetOrderProgressMom.as_view(),name='get_order_progress_mom'),
 
     ##Reports
     ##Reports
