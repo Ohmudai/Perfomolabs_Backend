@@ -9,9 +9,57 @@ from core.models.subscription_notification_log import NotificationLog
 
 logger = logging.getLogger(__name__)
 
+@shared_task(
+    bind=True,
+    max_retries=3,
+    default_retry_delay=30,
+    name="core.tasks.send_email_task"
+)
+def send_email_task(self, subject, message, recipient_list):
+    if not recipient_list:
+        logger.error("No recipients provided")
+        return False
 
-@shared_task(bind=True, max_retries=3, default_retry_delay=30, name="core.tasks.send_email_task")
-def send_email_task(self, notification_log_id, subject, message, recipient_list):
+    api_key = os.getenv("BREVO_API_KEY")
+    if not api_key:
+        logger.error("BREVO_API_KEY missing")
+        return False
+
+    try:
+        configuration = sib_api_v3_sdk.Configuration()
+        configuration.api_key['api-key'] = api_key
+
+        api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
+            sib_api_v3_sdk.ApiClient(configuration)
+        )
+
+        email = sib_api_v3_sdk.SendSmtpEmail(
+            to=[{"email": email} for email in recipient_list],
+            sender={"email": os.getenv("DEFAULT_FROM_EMAIL")},
+            subject=subject,
+            text_content=message
+        )
+
+        api_instance.send_transac_email(email)
+        logger.info(f"Email sent to {recipient_list}")
+        return True
+
+    except ApiException as e:
+        logger.error(f"Brevo API error: {e}")
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=e)
+        return False
+    except Exception as e:
+        logger.error(f"Unexpected error: {e}")
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=e)
+        return False
+
+
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=30, name="core.tasks.send_subs_notification_email_task")
+def send_subs_notification_email_task(self, notification_log_id, subject, message, recipient_list):
     logger.info("🔥 send_email_task ENTERED")
     logger.info(f"Recipients: {recipient_list}")
     logger.info(f"Subject: {subject}")
@@ -56,7 +104,6 @@ def send_email_task(self, notification_log_id, subject, message, recipient_list)
     except Exception as e:
         logger.error(f"Unexpected error: {e}")
         return _handle_failure(self, notification_log_id, e)
-
 
 def _handle_failure(task, notification_log_id, exc):
     if task.request.retries < task.max_retries:

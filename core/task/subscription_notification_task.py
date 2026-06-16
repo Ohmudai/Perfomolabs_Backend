@@ -1,7 +1,7 @@
 from core.models.subscription_cycle import SubscriptionCycle
 from django.utils import timezone
 from core.models.subscription_notification_log import NotificationLog
-from core.tasks import send_email_task
+from core.tasks import send_subs_notification_email_task
 from celery import shared_task
 import logging
 logger = logging.getLogger(__name__)
@@ -41,14 +41,11 @@ Performolabs
         notification_log.status = "PENDING"
         notification_log.save(update_fields=["message", "status"])
     print("email task called")
-    result = send_email_task.del  ay(
-    args=[
-        notification_log.id,
-        subject,
-        message,
-        [cycle.company_subscription.tenant.company.email]
-        ],
-        queue="celery"
+    result = send_subs_notification_email_task.delay(
+    notification_log.id,
+    subject,
+    message,
+    [cycle.company_subscription.tenant.company.email]
     )
     logger.warning(f"EMAIL TASK ID: {result.id}")
 
@@ -96,7 +93,7 @@ def handle_expired_subscription(cycle):
         cycle.is_active = False
         cycle.save(update_fields=["is_active"])
 
-    send_email_task.delay(
+    send_subs_notification_email_task.delay(
         notification_log.id,
         subject,
         message,
