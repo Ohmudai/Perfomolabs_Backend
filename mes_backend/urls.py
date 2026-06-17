@@ -212,6 +212,8 @@ from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTas
 from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler,UpdateInstantActivityStatus
 from core.api.export_api import CompanyDatabaseExportAPIView
 
+from apps.client_user.api.common.filters import getCbrFilter
+
 # Karthii-planner
 urlpatterns = [
     # Django Admin Panel
@@ -920,6 +922,18 @@ urlpatterns = [
     #Merchandiser Master
 
 
+    # FIlters sb
+    # FIlters sb
+
+    path("api/cbr_sb/", getCbrFilter.as_view()),
+    
+
+    # FIlters sb
+    # FIlters sb
+
+
+    ## User SB
+    ## User SB
     ## User SB
     ## User SB
 
