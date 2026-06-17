@@ -890,6 +890,63 @@ class GetOrderProgressMom(APIView, UserMixin):
             '',
             200
         )
+class GetOrderProgressMomMMWiseDelay(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        cbr_id = request.data.get("cbr_id")
+
+        if not cbr_id:
+            return api_response(
+                'false',
+                0,
+                'error',
+                'CBR ID is required',
+                '',
+                '',
+                400
+            )
+
+        mom_list = (
+            PlOrderProgressMom.objects
+            .filter(
+                tenant_id=tenant_id,
+                cbr_id=cbr_id,
+                type= 'mm_delay_report',
+            )
+            .select_related('user')
+            .annotate(
+                user_name=F('user__first_name')
+            )
+            .order_by('-date', '-id')
+        )
+
+        data = []
+
+        for mom in mom_list:
+
+            data.append({
+                "id": mom.id,
+                "date": mom.date,
+                "user_name": mom.user_name,
+                "type": mom.type,
+                "notes": mom.notes,
+                "created_time": mom.created_time
+            })
+
+        return api_response(
+            'true',
+            len(data),
+            '',
+            '',
+            data,
+            '',
+            200
+        )
     
 class GetOrderProgressMomAll(APIView, UserMixin):
 
@@ -947,3 +1004,174 @@ class GetOrderProgressMomAll(APIView, UserMixin):
             '',
             200
         )
+    
+
+
+class GetMMWiseDelayTandAData(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        cbr_id = request.data.get("cbr_id")
+
+        if not cbr_id:
+            return api_response(
+                'false', 0, 'error',
+                'CBR ID is required',
+                '', '', 400
+            )
+
+        try:
+
+            cbr = (
+                CbrEntry.objects
+                .select_related(
+                    'mm',
+                    'buyer',
+                    'merchant',
+                    'style',
+                    'currency',
+                    'buyer_style'
+                )
+                .get(
+                    id=cbr_id,
+                    tenant_id=tenant_id
+                )
+            )
+
+            total_act = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=cbr_id,
+                    activity__type='pre_production',                    
+                )
+                .count()
+            )
+
+            completed = (
+                PlanUserDet.objects
+                .filter(
+                    tenant_id=tenant_id,
+                    cbr_id=cbr_id,
+                    activity__type='pre_production',
+                    completed=1
+                )
+                .count()
+            )
+
+            tna_comp_perc = (
+                round((completed / total_act) * 100, 2)
+                if total_act > 0 else 0
+            )
+
+            # -----------------------
+            # Header Data
+            # -----------------------
+
+            response_data = {
+                "mm_name": cbr.mm.name if cbr.mm else "",
+                "buyer": cbr.buyer.name if cbr.buyer else "",
+                "merchant": cbr.merchant.name if cbr.merchant else "",
+                "style": str(cbr.style) if cbr.style else "",
+                "currency": cbr.currency.name if cbr.currency else "",
+                "buyer_style_no": (
+                    cbr.buyer_style.name
+                    if cbr.buyer_style else ""
+                ),
+                "cbr_no": cbr.cbr_no,
+                "style_image_url": cbr.cbr_img_url,
+                "ex_factory_date": cbr.revised_ex_factory_date
+                if cbr.revised_ex_factory_date
+                else cbr.ex_factory_date,
+                "ord_rec_date": cbr.ord_rec_date,
+                "order_qty": cbr.order_qty,
+                "price": cbr.price,
+                "tna_comp_perc":tna_comp_perc,
+            }
+
+            # -----------------------
+            # Activity Details
+            # -----------------------
+
+            activity_list = (
+            PlanUserDet.objects
+            .filter(
+                tenant_id=tenant_id,
+                cbr_id=cbr_id,
+                activity__type='pre_production',
+                order_deviation__gte=7
+            )
+            .select_related(
+                'activity',
+                'user',
+                'color'
+            )
+            .annotate(
+                title=F('activity__name'),
+                user_name=F('user__first_name')
+            )
+            .order_by('id')
+            )
+
+            total_activity_det = []
+
+            for act in activity_list:
+
+                title = act.title
+
+                if act.color_id:
+                    title = (
+                        f"{title}-{act.color.name}"
+                    )
+
+                if act.reject_cnt and act.reject_cnt > 0:
+                    title = (
+                        f"{title}-{act.reject_cnt}"
+                    )
+
+                total_activity_det.append({
+                    "id": act.id,
+                    "activity_id": act.activity_id,
+                    "title": title,
+                    "user": act.user_name,
+                    "plan_st_date": act.plan_st_date,
+                    "plan_end_date": act.plan_end_date,
+                    "act_st_date": act.act_st_date,
+                    "act_end_date": act.act_end_date,           
+                    "reject_cnt": act.reject_cnt,
+                    "color_id": act.color_id,
+                    "deviation": act.act_deviation,
+                    "total_deviation": act.total_deviation,
+                    "status": act.order_status,
+                    "status_css": get_color_css(act.order_status)
+           
+                })
+
+            response_data["total_activity_det"] = total_activity_det          
+         
+
+            return api_response(
+                'false',
+                len(total_activity_det),
+                '',
+                '',
+                response_data,
+                '',
+                200
+            )
+
+        except CbrEntry.DoesNotExist:
+
+            return api_response(
+                'false',
+                0,
+                'error',
+                'CBR not found',
+                '',
+                '',
+                404
+            )
