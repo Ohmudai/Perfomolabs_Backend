@@ -17,6 +17,8 @@ from django.db.models.functions import Concat, Cast
 from apps.client_user.services.instant_task_service import get_color_css
 from django.utils import timezone
 from apps.client_user.models.planner.pl_order_progress_mom import PlOrderProgressMom
+from django.db.models import Count, Q, Subquery
+from apps.client_user.models.planner.pl_product_config import PlProductConfigModel
 
 
 class GetTandASummaryData(APIView, UserMixin):
@@ -376,7 +378,9 @@ class GetOrderProgressData(APIView, UserMixin):
 
        
 
-        summary = CbrEntry.objects.aggregate(
+        summary = CbrEntry.objects.filter(
+            tenant_id=tenant_id
+        ).aggregate(
             total_cbr_count=Count('id'),
             total_order_value=Sum('order_value')
         )
@@ -387,9 +391,10 @@ class GetOrderProgressData(APIView, UserMixin):
         )
 
 
-
         all_order_details = list(
-            CbrEntry.objects.annotate(
+            CbrEntry.objects.filter(
+                tenant_id=tenant_id
+            ).annotate(
                 display_cbr_no=Concat(
                     F('style__name'),
                     Value(' / '),
@@ -453,41 +458,84 @@ class GetOrderProgressData(APIView, UserMixin):
                 if total_act > 0 else 0
             )
 
+    
+
+            fho_activity_ids = PlProductConfigModel.objects.filter(
+                tenant_id=tenant_id
+            ).values('fho_activity_id')
+
+            pcd_summary = PlanUserDet.objects.filter(
+                tenant_id=tenant_id,
+                activity_id__in=Subquery(fho_activity_ids)
+            ).aggregate(
+                meet=Count(
+                    'id',
+                    filter=Q(order_status__in=[
+                        'OnTime Completed',
+                        'Today',
+                        'OnTime'
+                    ])
+                ),
+                delayed=Count(
+                    'id',
+                    filter=Q(order_status__in=[
+                        'Delay Completed',
+                        'Delay'
+                    ])
+                ),
+                pending=Count(
+                    'id',
+                    filter=Q(order_status='Upcoming')
+                )
+            )
+
+            meet = pcd_summary['meet'] or 0
+            delayed = pcd_summary['delayed'] or 0
+            pending = pcd_summary['pending'] or 0
+
+            total = meet + delayed + pending
+
+            meet_percent = round((meet / total) * 100, 1) if total else 0
+            delayed_percent = round((delayed / total) * 100, 1) if total else 0
+            pending_percent = round((pending / total) * 100, 1) if total else 0
+
             response_data.append({
-                "cbr_id": cbr.id,
-                "style_image_url": cbr.cbr_img_url,
-                "cbr_no": f"{cbr.style} / {cbr.cbr_no}",
-                "buyer_style_no": cbr.buyer_style_no,
-                "merchant": (
-                    cbr.merchant.name
-                    if cbr.merchant else ""
-                ),
-                "buyer": (
-                    cbr.buyer.name
-                    if cbr.buyer else ""
-                ),
-                "mm_name": (
-                    cbr.mm.name
-                    if cbr.mm else ""
-                ),
-                "unit": (
-                    cbr.cmp.name
-                    if cbr.cmp else ""
-                ),
-                "order_qty": cbr.order_qty,
-                "ord_rec_date": cbr.ord_rec_date,
-                "ex_factory_date": cbr.ex_factory_date,
-                "currency": (
-                    cbr.currency.name
-                    if cbr.currency else ""
-                ),
-                "total_activity": plan["total_activity"],
-                "total_deviation": plan["total_deviation"] or 0,
-                "total_act": total_act,
-                "completed": completed,
-                "tna_comp_perc": tna_comp_perc,
-                "width": f"width:{tna_comp_perc}%"
-            })
+            "cbr_id": cbr.id,
+            "style_image_url": cbr.cbr_img_url,
+            "cbr_no": f"{cbr.style} / {cbr.cbr_no}",
+            "buyer_style_no": cbr.buyer_style_no,
+            "merchant": (
+                cbr.merchant.name
+                if cbr.merchant else ""
+            ),
+            "buyer": (
+                cbr.buyer.name
+                if cbr.buyer else ""
+            ),
+            "mm_name": (
+                cbr.mm.name
+                if cbr.mm else ""
+            ),
+            "unit": (
+                cbr.cmp.name
+                if cbr.cmp else ""
+            ),
+            "order_qty": cbr.order_qty,
+            "ord_rec_date": cbr.ord_rec_date,
+            "ex_factory_date": cbr.ex_factory_date,
+            "currency": (
+                cbr.currency.name
+                if cbr.currency else ""
+            ),
+
+            "total_activity": plan["total_activity"],
+            "total_deviation": plan["total_deviation"] or 0,
+            "total_act": total_act,
+            "completed": completed,
+            "tna_comp_perc": tna_comp_perc,
+            "width": f"width:{tna_comp_perc}%",
+          
+        })
 
         return api_response(
             'false',
@@ -499,6 +547,16 @@ class GetOrderProgressData(APIView, UserMixin):
                 "total": total_count,
                 "summary": summary,
                 "all_order_details": all_order_details,
+                  # PCD Status
+                "pcd_status": {
+                    "meet": meet,
+                    "delayed": delayed,
+                    "pending": pending,
+                    "meet_percent": meet_percent,
+                    "delayed_percent": delayed_percent,
+                    "pending_percent": pending_percent,
+                    "total": total
+                }
             },
             '',
             200
@@ -598,7 +656,8 @@ class GetOrderProgressTandAData(APIView, UserMixin):
                 PlanUserDet.objects
                 .filter(
                     tenant_id=tenant_id,
-                    cbr_id=cbr_id
+                    cbr_id=cbr_id,
+                    activity__type='pre_production'
                 )
                 .select_related(
                     'activity',
@@ -771,11 +830,69 @@ class GetOrderProgressMom(APIView, UserMixin):
             PlOrderProgressMom.objects
             .filter(
                 tenant_id=tenant_id,
+                cbr_id=cbr_id,
+                type= 'tanda',
+            )
+            .select_related('user')
+            .annotate(
+                user_name=F('user__first_name')
+            )
+            .order_by('-date', '-id')
+        )
+
+        data = []
+
+        for mom in mom_list:
+
+            data.append({
+                "id": mom.id,
+                "date": mom.date,
+                "user_name": mom.user_name,
+                "type": mom.type,
+                "notes": mom.notes,
+                "created_time": mom.created_time
+            })
+
+        return api_response(
+            'true',
+            len(data),
+            '',
+            '',
+            data,
+            '',
+            200
+        )
+    
+class GetOrderProgressMomAll(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        cbr_id = request.data.get("cbr_id")
+
+        if not cbr_id:
+            return api_response(
+                'false',
+                0,
+                'error',
+                'CBR ID is required',
+                '',
+                '',
+                400
+            )
+
+        mom_list = (
+            PlOrderProgressMom.objects
+            .filter(
+                tenant_id=tenant_id,
                 cbr_id=cbr_id
             )
             .select_related('user')
             .annotate(
-                user_name=F('user__username')
+                user_name=F('user__first_name')
             )
             .order_by('-date', '-id')
         )

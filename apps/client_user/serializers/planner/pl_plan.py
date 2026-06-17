@@ -182,6 +182,7 @@ class TaskCompletionSerializer(serializers.ModelSerializer):
     price = serializers.CharField(source='cbr.price', read_only=True)
     order_qty = serializers.CharField(source='cbr.order_qty', read_only=True)
     cbr_no = serializers.CharField(source='cbr.cbr_no', read_only=True)
+    buyer_style = serializers.CharField(source='cbr.buyer_style.name', read_only=True)
     act_list = PlanUserDetSerializer(many=True,source='user_details')
 
     act_list = serializers.SerializerMethodField()
@@ -190,7 +191,7 @@ class TaskCompletionSerializer(serializers.ModelSerializer):
     class Meta:
         model  = PlPlanEntryMas
         fields = [
-           'id', 'ratio', 'pre_production_duration', 'production_duration', 'total_duration', 'plan_st_date', 'plan_end_date', 'pre_prod_cmplted', 'created_time', 'updated_time', 'created_by', 'updated_by', 'cbr_id', 'template_id', 'tenant_id','act_list',
+           'id', 'ratio','buyer_style', 'pre_production_duration', 'production_duration', 'total_duration', 'plan_st_date', 'plan_end_date', 'pre_prod_cmplted', 'created_time', 'updated_time', 'created_by', 'updated_by', 'cbr_id', 'template_id', 'tenant_id','act_list',
             'buyer',
             'ord_rec_date',
             'ex_factory_date',
