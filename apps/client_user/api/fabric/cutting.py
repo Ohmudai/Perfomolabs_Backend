@@ -43,6 +43,7 @@ from apps.client_user.serializers.fabric.mes_cut_bundle_stk_serilazer import Cut
 from apps.client_user.serializers.fabric.mes_cutting_rec_sm_serializer import MesCuttingRecSmGetSerializer
 
 from apps.client_user.models.fabric.mes_cut_bundle_stk import MesCutBundleStkModel
+from core.mixins.user_mixin import UserMixin
 
 
 
@@ -97,16 +98,21 @@ class getCutPlanList(APIView):
 
 
 
-class getOrderList(APIView):
+class getOrderList(APIView,UserMixin):
 
     def post(self, request):
 
+        tenant_id, error = self.get_user_tenat_id(request)
+
+        if error:
+            return error
+        
         search =  request.POST.get('search')
 
         if search:
             queryset = queryset.filter(Q(po_id__icontains=search))
 
-        queryset = CbrPoClrwise.objects.values('po__buyer_ord_no','po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name','po__style_no','po__style_type','po__style_id').annotate(color_ids=GroupConcat('color_id',distinct=True),color_names=GroupConcat('color__name',distinct=True),ord_qty=Sum('qty'),cut_ord_qty=Sum('cut_ord_qty'))  
+        queryset = CbrPoClrwise.objects.values('po__buyer_ord_no','po__buyer_ord_dt','po__buyer_ex_fac_dt','po__buyer_name','po__style_no','po__style_type','po__style_id','po__cbr').filter(tenant_id=tenant_id).annotate(color_ids=GroupConcat('color_id',distinct=True),color_names=GroupConcat('color__name',distinct=True),ord_qty=Sum('qty'),cut_ord_qty=Sum('cut_ord_qty'))  
        
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)

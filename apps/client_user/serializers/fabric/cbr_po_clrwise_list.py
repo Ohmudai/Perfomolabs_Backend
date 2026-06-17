@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 class CbrPoClrListnewSerializer(serializers.Serializer):
 
-    po__buyer_ord_no = serializers.CharField()
+    cbr_no = serializers.SerializerMethodField(read_only=True)
     po__buyer_ord_dt = serializers.DateField()
     po__buyer_ex_fac_dt = serializers.DateField()
     po__buyer_name = serializers.CharField()
@@ -16,7 +16,9 @@ class CbrPoClrListnewSerializer(serializers.Serializer):
     ord_qty = serializers.IntegerField()
     cut_ord_qty = serializers.IntegerField()
 
-    # cut_qty = serializers.IntegerField(default=0)
-    # bal_cut = serializers.IntegerField(default=0)
+
+    def get_cbr_no(self, obj):
+
+        return  f"{obj.po.cbr.style.name} /  {obj.cbr.cbr_no}"
 
         

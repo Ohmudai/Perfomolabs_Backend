@@ -402,7 +402,7 @@ class UpdateTasksInScheduler(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
 
-    def post(self, request):
+    def get(self, request):
 
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
@@ -447,18 +447,11 @@ class UpdateInstantActivityStatus(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
 
-    def post(self, request):
+    def get(self, request):
 
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response(
-                'false',
-                1,
-                'error',
-                'Tenant identification failed',
-                '',
-                ''
-            )
+            return api_response('false', 1,'error','Tenant identification failed','','')
 
         try:
 
