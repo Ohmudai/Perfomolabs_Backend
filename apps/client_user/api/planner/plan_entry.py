@@ -263,7 +263,7 @@ class GetTemplateActivityAPI(APIView, UserMixin):
         # ── All active activities ─────────────────────────────────────
         all_activities_qs = (
             ActivityMas.objects
-            .filter(status=1)
+            .filter(status=1,tenant_id=tenant_id)
             .order_by('name')
         )
 
@@ -495,7 +495,7 @@ class AddPlanningAPI(APIView, UserMixin):
                         # clr_wise_activity flag
                         activity_row = (
                             ActivityMas.objects
-                            .filter(id=act['activity_id'])
+                            .filter(id=act['activity_id'],tenant_id=tenant_id)
                             .values('clr_wise_activity')
                             .first()
                         )
@@ -554,7 +554,7 @@ class AddPlanningAPI(APIView, UserMixin):
                     failed_activity_id = validation.get('activity_id')
                     act_name = (
                         ActivityMas.objects
-                        .filter(id=failed_activity_id)
+                        .filter(id=failed_activity_id,tenant_id=tenant_id)
                         .values_list('name', flat=True)
                         .first() or 'Unknown'
                     )
