@@ -197,7 +197,7 @@ from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntryS
 )
 
 
-from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB,GetTailorList, GetTailorSB,TailorMasAPI, TailorMasDetailAPI
+from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB,GetKeyActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB,GetTailorList, GetTailorSB,TailorMasAPI, TailorMasDetailAPI
 from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
 from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
@@ -1046,6 +1046,7 @@ urlpatterns = [
     path('api/activity',         ActivityMasAPI.as_view()),
     path('api/activity/<int:id>/', ActivityMasDetailAPI.as_view()),
     path('api/activity_sb/',          GetActivitySB.as_view()),
+    path('api/key_activity_sb/',       GetKeyActivitySB.as_view()),
     
 
     ##Activity Master

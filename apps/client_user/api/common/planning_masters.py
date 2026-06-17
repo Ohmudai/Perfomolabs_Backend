@@ -1644,6 +1644,17 @@ class GetActivitySB(APIView, UserMixin):
         
         data = ActivityMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)    
+class GetKeyActivitySB(APIView, UserMixin):
+    permission_classes     = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+        
+        data = ActivityMas.objects.filter(status=1, tenant_id=tenant_id,key_activity=1).annotate(value=F('id')).values('value', 'name')
+        return api_response('false', '', 'success', '', data, '', 200)    
     
    ## Activity Master
    ## Activity Master

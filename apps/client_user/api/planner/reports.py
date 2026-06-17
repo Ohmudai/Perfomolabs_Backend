@@ -5,8 +5,10 @@ from django.db.models import Q, Sum, Max, F
 from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
 from apps.client_user.models.fabric.order_entry import CbrEntry
+import json
 
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas
+from apps.client_user.models.planner.pl_report_config import PlReportConfigModel
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.Common.activity_mas import ActivityMas
 from django.db.models import Count, Sum
@@ -37,6 +39,18 @@ class GetTandASummaryData(APIView, UserMixin):
         merchant_id = data.get("merchant_id")
         st_date = data.get("st_date")
         end_date = data.get("end_date")
+        activity_ids = data.get("activity_ids", [])
+
+        if activity_ids:
+
+            PlReportConfigModel.objects.update_or_create(
+                tenant_id=tenant_id,
+                report_id='t_and_a_report',
+                defaults={
+                    'key_activity_config': json.dumps(activity_ids),
+                    'updated_by': user.id,
+                }
+            )
 
         filters = Q(tenant_id=tenant_id)
 
@@ -88,14 +102,28 @@ class GetTandASummaryData(APIView, UserMixin):
             .order_by('id')
         )        
 
-        activities = list(
-            ActivityMas.objects.filter(
+        report_config = PlReportConfigModel.objects.filter(
+            tenant_id=tenant_id,
+            report_id='t_and_a_report'
+        ).first()
+
+        if report_config:
+
+            activity_ids = json.loads(report_config.key_activity_config)
+
+            activities = ActivityMas.objects.filter(
+                tenant_id=tenant_id,
+                id__in=activity_ids
+            )
+
+        else:
+
+            activities = ActivityMas.objects.filter(
                 tenant_id=tenant_id,
                 key_activity=True,
                 type='pre_production'
-            )
-            .order_by('id')
-        )
+            ).order_by('id')
+
 
         response_data = []
 
