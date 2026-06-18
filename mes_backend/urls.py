@@ -209,7 +209,7 @@ from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUs
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI, GetITemplateSB
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
 from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
-from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler,UpdateInstantActivityStatus
+from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler
 from core.api.export_api import CompanyDatabaseExportAPIView
 
 from apps.client_user.api.common.filters import getCbrFilter
@@ -1223,8 +1223,7 @@ urlpatterns = [
     ##Scheduler
     ##Scheduler
 
-    path('api/planner/scheduler_for_tna/',UpdateTasksInScheduler.as_view(),name='scheduler_tanda'),
-    path('api/planner/scheduler_for_instant_tasks/',UpdateInstantActivityStatus.as_view(),name='scheduler_instant'),
+    path('api/planner/scheduler_for_all_tasks/',UpdateTasksInScheduler.as_view(),name='scheduler_all'),  
 
     ##Scheduler
     ##Scheduler
