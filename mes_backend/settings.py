@@ -64,7 +64,7 @@ CORS_ALLOWED_ORIGINS = [
     "https://devmesapi.performolabs.in",
     "https://admin.dev.mes.performolabs.in",
     " http://localhost:62889",
-    "http://localhost:49676"
+    "http://localhost:49690"
     
 ]
 
@@ -228,7 +228,7 @@ DO_SPACES_CDN_URL=os.getenv("DO_SPACES_CDN_URL")
 
 CELERY_BEAT_SCHEDULE = {
     "check-subscription-every-10-seconds": {
-        "task": "core.task.subscription_notification_task.check_subscription_statuses",
+        "task": "core.services.subscription_notification_task.check_subscription_statuses",
         "schedule": timedelta(seconds=10),
     },
 }

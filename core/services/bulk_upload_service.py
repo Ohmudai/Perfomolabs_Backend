@@ -136,7 +136,6 @@ class BulkUploadService:
                     employee_id=data["employee_id"],
                     company_id=company["id"],
                     department_id=department["id"],
-                    tenant_id=company["tenant_id"],
                     role_id=role_id,
 
                     is_active=True
@@ -237,7 +236,6 @@ class BulkUploadService:
             employee_id=data["employee_id"],
             company=company,
             department=department,
-            tenant=company.tenant,
             role_id=None,
             is_active=True
         )

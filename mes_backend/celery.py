@@ -14,7 +14,7 @@ app.conf.task_routes = {
 
 app.conf.imports = (
     'core.tasks',
-    'core.task.subscription_notification_task',
+    'core.services.subscription_notification_task',
 )
 
 app.autodiscover_tasks()
