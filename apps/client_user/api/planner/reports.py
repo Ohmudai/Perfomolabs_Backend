@@ -21,6 +21,8 @@ from django.utils import timezone
 from apps.client_user.models.planner.pl_order_progress_mom import PlOrderProgressMom
 from django.db.models import Count, Q, Subquery
 from apps.client_user.models.planner.pl_product_config import PlProductConfigModel
+from core.models import User
+from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDetModel
 
 
 class GetTandASummaryData(APIView, UserMixin):
@@ -375,6 +377,41 @@ class GetOrderProgressData(APIView, UserMixin):
             filters &= Q(
                 cbr__ex_factory_date__lte=data["filter_end_date"]
             )
+        
+
+        cbr_filters = Q(
+            tenant_id=tenant_id
+        )
+
+        if data.get("cbr_id"):
+            cbr_filters &= Q(id=data["cbr_id"])
+
+        if data.get("merchant_id"):
+            cbr_filters &= Q(merchant_id=data["merchant_id"])
+
+        if data.get("buyer_id"):
+            cbr_filters &= Q(buyer_id=data["buyer_id"])
+
+        if data.get("mm_id"):
+            cbr_filters &= Q(mm_id=data["mm_id"])
+
+        if data.get("buyer_style_no"):
+            cbr_filters &= Q(
+                buyer_style_no=data["buyer_style_no"]
+            )
+
+        if data.get("cmp_id"):
+            cbr_filters &= Q(cmp_id=data["cmp_id"])
+
+        if data.get("filter_st_date"):
+            cbr_filters &= Q(
+                ex_factory_date__gte=data["filter_st_date"]
+            )
+
+        if data.get("filter_end_date"):
+            cbr_filters &= Q(
+                ex_factory_date__lte=data["filter_end_date"]
+            )
 
         plans = (
             PlanUserDet.objects
@@ -404,10 +441,27 @@ class GetOrderProgressData(APIView, UserMixin):
 
         response_data = []
 
+
+        all_buyer_order_details = list(
+            CbrEntry.objects.filter(
+                cbr_filters
+            )
+            .values(
+                'buyer_id',
+                'buyer__name'
+            )
+            .annotate(
+                total_orders=Count('id'),
+                total_order_qty=Sum('order_qty'),
+                total_order_value=Sum('order_value')
+            )
+            .order_by('buyer__name')
+        )
+
        
 
         summary = CbrEntry.objects.filter(
-            tenant_id=tenant_id
+            cbr_filters
         ).aggregate(
             total_cbr_count=Count('id'),
             total_order_value=Sum('order_value')
@@ -421,7 +475,7 @@ class GetOrderProgressData(APIView, UserMixin):
 
         all_order_details = list(
             CbrEntry.objects.filter(
-                tenant_id=tenant_id
+               cbr_filters
             ).annotate(
                 display_cbr_no=Concat(
                     F('style__name'),
@@ -443,6 +497,84 @@ class GetOrderProgressData(APIView, UserMixin):
                 'ex_factory_date',
             )
         )
+
+
+        summary1 = CbrEntry.objects.filter(
+          cbr_filters
+        ).filter(
+            Q(plan_id__isnull=True) | Q(plan_id=0)
+        ).aggregate(
+            total_cbr_count=Count('id'),
+            total_order_value=Sum('order_value')
+        )       
+
+
+        all_tand_pending_order = list(
+            CbrEntry.objects.filter(
+              cbr_filters
+            ).filter(
+                Q(plan_id__isnull=True) | Q(plan_id=0)
+            ).annotate(
+                display_cbr_no=Concat(
+                    F('style__name'),
+                    Value(' / '),
+                    Cast('cbr_no', CharField()),
+                    output_field=CharField()
+                )
+            ).values(
+                'id',
+                'display_cbr_no',
+                'order_qty',
+                'order_value',
+                'buyer__name',
+                'buyer_style__name',
+                'style_type__name',
+                'merchant__name',
+                'mm__name',
+                'cmp__name',
+                'ex_factory_date',
+                'ord_rec_date',
+            )
+        )
+
+        fho_activity_ids = PlProductConfigModel.objects.filter(
+            tenant_id=tenant_id
+        ).values('fho_activity_id')
+        
+        pcd_summary = PlanUserDet.objects.filter(
+            filters,
+            activity_id__in=Subquery(fho_activity_ids)
+        ).aggregate(
+            meet=Count(
+                'id',
+                filter=Q(order_status__in=[
+                    'OnTime Completed',
+                    'Today',
+                    'OnTime'
+                ])
+            ),
+            delayed=Count(
+                'id',
+                filter=Q(order_status__in=[
+                    'Delay Completed',
+                    'Delay'
+                ])
+            ),
+            pending=Count(
+                'id',
+                filter=Q(order_status='Upcoming')
+            )
+        )
+
+        meet = pcd_summary['meet'] or 0
+        delayed = pcd_summary['delayed'] or 0
+        pending = pcd_summary['pending'] or 0
+
+        total = meet + delayed + pending
+
+        meet_percent = round((meet / total) * 100, 1) if total else 0
+        delayed_percent = round((delayed / total) * 100, 1) if total else 0
+        pending_percent = round((pending / total) * 100, 1) if total else 0
 
         for plan in plans:
 
@@ -485,47 +617,8 @@ class GetOrderProgressData(APIView, UserMixin):
                 round((completed / total_act) * 100, 2)
                 if total_act > 0 else 0
             )
-
-    
-
-            fho_activity_ids = PlProductConfigModel.objects.filter(
-                tenant_id=tenant_id
-            ).values('fho_activity_id')
-
-            pcd_summary = PlanUserDet.objects.filter(
-                tenant_id=tenant_id,
-                activity_id__in=Subquery(fho_activity_ids)
-            ).aggregate(
-                meet=Count(
-                    'id',
-                    filter=Q(order_status__in=[
-                        'OnTime Completed',
-                        'Today',
-                        'OnTime'
-                    ])
-                ),
-                delayed=Count(
-                    'id',
-                    filter=Q(order_status__in=[
-                        'Delay Completed',
-                        'Delay'
-                    ])
-                ),
-                pending=Count(
-                    'id',
-                    filter=Q(order_status='Upcoming')
-                )
-            )
-
-            meet = pcd_summary['meet'] or 0
-            delayed = pcd_summary['delayed'] or 0
-            pending = pcd_summary['pending'] or 0
-
-            total = meet + delayed + pending
-
-            meet_percent = round((meet / total) * 100, 1) if total else 0
-            delayed_percent = round((delayed / total) * 100, 1) if total else 0
-            pending_percent = round((pending / total) * 100, 1) if total else 0
+           
+         
 
             response_data.append({
             "cbr_id": cbr.id,
@@ -574,7 +667,10 @@ class GetOrderProgressData(APIView, UserMixin):
                 "data": response_data,
                 "total": total_count,
                 "summary": summary,
+                "summary1": summary1,
+                "all_buyer_order_details": all_buyer_order_details,
                 "all_order_details": all_order_details,
+                "all_tand_pending_order": all_tand_pending_order,
                   # PCD Status
                 "pcd_status": {
                     "meet": meet,
