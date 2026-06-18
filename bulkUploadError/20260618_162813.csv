@@ -1,0 +1,4 @@
+username,email,error_reason
+Tester,tester@example.com,User with this email already exists
+ABC Manager,manager@example.com,User with this email already exists
+Om dai Manager,omdai@gmail.com,User with this email already exists
