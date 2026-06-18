@@ -52,6 +52,7 @@ class CbrEntrySerializer(serializers.ModelSerializer):
     style_type = serializers.CharField(source='style_type.name', read_only=True)
     buyer_style_no = serializers.CharField(source='buyer_style.name', read_only=True)
     unit = serializers.CharField(source='cmp.name', read_only=True)
+    plan_id = serializers.CharField(source='plan.id', read_only=True)
 
     # For list page
 
@@ -59,6 +60,7 @@ class CbrEntrySerializer(serializers.ModelSerializer):
         model  = CbrEntry
         fields = [
             'buyer_name',
+            'plan_id',
             'unit',
             'style_no',
             'style_type',

@@ -1856,7 +1856,7 @@ class PartyListCreateAPI(APIView, UserMixin):
             parties    = PartyMas.objects.filter(tenant_id=admin_user.tenant_id).order_by('-id')
             serializer = PartySerializer(parties, many=True)
 
-            return api_response('true', 0, 'success', 'Parties fetched successfully', serializer.data, '200')
+            return api_response('false', 0, 'success', '', serializer.data, '200')
 
         except Exception as e:
             return api_response('true', 0, 'error', 'Validation failed', str(e), '400')

@@ -339,16 +339,33 @@ class OrderEntryListAPI(APIView, UserMixin):
             else:
                 queryset = queryset.order_by('-id')
 
-            search = post_data.get('search')
-            if search:
-                queryset = queryset.filter(
-                    Q(cbr_no__icontains=search) |
-                    Q(style__name__icontains=search) |
-                    Q(mm__name__icontains=search) |
-                    Q(merchant__name__icontains=search) |
-                    Q(buyer_style__name__icontains=search) |
-                    Q(buyer__name__icontains=search)
-                )
+            filter_form = post_data.get('filter_form')
+            if filter_form:
+
+                if(filter_form.get('cbr_id')) :                     
+                    queryset = queryset.filter(Q(id__icontains = filter_form.get('cbr_id')) )
+
+                if(filter_form.get('merchant_id')) :                     
+                    queryset = queryset.filter(merchant = filter_form.get('merchant_id') )
+
+                if(filter_form.get('buyer_id')) :                     
+                    queryset = queryset.filter(buyer = filter_form.get('buyer_id')) 
+
+                if(filter_form.get('unit_id')) :                     
+                    queryset = queryset.filter(cmp = filter_form.get('unit_id'))
+
+                if(filter_form.get('buyer_style_no')) :                     
+                    queryset = queryset.filter(buyer_style = filter_form.get('buyer_style_no'))
+
+                if(filter_form.get('plan_status')) :   
+
+                    if filter_form.get('plan_status') == 'completed':
+
+                        queryset = queryset.exclude(plan_id = None)
+
+                    else : 
+
+                        queryset = queryset.filter(plan_id = None)
 
         page      = int(post_data.get('page', 1))
         page_size = post_data.get('page_size', 20)
@@ -832,33 +849,17 @@ class UpdatePOEntryAPI(APIView, UserMixin):
             for item in po_items:
                 item_id = item.get('id')
 
-                buyer_ord_no    = item.get('buyer_ord_no',   '')
-                buyer_ord_dt    = post_data.get('ord_rec_date')
-                buyer_ex_fac_dt = post_data.get('ex_factory_date')
                 po_no           = item.get('po_no',          '')
                 po_ex_fac_dt    = clean_date(item.get('po_ex_fac_dt') or item.get('delivery_date'))
                 destination      = item.get('destination',     '')
-                buyer_name      = item.get('buyer_name',     '')
-                buyer_id        = clean_int(item.get('buyer_id'))
-                style_no        = item.get('style_no',       '')
-                style_id        = clean_int(item.get('style_id'))
-                style_type      = item.get('style_type',     '')
                 total_ord_qty   = clean_int(item.get('total_ord_qty') or item.get('qty'))
                 size_group_id   = clean_int(item.get('size_group_id'))
 
                 po_defaults = dict(
-                    buyer_ord_no   =buyer_ord_no,
-                    buyer_ord_dt   =buyer_ord_dt,
                     destination   =destination,
-                    buyer_ex_fac_dt=buyer_ex_fac_dt,
                     po_no          =po_no,
                     po_ex_fac_dt   =po_ex_fac_dt,
                     size_group_id   =size_group_id,
-                    buyer_name     =buyer_name,
-                    buyer_id       =buyer_id,
-                    style_no       =style_no,
-                    style_id       =style_id,
-                    style_type     =style_type,
                     total_ord_qty  =total_ord_qty,
                     updated_time   =now,
                     updated_by     =user,

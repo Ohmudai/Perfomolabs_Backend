@@ -60,6 +60,9 @@ from apps.client_user.serializers.common.buyer_dept_serializer import BuyerDeptS
 from apps.client_user.models.Common.size import SizeMas
 from apps.client_user.serializers.common.size_serializer import SizeSerializer
 
+from apps.client_user.models.Common.tailor import TailorMas
+from apps.client_user.serializers.common.tailor_serializer import TailorSerializer
+
 
 ## ─── Gray Fabric Type ──────────────────────────────────────────────────────────
 
@@ -1641,6 +1644,112 @@ class GetActivitySB(APIView, UserMixin):
         
         data = ActivityMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
         return api_response('false', '', 'success', '', data, '', 200)    
+class GetKeyActivitySB(APIView, UserMixin):
+    permission_classes     = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+        
+        data = ActivityMas.objects.filter(status=1, tenant_id=tenant_id,key_activity=1).annotate(value=F('id')).values('value', 'name')
+        return api_response('false', '', 'success', '', data, '', 200)    
     
    ## Activity Master
    ## Activity Master
+
+   ## Tailor Master
+   ## Tailor Master
+class GetTailorList(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data       = TailorMas.objects.filter(tenant_id=tenant_id)
+        serializer = TailorSerializer(data, many=True)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+
+class TailorMasAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        data               = request.data.copy()
+        data['created_by'] = 1
+        data['updated_by'] = 1
+
+        name = data.get('name')
+
+        if TailorMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exists():
+            return api_response('true', 1, 'warning', 'Tailor already exists', '', '')
+
+        serializer = TailorSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(
+                tenant_id=tenant_id,
+                created_time=timezone.now(),
+                updated_time=timezone.now()
+            )
+            return api_response('true', 0, 'success', 'Tailor Added', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation error', serializer.errors, '')
+
+
+class TailorMasDetailAPI(APIView, UserMixin):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj        = get_object_or_404(TailorMas, id=id, tenant_id=tenant_id)
+        serializer = TailorSerializer(obj)
+        return api_response('true', 0, 'success', '', serializer.data, '')
+
+    def post(self, request, id):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
+
+        obj  = get_object_or_404(TailorMas, id=id, tenant_id=tenant_id)
+        name = request.data.get('name')
+
+        if TailorMas.objects.filter(name__iexact=name, tenant_id=tenant_id).exclude(id=id).exists():
+            return api_response('true', 1, 'warning', 'Tailor already exists', '', '')
+
+        serializer = TailorSerializer(obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(updated_time=timezone.now())
+            return api_response('true', 0, 'success', 'Updated Successfully', serializer.data, '')
+
+        return api_response('false', 1, 'error', 'Validation Error', serializer.errors, '')
+
+
+class GetTailorSB(APIView, UserMixin):
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return api_response('false', 1, 'error', 'Tenant identification failed', '', '')       
+
+        data = TailorMas.objects.filter(status=1, tenant_id=tenant_id).annotate(value=F('id')).values('value', 'name')
+        return api_response('false', '', 'success', '', data, '', 200)
+
+
+   ## Tailor Master
+   ## Tailor Master
+   ## Tailor Master

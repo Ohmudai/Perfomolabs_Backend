@@ -52,8 +52,8 @@ class CbrEntry(models.Model):
     order_qty = models.IntegerField()
 
     # ── Row 6: Price, Raw Value, Order Value, Buyer Style No ─
-    price = models.DecimalField(max_digits=10, decimal_places=3)
-    raw_value = models.DecimalField(max_digits=10, decimal_places=3)
+    price = models.DecimalField(max_digits=20, decimal_places=3)
+    raw_value = models.DecimalField(max_digits=20, decimal_places=3)
     order_value = models.DecimalField(max_digits=20, decimal_places=3)
     buyer_style = models.ForeignKey(BuyerStyleNoMas, on_delete=models.RESTRICT, null=True, blank=True, db_column="buyer_style_id", related_name="cbr_entries")
     buyer_style_no = models.CharField(max_length=255, blank=True)

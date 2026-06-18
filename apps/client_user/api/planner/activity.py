@@ -15,6 +15,7 @@ from django.db.models.functions import Coalesce
 from django.db.models import Value
 from datetime import date
 from rest_framework.pagination import PageNumberPagination
+from django.db.models import Q
 
 from apps.client_user.serializers.planner.pl_task_mas_list import TaskMasListSerializer
 from apps.client_user.serializers.planner.pl_plan import TaskCompletionSerializer
@@ -39,11 +40,37 @@ class getTaskMasList(APIView, UserMixin):
             return api_response('false', 1, 'error', 'Tenant identification failed', '', '')
 
         queryset = PlPlanEntryMas.objects.filter(tenant_id = tenant_id).order_by('id')
-        
-        # search =  request.POST.get('search')
 
-        # if search:
-        #     queryset = queryset.filter(Q(grn_no__icontains=search))
+        post_data = request.data
+        
+        filter_form = post_data.get('filter_form')
+
+        if filter_form:
+
+            if(filter_form.get('cbr_id')) :                     
+                queryset = queryset.filter(Q(cbr = filter_form.get('cbr_id')) )
+
+            if(filter_form.get('merchant_id')) :                     
+                queryset = queryset.filter(cbr__merchant = filter_form.get('merchant_id') )
+
+            if(filter_form.get('buyer_id')) :                     
+                queryset = queryset.filter(cbr__buyer = filter_form.get('buyer_id')) 
+
+            if(filter_form.get('mm_id')) :                     
+                queryset = queryset.filter(cbr__mm = filter_form.get('mm_id'))
+
+            if(filter_form.get('buyer_style_no')) :                     
+                queryset = queryset.filter(cbr__buyer_style = filter_form.get('buyer_style_no'))
+
+            if(filter_form.get('plan_status')) :   
+
+                if filter_form.get('plan_status') == 'hand_overed':
+
+                    queryset = queryset.exclude(pre_prod_cmplted = None)
+
+                else : 
+
+                    queryset = queryset.filter(pre_prod_cmplted = None)
 
         paginator = PageNumberPagination()
         paginator.page_size = request.GET.get('page_size', 10)

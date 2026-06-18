@@ -20,7 +20,7 @@ from django.conf.urls.static import static
 from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
-from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom
+from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetMMWiseDelayTandAData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom,GetOrderProgressMomAll,GetOrderProgressMomMMWiseDelay
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
@@ -77,7 +77,7 @@ from apps.client_user.api.fabric.fab_issue import getIssueSB
 from apps.client_user.api.planner.to_do import GetToDoListAPI
 from apps.client_user.api.planner.activity import getTaskMasList , GetPlanCompData, GetActivityInfoAPI
 from apps.client_user.api.planner.sample_cost import PlSampleCostEntryAPI,PlSampleCostEntryListAPI,PlSampleCostEntryDetailAPI,PlSampleCostEntryViewAPI
-from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI
+from apps.client_user.api.planner.plan_entry import PlCbrSBForPlanAPI,GetCbrDetAPI,GetTemplateActivityAPI,AddPlanningAPI,GetPlanningAPI,GetClonePlanningDetAPI,GetClonePlanningDetAPI,DeletePlanningAPI, PlCloneCbrSBForPlanAPI,UpdateManualPlanningDatesAPI,UpdateAutoPlanningDatesAPI,ListPlanEntryAPI,GetActivitySrcDateAPI
 
 from apps.maintanance.api.asset_api import (
      AssetListCreateAPI, AssetDetailAPI,
@@ -204,7 +204,7 @@ from apps.client_user.api.fabric.order_entry import ( GetPOSizesAPI, OrderEntryS
 )
 
 
-from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB
+from apps.client_user.api.common.planning_masters import ActivityMasAPI, ActivityMasDetailAPI, BuyerDeptMasAPI, BuyerDeptMasDetailAPI, GetActivityList, GetActivitySB,GetKeyActivitySB, GetBuyerDeptList, GetBuyerDeptSB, GetGrayFabricTypeList, GetResponsibilityList, GetResponsibilitySB, GetSizeGroupSB, GetSizeList, GetSizeSB, GetUserSB,GrayFabricTypeMasAPI,GrayFabricTypeMasDetailAPI, ResponsibilityMasAPI, ResponsibilityMasDetailAPI, SizeMasAPI, SizeMasDetailAPI,getGrayFabricTypeSB,FinishFabricMasAPI,FinishFabricMasDetailAPI, GetFinishFabricList,getFinishFabricSB,GetFabricTypeList,FabricTypeMasAPI,FabricTypeMasDetailAPI,getFabricTypeSB,GetCurrencyList,CurrencyMasAPI,CurrencyMasDetailAPI,getCurrencySB,GetOrderStyleNoList,OrderStyleNoMasAPI,OrderStyleNoMasDetailAPI,getOrderStyleNoSB,GetStyleTypeList,StyleTypeMasAPI,StyleTypeMasDetailAPI,getStyleTypeSB,GetSeasonList,SeasonMasAPI,SeasonMasDetailAPI,getSeasonSB,GetCompanyAccountsList,CompanyAccountsMasAPI,CompanyAccountsMasDetailAPI,getCompanyAccountsSB,GetBuyerStyleNoList,BuyerStyleNoMasAPI,BuyerStyleNoMasDetailAPI,getBuyerStyleNoSB,GetMarketingManagerList,MarketingManagerMasAPI,MarketingManagerMasDetailAPI,GetMarketingManagerSB,GetMerchandiserList,MerchantMasAPI,MerchantMasDetailAPI,GetMerchandiserSB,GetTailorList, GetTailorSB,TailorMasAPI, TailorMasDetailAPI
 from apps.client_user.api.common.party_bulk_upload import PartyBulkUploadAPI
 from apps.client_user.api.common.currency_bulk_upload import CurrencyBulkUploadAPI
 from apps.client_user.api.common.hsn_bulk_upload import HsnBulkUploadAPI
@@ -218,6 +218,8 @@ from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, P
 from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
 from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler,UpdateInstantActivityStatus
 from core.api.export_api import CompanyDatabaseExportAPIView
+
+from apps.client_user.api.common.filters import getCbrFilter
 
 # Karthii-planner
 urlpatterns = [
@@ -927,6 +929,18 @@ urlpatterns = [
     #Merchandiser Master
 
 
+    # FIlters sb
+    # FIlters sb
+
+    path("api/cbr_sb/", getCbrFilter.as_view()),
+    
+
+    # FIlters sb
+    # FIlters sb
+
+
+    ## User SB
+    ## User SB
     ## User SB
     ## User SB
 
@@ -1008,6 +1022,19 @@ urlpatterns = [
     ## Size Master
     ## Size Master
 
+
+    ## Tailor Mas
+    ## Tailor Mas
+    ## Tailor Mas
+    
+    path('api/tailor/list',        GetTailorList.as_view()),
+    path('api/tailor',        TailorMasAPI.as_view()),
+    path('api/tailor/<int:id>/',    TailorMasDetailAPI.as_view()),
+    path('api/tailor_sb/',          GetTailorSB.as_view()),
+
+    ## Tailor Mas
+    ## Tailor Mas
+
     ##Responsibility Master
     ##Responsibility Master
 
@@ -1045,6 +1072,7 @@ urlpatterns = [
     path('api/activity',         ActivityMasAPI.as_view()),
     path('api/activity/<int:id>/', ActivityMasDetailAPI.as_view()),
     path('api/activity_sb/',          GetActivitySB.as_view()),
+    path('api/key_activity_sb/',       GetKeyActivitySB.as_view()),
     
 
     ##Activity Master
@@ -1171,6 +1199,8 @@ urlpatterns = [
     path("api/pl_clone_cbr_sb/",                     PlCloneCbrSBForPlanAPI.as_view()),
     path("api/plan/cbr_det/<int:cbr_id>/",           GetCbrDetAPI.as_view()),
     path("api/pl_template_sb_plan/",                 PlTemplateSBForPlanAPI.as_view()),
+    path("api/pl_get_activity_src_date/",            GetActivitySrcDateAPI.as_view()
+),
     path('api/template_activity/<int:template_id>/<int:fin_year>/<int:cbr_id>/', GetTemplateActivityAPI.as_view(), name='get-template-activity'),
     path('api/planning/save/', AddPlanningAPI.as_view(), name='add-planning'),
 
@@ -1208,6 +1238,9 @@ urlpatterns = [
     path('api/planner/order_progress/tanda/',GetOrderProgressTandAData.as_view(),name='order_progress_tanda_report'),
     path('api/planner/save_order_progress_mom/',SaveOrderProgressMom.as_view(),name='save_order_progress_mom'),
     path('api/planner/get_order_progress_mom/',GetOrderProgressMom.as_view(),name='get_order_progress_mom'),
+    path('api/planner/get_order_progress_mom_mm_wise_delay/',GetOrderProgressMomMMWiseDelay.as_view(),name='get_order_progress_mom_mm_wise_delay'),
+    path('api/planner/get_order_progress_mom_all/',GetOrderProgressMomAll.as_view(),name='get_order_progress_mom_all'),
+      path('api/planner/mm_wise_dealy/tanda/',GetMMWiseDelayTandAData.as_view(),name='mm_wise_delay_tanda_report'),
 
     ##Reports
     ##Reports

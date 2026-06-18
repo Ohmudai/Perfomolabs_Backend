@@ -9,6 +9,9 @@ from django.utils import timezone
 from apps.client_user.services.raw_query_service import RawQueryService
 from apps.client_user.services.instant_task_service import update_all_task_status
 import json
+from django.db.models.functions import Coalesce
+from django.db.models import Value
+from apps.client_user.models.fabric.order_entry import CbrEntry
 
 from apps.client_user.models.planner.pl_user_instant_det import PlUserInstantDetModel
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryDet
@@ -402,7 +405,7 @@ class UpdateTasksInScheduler(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
 
-    def post(self, request):
+    def get(self, request):
 
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
@@ -412,9 +415,15 @@ class UpdateTasksInScheduler(APIView, UserMixin):
             )
 
         try:
-            # Get all plan entries
+            # Get all plan entries       
+
             plan_mas_list = PlPlanEntryMas.objects.filter(
-                tenant_id=tenant_id
+                tenant_id=tenant_id,
+                cbr_id__in=CbrEntry.objects.annotate(
+                    completed_val=Coalesce('completed', Value(0))
+                ).filter(
+                    completed_val=0
+                ).values_list('id', flat=True)
             )
 
             for plan in plan_mas_list:
@@ -447,18 +456,11 @@ class UpdateInstantActivityStatus(APIView, UserMixin):
     permission_classes = []
     authentication_classes = []
 
-    def post(self, request):
+    def get(self, request):
 
         tenant_id, error = self.get_user_tenat_id(request)
         if error:
-            return api_response(
-                'false',
-                1,
-                'error',
-                'Tenant identification failed',
-                '',
-                ''
-            )
+            return api_response('false', 1,'error','Tenant identification failed','','')
 
         try:
 
