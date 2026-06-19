@@ -20,7 +20,7 @@ from django.conf.urls.static import static
 from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
-from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetMMWiseDelayTandAData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom,GetOrderProgressMomAll,GetOrderProgressMomMMWiseDelay
+from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetMMWiseDelayTandAData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom,GetOrderProgressMomAll,GetOrderProgressMomMMWiseDelay,DelayDashboardAPIView,ListDelayActivityStatusAPIView,ListDelayActivityStatusAPIView,GetMerchantDelayListAPIView,GetBuyerDelayListAPIView,GetStyleDelayListAPIView,GetMMDelayListAPIView
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
@@ -1214,7 +1214,18 @@ urlpatterns = [
     path('api/planner/get_order_progress_mom/',GetOrderProgressMom.as_view(),name='get_order_progress_mom'),
     path('api/planner/get_order_progress_mom_mm_wise_delay/',GetOrderProgressMomMMWiseDelay.as_view(),name='get_order_progress_mom_mm_wise_delay'),
     path('api/planner/get_order_progress_mom_all/',GetOrderProgressMomAll.as_view(),name='get_order_progress_mom_all'),
-      path('api/planner/mm_wise_dealy/tanda/',GetMMWiseDelayTandAData.as_view(),name='mm_wise_delay_tanda_report'),
+    path('api/planner/mm_wise_dealy/tanda/',GetMMWiseDelayTandAData.as_view(),name='mm_wise_delay_tanda_report'),
+    path('api/planner/delay_dashboard/',DelayDashboardAPIView.as_view(),name='delay_dashboard'),
+
+    path('api/planner/list_delay_activity_status/', ListDelayActivityStatusAPIView.as_view(), name='list_delay_activity_status'),
+
+    path('api/planner/mm_delay_list/', GetMMDelayListAPIView.as_view(), name='mm_delay_list'),
+
+    path('api/planner/merchant_delay_list/', GetMerchantDelayListAPIView.as_view(), name='merchant_delay_list'),
+
+    path('api/planner/buyer_delay_list/', GetBuyerDelayListAPIView.as_view(), name='buyer_delay_list'),
+
+    path('api/planner/style_delay_list/', GetStyleDelayListAPIView.as_view(), name='style_delay_list'),
 
     ##Reports
     ##Reports

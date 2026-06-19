@@ -7,6 +7,10 @@ class PlProductConfigModel(models.Model):
     id = models.AutoField(primary_key=True)
 
     ie_user_ids = models.CharField(max_length=150)
+    fabric_dept_activity = models.CharField(max_length=150)
+    mm_dept_activity = models.CharField(max_length=150)
+    pattern_dept_activity = models.CharField(max_length=150)
+    sampling_dept_activity = models.CharField(max_length=150)
     planner_user_ids = models.CharField(max_length=150)
 
     fho_activity = models.ForeignKey(ActivityMas, on_delete=models.PROTECT,null=True, blank=True, related_name="c_fho_act")

@@ -6,7 +6,12 @@ from core.services.api_response import api_response
 from core.mixins.user_mixin import UserMixin
 from apps.client_user.models.fabric.order_entry import CbrEntry
 import json
-
+from apps.client_user.models.planner.pl_user_config import PlUserConfigModel
+from django.db.models.functions import Coalesce
+from apps.client_user.models.Common.marketing_manager_mas import MarketingManagerMas
+from apps.client_user.models.Common.merchandiser_mas import MerchantMas
+from apps.client_user.models.Common.buyer import BuyerMas
+from apps.client_user.models.planner.pl_instant_style_mas import  InstantStyleMasModel
 from apps.client_user.models.planner.pl_plan_mas import PlPlanEntryMas
 from apps.client_user.models.planner.pl_report_config import PlReportConfigModel
 from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
@@ -50,7 +55,7 @@ class GetTandASummaryData(APIView, UserMixin):
                 report_id='t_and_a_report',
                 defaults={
                     'key_activity_config': json.dumps(activity_ids),
-                    'updated_by': user.id,
+                    'updated_by': user.user_id,
                 }
             )
 
@@ -85,8 +90,8 @@ class GetTandASummaryData(APIView, UserMixin):
         # if not user.is_superuser:
 
         #     filters &= (
-        #         Q(cbr__merchant__user_id=user.id) |
-        #         Q(cbr__mm__user_id=user.id)
+        #         Q(cbr__merchant__user_id=user.user_id) |
+        #         Q(cbr__mm__user_id=user.user_id)
         #     )
 
         plans = (
@@ -414,22 +419,22 @@ class GetOrderProgressData(APIView, UserMixin):
             )
 
         plans = (
-            PlanUserDet.objects
-            .filter(filters)            
+            CbrEntry.objects
+            .filter(cbr_filters)
             .values(
-                'cbr_id',
-                'cbr__merchant_id',
-                'cbr__buyer_id',
-                'cbr__mm_id',
-                'cbr__buyer_style_no'
+                'id',
+                'merchant_id',
+                'buyer_id',
+                'mm_id',
+                'buyer_style_no'
             )
             .annotate(
-                total_activity=Count('id'),
-                total_deviation=Sum('order_deviation')
+                total_activity=Count('plan_user_details', distinct=True),
+                total_deviation=Coalesce(
+                    Sum('plan_user_details__order_deviation'),
+                    0
+                )
             )
-            # .order_by(
-            #     data.get("sorting", "cbr__ex_factory_date")
-            # )
         )
 
         total_count = plans.count()
@@ -589,7 +594,7 @@ class GetOrderProgressData(APIView, UserMixin):
                     'currency',
                     'buyer_style',
               )
-                .get(id=plan['cbr_id'])
+                .get(id=plan['id'])
             )
 
             total_act = (
@@ -1271,3 +1276,1607 @@ class GetMMWiseDelayTandAData(APIView, UserMixin):
                 '',
                 404
             )
+
+
+from django.db.models import Count, Q
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+class DelayDashboardAPIView(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        live_status = request.data.get('status', '')
+        delay_for = request.data.get('delay_for', 'order')
+        delay_chart_for = request.data.get('delayChartfor', 'order')
+
+        send_data = {}
+
+        product_config = PlProductConfigModel.objects.filter(
+            tenant_id=tenant_id
+        ).first()
+
+        fho_activity_ids = []
+
+        if product_config and product_config.fho_activity_id:
+            fho_activity_ids = [
+                int(x.strip())
+                for x in str(product_config.fho_activity_id).split(',')
+                if x.strip()
+            ]
+
+        status_field = 'order_status'
+
+        queryset = PlanUserDet.objects.filter(
+            tenant_id=tenant_id
+        )
+
+        if live_status == 'live':
+            queryset = queryset.filter(completed=0)
+
+        if delay_for == 'activity':
+            status_field = 'status'
+
+        # --------------------------------------------------
+        # Status Wise Data
+        # --------------------------------------------------
+
+        total_count = queryset.exclude(
+            **{status_field: ''}
+        ).count()
+
+        status_wise_data = []
+
+        status_mapping = {
+            'OnTime Completed': [
+                'OnTime Completed'
+            ],
+            'OnTime': ['Today', 'Upcoming', 'OnTime'],
+              'Delay Completed': [
+                'Delay Completed',
+                'Over Delay Completed'
+            ],
+            'Delay': ['Delay', 'Over Delay'],         
+           
+        }
+
+        for category, statuses in status_mapping.items():
+
+            cnt = queryset.filter(
+                **{f'{status_field}__in': statuses}
+            ).count()
+
+            status_wise_data.append({
+                'category': category,
+                'count': cnt,
+                'percentage': round(
+                    (cnt / total_count) * 100,
+                    2
+                ) if total_count else 0
+            })
+
+        send_data['status_wise_data'] = status_wise_data
+
+        # --------------------------------------------------
+        # Department Wise
+        # --------------------------------------------------
+
+        dept_wise = []
+
+        if product_config:
+
+            dept_mapping = {
+                'MM': str(product_config.mm_dept_activity or ''),
+                'Sampling': str(product_config.sampling_dept_activity or ''),
+                'Pattern': str(product_config.pattern_dept_activity or ''),
+                'Fabric': str(product_config.fabric_dept_activity or '')
+            }
+
+            users = PlUserConfigModel.objects.filter(
+                tenant_id=tenant_id
+            ).only(
+                'user_id',
+                'res_ids'
+            )
+
+            for dept_name, responsibility_ids in dept_mapping.items():
+
+                if not responsibility_ids:
+                    continue
+
+                dept_resp_ids = [
+                    x.strip()
+                    for x in responsibility_ids.split(',')
+                    if x.strip()
+                ]
+
+                user_ids = []
+
+                for user in users:
+
+                    if not user.res_ids:
+                        continue
+
+                    user_resp_ids = [
+                        x.strip()
+                        for x in str(user.res_ids).split(',')
+                        if x.strip()
+                    ]
+
+                    if any(
+                        r in user_resp_ids
+                        for r in dept_resp_ids
+                    ):
+                        user_ids.append(user.user_id)
+
+                dept_queryset = queryset.filter(
+                    user_id__in=user_ids
+                )
+
+                total = dept_queryset.count()
+
+                delay = dept_queryset.filter(
+                    **{
+                        f'{status_field}__in': [
+                            'Delay',
+                            'Over Delay'
+                        ]
+                    }
+                ).count()
+
+                dept_wise.append({
+                    'name': dept_name,
+                    'user_ids': ','.join(
+                        map(str, user_ids)
+                    ),
+                    'total': total,
+                    'Delay': delay,
+                    'Delay_perc': round(
+                        (delay / total) * 100,
+                        2
+                    ) if total else 0
+                })
+
+        send_data['dept_wise'] = dept_wise
+        # --------------------------------------------------
+        # Status Wise Delay
+        # --------------------------------------------------
+
+        preprod_queryset = queryset.filter(
+            completed=0,
+            activity_id__in=fho_activity_ids
+        )
+
+        send_data['status_wise_delay'] = {
+            'Delay': preprod_queryset.filter(
+                **{status_field: 'Delay'}
+            ).count(),
+
+            'OverDelay': preprod_queryset.filter(
+                **{status_field: 'Over Delay'}
+            ).count(),
+
+            'upcoming': preprod_queryset.filter(
+                **{status_field: 'Upcoming'}
+            ).count()
+        }
+
+        # --------------------------------------------------
+        # Assignee List
+        # --------------------------------------------------
+
+        assignee_list = list(
+            preprod_queryset.filter(
+                **{
+                    f'{status_field}__in': [
+                        'Delay',
+                        'Over Delay',
+                        'Upcoming'
+                    ]
+                }
+            )
+            .values(
+                'user_id',
+                'user__first_name'
+            )
+            .annotate(
+                tasks=Count('id')
+            )
+            .order_by('user__first_name')
+        )
+
+        send_data['assignee_list'] = assignee_list
+
+        send_data['assignee_wise_tasks'] = {
+            'labels': [
+                row['user__first_name']
+                for row in assignee_list
+            ],
+            'series': [
+                row['tasks']
+                for row in assignee_list
+            ]
+        }
+
+        # --------------------------------------------------
+        # Activity List
+        # --------------------------------------------------
+
+        tasks_list = list(
+            preprod_queryset.filter(
+                **{
+                    f'{status_field}__in': [
+                        'Delay',
+                        'Over Delay',
+                        'Upcoming'
+                    ]
+                }
+            )
+            .values(
+                'activity_id',
+                'activity__name'
+            )
+            .annotate(
+                tasks=Count('id')
+            )
+            .order_by('activity__name')
+        )
+
+        send_data['tasks_list'] = tasks_list
+
+        # --------------------------------------------------
+        # Status List
+        # --------------------------------------------------
+
+        send_data['status_list'] = [
+            {
+                'status': 'Upcoming',
+                'id': 'upcoming'
+            },
+            {
+                'status': 'Delay',
+                'id': 'Delay'
+            },
+            {
+                'status': 'Over Delay',
+                'id': 'Over Delay'
+            }
+        ]
+
+
+        send_data['bar_chart_labels'] = []
+        send_data['total'] = []
+        send_data['Delay'] = []
+        send_data['Delay_perc'] = []
+
+        for row in dept_wise:
+
+            send_data['bar_chart_labels'].append(
+                row['name']
+            )
+
+            send_data['total'].append(
+                row['total']
+            )
+
+            send_data['Delay'].append(
+                row['Delay']
+            )
+
+            send_data['Delay_perc'].append(
+                row['Delay_perc']
+            )
+
+        return Response({
+            'status': True,
+            'data': send_data
+        })
+
+
+from django.db.models import Q, F
+from rest_framework.views import APIView
+
+class ListDelayActivityStatusAPIView(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        user_id = request.user.user_id
+
+        selected_activity_id = request.data.get(
+            'selectedActivityId'
+        )
+
+        selected_assigned_person_id = request.data.get(
+            'selectedAssignedPersonId'
+        )
+
+        selected_status = request.data.get(
+            'selectedStatus'
+        )
+
+        filters = Q(
+            tenant_id=tenant_id,
+            completed=0,
+            activity__type='pre_production',
+            order_status__in=[
+                'Delay',
+                'Over Delay',
+                'Upcoming'
+            ]
+        )
+    
+
+        if selected_activity_id not in [
+            None, '', 'undefined'
+        ]:
+            filters &= Q(
+                activity_id=selected_activity_id
+            )
+
+        if selected_assigned_person_id not in [
+            None, '', 'undefined', 'null'
+        ]:
+            filters &= Q(
+                user_id=selected_assigned_person_id
+            )
+
+        if selected_status not in [
+            None, '', 'undefined', 'null'
+        ]:
+            filters &= Q(
+                order_status=selected_status
+            )
+
+        # --------------------------------------------------
+        # Reporting hierarchy
+        # --------------------------------------------------
+
+        is_admin = getattr(
+            request.user,
+            'is_admin',
+            False
+        )
+
+        if not is_admin:
+
+            reporting_users = list(
+                User.objects.filter(
+                    reporting_to__contains=str(user_id)
+                ).values_list(
+                    'id',
+                    flat=True
+                )
+            )
+
+            reporting_users.append(user_id)
+
+            filters &= Q(
+                user_id__in=reporting_users
+            )
+
+        data = (
+            PlanUserDet.objects
+            .filter(filters)
+            .select_related(
+                'activity',
+                'user',
+                'color',
+                'cbr',
+                'cbr__buyer',
+                'cbr__style'
+            )
+            .order_by('-id')
+        )
+
+        response_data = []
+
+        for row in data:
+
+            activity_name = (
+                row.activity.name
+                if row.activity
+                else ''
+            )
+
+            if row.color_id:
+                activity_name = (
+                    f"{activity_name}-{row.color.name}"
+                )
+
+            response_data.append({
+                "id": row.id,
+                "cbr_id": row.cbr_id,
+
+                "cbr_no": (
+                    f"{row.cbr.style} / "
+                    f"{row.cbr.cbr_no}"
+                    if row.cbr
+                    else ""
+                ),
+
+                "buyer_style_no": (
+                    row.cbr.buyer_style_no
+                    if row.cbr
+                    else ""
+                ),
+
+                "buyer": (
+                    row.cbr.buyer.name
+                    if row.cbr and row.cbr.buyer
+                    else ""
+                ),
+
+                "activity_id": row.activity_id,
+
+                "activity_name": activity_name,
+
+                "user_id": row.user_id,
+
+                "user": (
+                    row.user.first_name
+                    if row.user
+                    else ""
+                ),
+
+                "plan_st_date": row.plan_st_date,
+                "plan_end_date": row.plan_end_date,
+                "act_st_date": row.act_st_date,
+                "act_end_date": row.act_end_date,
+
+                "deviation": row.order_deviation,
+
+                "status": row.order_status,
+
+                "completed": row.completed,
+
+                "color_id": row.color_id
+            })
+
+        return api_response(
+            'false',
+            len(response_data),
+            '',
+            '',
+            response_data,
+            '',
+            200
+        )
+    
+from django.db.models import Count, Q, Case, When, IntegerField, Sum
+from rest_framework.views import APIView
+
+class GetMMDelayListAPIView(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        user_ids = request.data.get('user_ids', '')
+        name = request.data.get('name', '')
+        live_status = request.data.get('status', '')
+        delay_for = request.data.get('delay_for', 'order')
+        delay_chart_for = request.data.get('delayChartfor', 'order')
+
+        status_field = 'order_status'
+
+        if delay_for == 'activity':
+            status_field = 'status'
+
+        # ==================================================
+        # ORDER BASED
+        # ==================================================
+
+        if delay_chart_for == 'order':
+
+            filters = Q(
+                tenant_id=tenant_id
+            ) 
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            if user_ids:
+
+                user_id_list = [
+                    int(x)
+                    for x in str(user_ids).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    user_id__in=user_id_list
+                )
+
+            queryset = PlanUserDet.objects.filter(filters)
+
+            # ------------------------------------------
+            # Fabric / Pattern -> Group By User
+            # ------------------------------------------
+
+            if name in ['Fabric', 'Pattern']:
+
+                styles_list = (
+                    queryset
+                    .values(
+                        'user_id',
+                        'user__first_name'
+                    )
+                    .annotate(
+                        total_count=Count('id'),
+                        Delay=Sum(
+                            Case(
+                                When(
+                                    **{
+                                        f'{status_field}__in': [
+                                            'Delay',
+                                            'Over Delay'
+                                        ]
+                                    },
+                                    then=1
+                                ),
+                                default=0,
+                                output_field=IntegerField()
+                            )
+                        )
+                    )
+                    .order_by(
+                        'user__first_name'
+                    )
+                )
+
+                response_data = []
+
+                for row in styles_list:
+
+                    response_data.append({
+                        "user_id": row['user_id'],
+                        "mm": row['user__first_name'],
+                        "total_count": row['total_count'],
+                        "Delay": row['Delay'] or 0
+                    })
+
+            # ------------------------------------------
+            # Other Dept -> Group By MM
+            # ------------------------------------------
+
+            else:
+
+                styles_list = (
+                    queryset
+                    .values(
+                        'cbr__mm_id',
+                        'cbr__mm__name'
+                    )
+                    .annotate(
+                        total_count=Count('id'),
+                        Delay=Sum(
+                            Case(
+                                When(
+                                    **{
+                                        f'{status_field}__in': [
+                                            'Delay',
+                                            'Over Delay'
+                                        ]
+                                    },
+                                    then=1
+                                ),
+                                default=0,
+                                output_field=IntegerField()
+                            )
+                        )
+                    )
+                    .order_by(
+                        'cbr__mm__name'
+                    )
+                )
+
+                response_data = []
+
+                for row in styles_list:
+
+                    response_data.append({
+                        "mm_id": row['cbr__mm_id'],
+                        "mm": row['cbr__mm__name'],
+                        "user_id": user_ids,
+                        "total_count": row['total_count'],
+                        "Delay": row['Delay'] or 0
+                    })
+
+        # ==================================================
+        # ACTIVITY BASED (Instant Tasks)
+        # ==================================================
+
+        else:
+
+            status_field = 'status'
+
+            filters = Q(
+                tenant_id=tenant_id
+            )
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            if user_ids:
+
+                user_id_list = [
+                    int(x)
+                    for x in str(user_ids).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    user_id__in=user_id_list
+                )
+
+            queryset = PlUserInstantDetModel.objects.filter(
+                filters
+            )
+
+            if name in ['Fabric', 'Pattern']:
+
+                styles_list = (
+                    queryset
+                    .values(
+                        'user_id',
+                        'user__first_name'
+                    )
+                    .annotate(
+                        total_count=Count('id'),
+                        Delay=Sum(
+                            Case(
+                                When(
+                                    status__in=[
+                                        'Delay',
+                                        'Over Delay'
+                                    ],
+                                    then=1
+                                ),
+                                default=0,
+                                output_field=IntegerField()
+                            )
+                        )
+                    )
+                    .order_by(
+                        'user__first_name'
+                    )
+                )
+
+                response_data = []
+
+                for row in styles_list:
+
+                    response_data.append({
+                        "user_id": row['user_id'],
+                        "mm": row['user__first_name'],
+                        "total_count": row['total_count'],
+                        "Delay": row['Delay'] or 0
+                    })
+
+            else:
+
+                styles_list = (
+                    queryset
+                    .values(
+                        'instant_mas__assignee_user__reporting_to'
+                    )
+                    .annotate(
+                        total_count=Count('id'),
+                        Delay=Sum(
+                            Case(
+                                When(
+                                    status__in=[
+                                        'Delay',
+                                        'Over Delay'
+                                    ],
+                                    then=1
+                                ),
+                                default=0,
+                                output_field=IntegerField()
+                            )
+                        )
+                    )
+                )
+
+                response_data = []
+
+                for row in styles_list:
+
+                    mm = MarketingManagerMas.objects.filter(
+                        user_id=row[
+                            'instant_mas__assignee_user__reporting_to'
+                        ]
+                    ).first()
+
+                    response_data.append({
+                        "mm_id": mm.id if mm else 0,
+                        "mm": mm.name if mm else '',
+                        "user_id": user_ids,
+                        "total_count": row['total_count'],
+                        "Delay": row['Delay'] or 0
+                    })
+
+        return api_response(
+            'false',
+            len(response_data),
+            '',
+            '',
+            response_data,
+            '',
+            200
+        )
+    
+from django.db.models import Count, Sum, Case, When, IntegerField, Q
+from rest_framework.views import APIView
+
+class GetMerchantDelayListAPIView(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        user_id = request.data.get('user_id', '')
+        mm_id = request.data.get('mm_id', '')
+        live_status = request.data.get('status', '')
+        delay_for = request.data.get('delay_for', 'order')
+        delay_chart_for = request.data.get('delayChartfor', 'order')
+
+        status_field = 'order_status'
+
+        if delay_for == 'activity':
+            status_field = 'status'
+
+        # =====================================================
+        # ORDER BASED
+        # =====================================================
+
+        if delay_chart_for == 'order':
+
+            filters = Q(
+                tenant_id=tenant_id
+            ) 
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            if user_id:
+
+                user_ids = [
+                    int(x)
+                    for x in str(user_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    user_id__in=user_ids
+                )
+
+            if mm_id not in ['', None, 'null']:
+
+                mm_ids = [
+                    int(x)
+                    for x in str(mm_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    cbr__mm_id__in=mm_ids
+                )
+
+            queryset = PlanUserDet.objects.filter(
+                filters
+            )
+
+            styles_list = (
+                queryset
+                .values(
+                    'cbr__merchant_id',
+                    'cbr__mm_id'
+                )
+                .annotate(
+                    total_count=Count('id'),
+
+                    Delay=Sum(
+                        Case(
+                            When(
+                                **{
+                                    f'{status_field}__in': [
+                                        'Delay',
+                                        'Over Delay'
+                                    ]
+                                },
+                                then=1
+                            ),
+                            default=0,
+                            output_field=IntegerField()
+                        )
+                    )
+                )
+                .order_by(
+                    'cbr__merchant_id'
+                )
+            )
+
+            response_data = []
+
+            for row in styles_list:
+
+                merchant_name = ''
+
+                if row['cbr__merchant_id']:
+
+                    merchant = MerchantMas.objects.filter(
+                        id=row['cbr__merchant_id']
+                    ).first()
+
+                    merchant_name = (
+                        merchant.name
+                        if merchant else ''
+                    )
+
+                response_data.append({
+                    "merchant_id": row['cbr__merchant_id'],
+                    "mm_id": row['cbr__mm_id'],
+                    "merchant": merchant_name,
+                    "user_id": user_id,
+                    "total_count": row['total_count'],
+                    "Delay": row['Delay'] or 0
+                })
+
+        # =====================================================
+        # ACTIVITY BASED
+        # =====================================================
+
+        else:
+
+            filters = Q(
+                tenant_id=tenant_id
+            )
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            if user_id:
+
+                user_ids = [
+                    int(x)
+                    for x in str(user_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    user_id__in=user_ids
+                )
+
+            queryset = PlUserInstantDetModel.objects.filter(
+                filters
+            )
+
+            styles_list = (
+                queryset
+                .values(
+                    'instant_mas__assignee_user_id',
+                    'instant_mas__assignee_user__reporting_to'
+                )
+                .annotate(
+                    total_count=Count('id'),
+
+                    Delay=Sum(
+                        Case(
+                            When(
+                                status__in=[
+                                    'Delay',
+                                    'Over Delay'
+                                ],
+                                then=1
+                            ),
+                            default=0,
+                            output_field=IntegerField()
+                        )
+                    )
+                )
+            )
+
+            response_data = []
+
+            for row in styles_list:
+
+                assignee_user_id = row[
+                    'instant_mas__assignee_user_id'
+                ]
+
+                reporting_to = row[
+                    'instant_mas__assignee_user__reporting_to'
+                ]
+
+                if mm_id not in ['', None, 'null']:
+
+                    mm = MarketingManagerMas.objects.filter(
+                        id__in=[
+                            int(x)
+                            for x in str(mm_id).split(',')
+                            if x.strip()
+                        ],
+                        user_id=reporting_to
+                    ).first()
+
+                    if not mm:
+                        continue
+
+                merchant = MerchantMas.objects.filter(
+                    user_id=assignee_user_id
+                ).first()
+
+                mm = MarketingManagerMas.objects.filter(
+                    user_id=reporting_to
+                ).first()
+
+                response_data.append({
+                    "merchant_id": assignee_user_id,
+                    "mm_id": mm.id if mm else 0,
+                    "merchant": (
+                        merchant.name
+                        if merchant else ''
+                    ),
+                    "user_id": user_id,
+                    "total_count": row['total_count'],
+                    "Delay": row['Delay'] or 0
+                })
+
+        return api_response(
+            'false',
+            len(response_data),
+            '',
+            '',
+            response_data,
+            '',
+            200
+        )
+    
+
+from django.db.models import Count, Sum, Case, When, IntegerField, Q
+from rest_framework.views import APIView
+
+class GetBuyerDelayListAPIView(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        user_id = request.data.get('user_id', '')
+        mm_id = request.data.get('mm_id', '')
+        merchant_id = request.data.get('merchant_id', '')
+        live_status = request.data.get('status', '')
+        delay_for = request.data.get('delay_for', 'order')
+        delay_chart_for = request.data.get('delayChartfor', 'order')
+
+        status_field = 'order_status'
+
+        if delay_for == 'activity':
+            status_field = 'status'
+
+        # =====================================================
+        # ORDER BASED
+        # =====================================================
+
+        if delay_chart_for == 'order':
+
+            filters = Q(
+                tenant_id=tenant_id
+            ) 
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            if user_id:
+
+                user_ids = [
+                    int(x)
+                    for x in str(user_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    user_id__in=user_ids
+                )
+
+            if mm_id:
+
+                mm_ids = [
+                    int(x)
+                    for x in str(mm_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    cbr__mm_id__in=mm_ids
+                )
+
+            if merchant_id:
+
+                merchant_ids = [
+                    int(x)
+                    for x in str(merchant_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    cbr__merchant_id__in=merchant_ids
+                )
+
+            queryset = PlanUserDet.objects.filter(
+                filters
+            )
+
+            styles_list = (
+                queryset
+                .values(
+                    'cbr__buyer_id',
+                    'cbr__merchant_id',
+                    'cbr__mm_id'
+                )
+                .annotate(
+                    total_count=Count('id'),
+
+                    Delay=Sum(
+                        Case(
+                            When(
+                                **{
+                                    f'{status_field}__in': [
+                                        'Delay',
+                                        'Over Delay'
+                                    ]
+                                },
+                                then=1
+                            ),
+                            default=0,
+                            output_field=IntegerField()
+                        )
+                    )
+                )
+                .order_by(
+                    'cbr__buyer_id'
+                )
+            )
+
+            response_data = []
+
+            for row in styles_list:
+
+                buyer_name = ''
+
+                if row['cbr__buyer_id']:
+
+                    buyer = BuyerMas.objects.filter(
+                        id=row['cbr__buyer_id']
+                    ).first()
+
+                    buyer_name = (
+                        buyer.name
+                        if buyer else ''
+                    )
+
+                response_data.append({
+                    "buyer_id": row['cbr__buyer_id'],
+                    "merchant_id": row['cbr__merchant_id'],
+                    "mm_id": row['cbr__mm_id'],
+                    "buyer": buyer_name,
+                    "user_id": user_id,
+                    "total_count": row['total_count'],
+                    "Delay": row['Delay'] or 0
+                })
+
+        # =====================================================
+        # ACTIVITY BASED
+        # =====================================================
+
+        else:
+
+            filters = Q(
+                tenant_id=tenant_id
+            )
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            if user_id:
+
+                user_ids = [
+                    int(x)
+                    for x in str(user_id).split(',')
+                    if x.strip()
+                ]
+
+                filters &= Q(
+                    user_id__in=user_ids
+                )
+
+            queryset = PlUserInstantDetModel.objects.filter(
+                filters
+            )
+
+            styles_list = (
+                queryset
+                .values(
+                    'instant_mas__buyer_id',
+                    'instant_mas__assignee_user_id',
+                    'instant_mas__assignee_user__reporting_to'
+                )
+                .annotate(
+                    total_count=Count('id'),
+
+                    Delay=Sum(
+                        Case(
+                            When(
+                                status__in=[
+                                    'Delay',
+                                    'Over Delay'
+                                ],
+                                then=1
+                            ),
+                            default=0,
+                            output_field=IntegerField()
+                        )
+                    )
+                )
+            )
+
+            response_data = []
+
+            for row in styles_list:
+
+                buyer_id_val = row[
+                    'instant_mas__buyer_id'
+                ]
+
+                assignee_user_id = row[
+                    'instant_mas__assignee_user_id'
+                ]
+
+                reporting_to = row[
+                    'instant_mas__assignee_user__reporting_to'
+                ]
+
+                mm = MarketingManagerMas.objects.filter(
+                    user_id=reporting_to
+                ).first()
+
+                merchant = MerchantMas.objects.filter(
+                    user_id=assignee_user_id
+                ).first()
+
+                # MM Filter
+                if mm_id:
+
+                    mm_ids = [
+                        int(x)
+                        for x in str(mm_id).split(',')
+                        if x.strip()
+                    ]
+
+                    if not mm or mm.id not in mm_ids:
+                        continue
+
+                # Merchant Filter
+                if merchant_id:
+
+                    merchant_ids = [
+                        int(x)
+                        for x in str(merchant_id).split(',')
+                        if x.strip()
+                    ]
+
+                    if not merchant or merchant.id not in merchant_ids:
+                        continue
+
+                buyer_name = ''
+
+                if buyer_id_val:
+
+                    buyer = BuyerMas.objects.filter(
+                        id=buyer_id_val
+                    ).first()
+
+                    buyer_name = (
+                        buyer.name
+                        if buyer else ''
+                    )
+
+                response_data.append({
+                    "buyer_id": buyer_id_val,
+                    "merchant_id": merchant.id if merchant else 0,
+                    "mm_id": mm.id if mm else 0,
+                    "buyer": buyer_name,
+                    "user_id": user_id,
+                    "total_count": row['total_count'],
+                    "Delay": row['Delay'] or 0
+                })
+
+        return api_response(
+            'false',
+            len(response_data),
+            '',
+            '',
+            response_data,
+            '',
+            200
+        )
+    
+from django.db.models import Q
+from rest_framework.views import APIView
+
+class GetStyleDelayListAPIView(APIView, UserMixin):
+
+    def post(self, request):
+
+        tenant_id, error = self.get_user_tenat_id(request)
+        if error:
+            return error
+
+        user_id = request.data.get('user_id', '')
+        mm_id = request.data.get('mm_id', '')
+        merchant_id = request.data.get('merchant_id', '')
+        buyer_id = request.data.get('buyer_id', '')
+        live_status = request.data.get('status', '')
+        delay_for = request.data.get('delay_for', 'order')
+        delay_chart_for = request.data.get('delayChartfor', 'order')
+
+        # =====================================================
+        # ORDER BASED
+        # =====================================================
+
+        if delay_chart_for == 'order':
+
+            status_field = 'order_status'
+
+            if delay_for == 'activity':
+                status_field = 'status'
+
+            filters = Q(
+                tenant_id=tenant_id
+            ) 
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            filters &= Q(
+                **{
+                    f'{status_field}__in': [
+                        'Delay',
+                        'Over Delay'
+                    ]
+                }
+            )
+
+            if user_id:
+                filters &= Q(
+                    user_id__in=[
+                        int(x)
+                        for x in str(user_id).split(',')
+                        if x.strip()
+                    ]
+                )
+
+            if mm_id:
+                filters &= Q(
+                    cbr__mm_id__in=[
+                        int(x)
+                        for x in str(mm_id).split(',')
+                        if x.strip()
+                    ]
+                )
+
+            if merchant_id:
+                filters &= Q(
+                    cbr__merchant_id__in=[
+                        int(x)
+                        for x in str(merchant_id).split(',')
+                        if x.strip()
+                    ]
+                )
+
+            if buyer_id:
+                filters &= Q(
+                    cbr__buyer_id__in=[
+                        int(x)
+                        for x in str(buyer_id).split(',')
+                        if x.strip()
+                    ]
+                )
+
+            styles_list = (
+                PlanUserDet.objects
+                .filter(filters)
+                .select_related(
+                    'user',
+                    'activity',
+                    'color',
+                    'cbr',
+                    'cbr__buyer',
+                    'cbr__style'
+                )
+                .order_by(status_field)
+            )
+
+            response_data = []
+
+            for row in styles_list:
+
+                activity_name = (
+                    row.activity.name
+                    if row.activity else ''
+                )
+
+                if row.color_id:
+
+                    color_name = (
+                        row.color.name
+                        if row.color else ''
+                    )
+
+                    activity_name = (
+                        f"{activity_name}-{color_name}"
+                    )
+
+                if row.reject_cnt and row.reject_cnt > 0:
+                    activity_name = (
+                        f"{activity_name}-/ REP"
+                    )
+
+                response_data.append({
+                    "id": row.id,
+                    "cbr_id": row.cbr_id,
+
+                    "user_id": row.user_id,
+                    "user": (
+                        row.user.first_name
+                        if row.user else ''
+                    ),
+
+                    "cbr_no": (
+                        f"{row.cbr.style} / "
+                        f"{row.cbr.cbr_no}"
+                        if row.cbr else ''
+                    ),
+
+                    "buyer_style_no": (
+                        row.cbr.buyer_style_no
+                        if row.cbr else ''
+                    ),
+
+                    "buyer": (
+                        row.cbr.buyer.name
+                        if row.cbr and row.cbr.buyer
+                        else ''
+                    ),
+
+                    "activity_id": row.activity_id,
+                    "activity_name": activity_name,
+
+                    "color_id": row.color_id,
+                    "reject_cnt": row.reject_cnt,
+
+                    "plan_st_date": row.plan_st_date,
+                    "plan_end_date": row.plan_end_date,
+                    "act_st_date": row.act_st_date,
+                    "act_end_date": row.act_end_date,
+
+                    "deviation": row.order_deviation,
+
+                    "status": getattr(
+                        row,
+                        status_field
+                    ),
+
+                    "order_status": row.order_status
+                })
+
+        # =====================================================
+        # ACTIVITY BASED
+        # =====================================================
+
+        else:
+
+            filters = Q(
+                tenant_id=tenant_id
+            )
+
+            if live_status == 'live':
+                filters &= Q(completed=0)
+
+            filters &= Q(
+                status__in=[
+                    'Delay',
+                    'Over Delay'
+                ]
+            )
+
+            if user_id:
+                filters &= Q(
+                    user_id__in=[
+                        int(x)
+                        for x in str(user_id).split(',')
+                        if x.strip()
+                    ]
+                )
+
+            styles_list = (
+                PlUserInstantDetModel.objects
+                .filter(filters)
+                .select_related(
+                    'instant_mas',
+                    'user'
+                )
+                .order_by('status')
+            )
+
+            response_data = []
+
+            for row in styles_list:
+
+                instant_task = row.instant_mas
+
+                reporting_to = None
+
+                if (
+                    instant_task and
+                    instant_task.assignee_user
+                ):
+                    reporting_to = (
+                        instant_task
+                        .assignee_user
+                        .reporting_to
+                    )
+
+                mm = None
+
+                if reporting_to:
+                    mm = (
+                        MarketingManagerMas.objects
+                        .filter(
+                            user_id=reporting_to
+                        )
+                        .first()
+                    )
+
+                merchant = None
+
+                if (
+                    instant_task and
+                    instant_task.assignee_user_id
+                ):
+                    merchant = (
+                        MerchantMas.objects
+                        .filter(
+                            user_id=instant_task.assignee_user_id
+                        )
+                        .first()
+                    )
+
+                # MM Filter
+
+                if mm_id:
+
+                    mm_ids = [
+                        int(x)
+                        for x in str(mm_id).split(',')
+                        if x.strip()
+                    ]
+
+                    if not mm or mm.id not in mm_ids:
+                        continue
+
+                # Merchant Filter
+
+                if merchant_id:
+
+                    merchant_ids = [
+                        int(x)
+                        for x in str(merchant_id).split(',')
+                        if x.strip()
+                    ]
+
+                    if (
+                        not merchant or
+                        merchant.id not in merchant_ids
+                    ):
+                        continue
+
+                # Buyer Filter
+
+                if buyer_id:
+
+                    buyer_ids = [
+                        int(x)
+                        for x in str(buyer_id).split(',')
+                        if x.strip()
+                    ]
+
+                    if (
+                        not instant_task or
+                        instant_task.buyer_id not in buyer_ids
+                    ):
+                        continue
+
+                style_name = ''
+
+                if (
+                    instant_task and
+                    instant_task.instant_style_id
+                ):
+                    style_obj = (
+                        InstantStyleMasModel.objects
+                        .filter(
+                            id=instant_task.instant_style_id
+                        )
+                        .first()
+                    )
+
+                    style_name = (
+                        style_obj.name
+                        if style_obj else ''
+                    )
+
+                response_data.append({
+                    "id": row.id,
+
+                    "user_id": row.user_id,
+
+                    "user": (
+                        row.user.first_name
+                        if row.user else ''
+                    ),
+
+                    "cbr_no": (
+                        f"{style_name} / "
+                        f"{instant_task.instant_no}"
+                        if instant_task else ''
+                    ),
+
+                    "buyer_style_no": (
+                        instant_task.buyer_style_no
+                        if instant_task else ''
+                    ),
+
+                    "buyer": (
+                        instant_task.buyer.name
+                        if (
+                            instant_task and
+                            instant_task.buyer
+                        )
+                        else ''
+                    ),
+
+                    "activity_name": (
+                        instant_task.task_name
+                        if instant_task else ''
+                    ),
+
+                    "deviation": row.act_deviation,
+
+                    "status": row.status,
+                    "order_status": row.status
+                })
+
+        return api_response(
+            'false',
+            len(response_data),
+            '',
+            '',
+            response_data,
+            '',
+            200
+        )
