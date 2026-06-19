@@ -1,6 +1,5 @@
 from core.models.subscription_notification_log import NotificationLog
 from core.serializers.subscription_notificaltionlog_serializer import NotificationLogSerializer
-from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from core.mixins.adminuser_mixin import AdminUserMixin

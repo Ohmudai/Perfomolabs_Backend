@@ -182,6 +182,7 @@ from core.api.company_subscription import CompanySubscriptionAPI
 from core.api.user_subscription_plans import UserSubscriptionPlanAPI
 from core.api.company_subscription_plan_company_specific import UserCompanySubscriptionPlanAPI
 from core.api.subscription_notificationlog_api import NotificationlogAPI
+from core.api.maintanance_login_activity_log_api import CombinedActivityLogAPI
 
 from core.api.menu_config import SaveMenuGroup, getMenuGroupList, getMenuGroup, getMenuSubGroup, getMenuSubGroupList, SaveMenuSubGroup, getMenuList , SaveMenu, getMenu , getMenuConfig , saveMenuConfig
 
@@ -1058,6 +1059,9 @@ urlpatterns = [
 
     #notification log api for admin panel
       path("api/admin/subscription-notificationlog/", NotificationlogAPI.as_view(), name="company-subscription-notificationlog"),
+
+      #maintance and login activity log api
+       path("api/admin/mainatanance-login-activitylog/", CombinedActivityLogAPI.as_view(), name="mainatanance-login-activitylog"),
 
 
 

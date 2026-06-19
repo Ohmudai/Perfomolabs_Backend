@@ -3,7 +3,11 @@ from django.db import models
 
 class CombinedActivityLog(models.Model):
 
-    id = models.IntegerField(primary_key=True)
+    id = models.CharField(
+        max_length=50,
+        primary_key=True
+    )
+
 
     log_type = models.CharField(
         max_length=50,
