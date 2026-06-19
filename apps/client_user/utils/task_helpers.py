@@ -150,6 +150,118 @@ def update_status_single(id):
 
         PlanUserDet.objects.filter(id=det['id']).update(order_status=status)
 
+        update_activity_status_for_task(id)
+
+
+def update_activity_status_for_task(id):
+
+    data = (
+        PlanUserDet.objects
+        .filter(id=id)
+        .values(
+            'id',
+            'plan_st_date',
+            'plan_end_date',
+            'act_st_date',
+            'act_end_date',
+            'act_deviation',
+            'total_deviation'
+        )
+        .first()
+    )
+
+    if not data:
+        return False
+
+
+    act_st_date = data['act_st_date']
+    act_end_date = data['act_end_date']
+    act_deviation = data['act_deviation']
+    total_deviation = data['total_deviation']
+
+
+    has_act_st = (
+        act_st_date 
+        and str(act_st_date) != '0000-00-00'
+    )
+
+    has_act_end = (
+        act_end_date 
+        and str(act_end_date) != '0000-00-00'
+    )
+
+
+    # PHP Logic Start
+    if has_act_st:
+
+        if has_act_end:
+
+            if act_deviation is not None and act_deviation <= 2:
+                status = 'OnTime Completed'
+
+            else:
+
+                if act_deviation is not None and act_deviation <= 5:
+                    status = 'Delay Completed'
+                else:
+                    status = 'Delay Completed'
+
+
+        else:
+
+            if (
+                act_deviation is not None
+                and act_deviation <= 0
+                and total_deviation is not None
+                and total_deviation <= 0
+            ):
+
+                status = 'Upcoming'
+
+
+            else:
+
+                if act_deviation is not None and act_deviation <= 2:
+
+                    status = 'OnTime'
+
+                else:
+
+                    if act_deviation is not None and act_deviation <= 5:
+                        status = 'Delay'
+                    else:
+                        status = 'Delay'
+
+
+    else:
+
+        if (
+            act_deviation is not None
+            and act_deviation <= 0
+            and total_deviation is not None
+            and total_deviation <= 0
+        ):
+
+            status = 'Upcoming'
+
+
+        else:
+
+            if act_deviation is not None and act_deviation <= 2:
+
+                status = 'OnTime'
+
+            else:
+
+                if act_deviation is not None and act_deviation <= 5:
+                    status = 'Delay'
+                else:
+                    status = 'Delay'
+
+
+    PlanUserDet.objects.filter(id=id).update(
+        status=status
+    )
 
 
 
