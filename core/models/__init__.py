@@ -54,5 +54,7 @@ from core.models.company_subscriptions import CompanySubscription
 from core.models.subscription_notification_log import NotificationLog
 from core.models.subscription_cycle import SubscriptionCycle
 
+#combined activity log table (admin_audit_log + maintainance_activitylog)
+from core.models.combinedActivityLog import CombinedActivityLog
 # Menu permission
 # Menu permission
