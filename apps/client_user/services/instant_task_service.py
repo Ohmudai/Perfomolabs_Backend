@@ -310,7 +310,7 @@ def update_status_for_task(id) :
         )   
     
 
-def update_all_task_status(tenant_id):
+def update_all_task_status_instant(tenant_id):
 
     today = timezone.now().date()
 

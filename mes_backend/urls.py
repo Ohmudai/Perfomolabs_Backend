@@ -20,7 +20,7 @@ from django.conf.urls.static import static
 from django.conf import settings
 
 from apps.client_user.api.fabric.line_issue import CuttingIssueLineListAPI, SaveCuttingIssueLineAPI
-from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetMMWiseDelayTandAData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom,GetOrderProgressMomAll,GetOrderProgressMomMMWiseDelay
+from apps.client_user.api.planner.reports import GetMMWiseDelayStatusDataAPI, GetOrderProgressTandAData, GetTandASummaryData,GetMMWiseDelayTandAData,GetOrderProgressData,SaveOrderProgressMom,GetOrderProgressMom,GetOrderProgressMomAll,GetOrderProgressMomMMWiseDelay,DelayDashboardAPIView,ListDelayActivityStatusAPIView,ListDelayActivityStatusAPIView,GetMerchantDelayListAPIView,GetBuyerDelayListAPIView,GetStyleDelayListAPIView,GetMMDelayListAPIView
 from apps.client_user.api.planner.template_mas import PlTemplateActivityCloneAPI, PlTemplateActivityGetAPI, PlTemplateActivitySaveAPI, PlTemplateMasAPI, PlTemplateMasDetailAPI, PlTemplateMasListAPI, PlTemplateSBAPI, PlTemplateSBForPlanAPI
 from apps.client_user.api.planner.template_mas import PlTemplateMasAPI
 from core.api.admin_auth_api import AdminLoginAPI, AdminRefreshTokenAPI
@@ -209,7 +209,7 @@ from apps.client_user.api.planner.config import listUsers, getUserConfig, SaveUs
 from apps.client_user.api.planner.masters import GetTeamsList, TeamsModelAPI, TeamsDetailAPI,GetTeamsSB, GetUserSBPl, GetIstyleList ,IstyleModelAPI,IstyleSB, IstyleDetailAPI, GetITemplateSB
 from apps.client_user.api.planner.template_mas import PlInstantTemplateMasAPI, PlInstantTemplateMasDetailAPI, PlInstantTemplateMasListAPI, PlInstantTemplateActivityGetAPI, PlInstantTemplateActivitySaveAPI
 from apps.client_user.api.planner.itask import GetInstantTmpData, SaveInstantTask, getInstantTaskList, getInstantTaskListApp, GetInstantMasData , DeleteItaskData, UpdateApp, GetInstantMasCompData, getActivityInfo, GetTaskInfo, UpdateITask, ListUserInstantTasks, GetQrData
-from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler,UpdateInstantActivityStatus
+from apps.client_user.api.planner.task import StartTaskViaQr, RejectTaskViaQr, GetUserForRes, GeMainTaskInfo, saveActEntry,UpdateTasksInScheduler
 from core.api.export_api import CompanyDatabaseExportAPIView
 
 from apps.client_user.api.common.filters import getCbrFilter
@@ -1214,7 +1214,18 @@ urlpatterns = [
     path('api/planner/get_order_progress_mom/',GetOrderProgressMom.as_view(),name='get_order_progress_mom'),
     path('api/planner/get_order_progress_mom_mm_wise_delay/',GetOrderProgressMomMMWiseDelay.as_view(),name='get_order_progress_mom_mm_wise_delay'),
     path('api/planner/get_order_progress_mom_all/',GetOrderProgressMomAll.as_view(),name='get_order_progress_mom_all'),
-      path('api/planner/mm_wise_dealy/tanda/',GetMMWiseDelayTandAData.as_view(),name='mm_wise_delay_tanda_report'),
+    path('api/planner/mm_wise_dealy/tanda/',GetMMWiseDelayTandAData.as_view(),name='mm_wise_delay_tanda_report'),
+    path('api/planner/delay_dashboard/',DelayDashboardAPIView.as_view(),name='delay_dashboard'),
+
+    path('api/planner/list_delay_activity_status/', ListDelayActivityStatusAPIView.as_view(), name='list_delay_activity_status'),
+
+    path('api/planner/mm_delay_list/', GetMMDelayListAPIView.as_view(), name='mm_delay_list'),
+
+    path('api/planner/merchant_delay_list/', GetMerchantDelayListAPIView.as_view(), name='merchant_delay_list'),
+
+    path('api/planner/buyer_delay_list/', GetBuyerDelayListAPIView.as_view(), name='buyer_delay_list'),
+
+    path('api/planner/style_delay_list/', GetStyleDelayListAPIView.as_view(), name='style_delay_list'),
 
     ##Reports
     ##Reports
@@ -1223,8 +1234,7 @@ urlpatterns = [
     ##Scheduler
     ##Scheduler
 
-    path('api/planner/scheduler_for_tna/',UpdateTasksInScheduler.as_view(),name='scheduler_tanda'),
-    path('api/planner/scheduler_for_instant_tasks/',UpdateInstantActivityStatus.as_view(),name='scheduler_instant'),
+    path('api/planner/scheduler_for_all_tasks/',UpdateTasksInScheduler.as_view(),name='scheduler_all'),  
 
     ##Scheduler
     ##Scheduler

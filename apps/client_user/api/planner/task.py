@@ -7,7 +7,7 @@ from django.db.models import Q
 from core.mixins.user_mixin import UserMixin
 from django.utils import timezone
 from apps.client_user.services.raw_query_service import RawQueryService
-from apps.client_user.services.instant_task_service import update_all_task_status
+from apps.client_user.services.instant_task_service import update_all_task_status_instant
 import json
 from django.db.models.functions import Coalesce
 from django.db.models import Value
@@ -20,6 +20,7 @@ from apps.client_user.models.planner.pl_plan_user_det import PlanUserDet
 from apps.client_user.models.planner.pl_activity_rej_det import PlActivityRejDet
 from apps.client_user.models.planner.pl_activity_entry import PlActivityEntry
 from apps.client_user.models.planner.pl_plan_mas import PlPlanResponsibilityDet,PlPlanEntryDet,PlPlanEntryMas
+from core.models import Tenant, Company, User, Department
 
 
 from apps.client_user.serializers.planner.pl_instant_template import GetUserDataSerializer 
@@ -36,7 +37,7 @@ from core.services.api_response import api_response
 from apps.client_user.services.instant_task_service import get_max_task_no, update_task_status, update_status_for_task
 
 from django.db.models.expressions import RawSQL
-from apps.client_user.utils.task_helpers import update_status_bulk,update_act_deviation_bulk
+from apps.client_user.utils.task_helpers import update_status_bulk,update_act_deviation_bulk,update_activity_status_for_task_bulk,update_all_task_status_plan
 
 class GeMainTaskInfo(APIView, UserMixin):
     
@@ -400,41 +401,29 @@ class GetUserForRes(APIView, UserMixin):
         return api_response('false','', '','', serializer.data,'',200)
     
 
-class UpdateTasksInScheduler(APIView, UserMixin):
+class UpdateTasksInScheduler(APIView):
 
     permission_classes = []
     authentication_classes = []
 
-    def get(self, request):
-
-        tenant_id, error = self.get_user_tenat_id(request)
-        if error:
-            return api_response(
-                'false', 1, 'error',
-                'Tenant identification failed', '', ''
-            )
+    def get(self, request):     
 
         try:
-            # Get all plan entries       
+            # Get all Tenant       
 
-            plan_mas_list = PlPlanEntryMas.objects.filter(
-                tenant_id=tenant_id,
-                cbr_id__in=CbrEntry.objects.annotate(
-                    completed_val=Coalesce('completed', Value(0))
-                ).filter(
-                    completed_val=0
-                ).values_list('id', flat=True)
-            )
+            tenant_list = Tenant.objects.filter()
 
-            for plan in plan_mas_list:
-                update_status_bulk(plan.id)
-                update_act_deviation_bulk(plan.id)
+            for tenant in tenant_list:
+                
+                 update_all_task_status_plan(tenant.id)
+                 update_all_task_status_instant(tenant.id)
+               
 
             return api_response(
                 'true',
                 0,
                 'success',
-                'Tasks updated successfully',
+                'Tasks Status updated successfully',
                 '',
                 '',
                 200
@@ -451,38 +440,3 @@ class UpdateTasksInScheduler(APIView, UserMixin):
                 500
             )
         
-class UpdateInstantActivityStatus(APIView, UserMixin):
-
-    permission_classes = []
-    authentication_classes = []
-
-    def get(self, request):
-
-        tenant_id, error = self.get_user_tenat_id(request)
-        if error:
-            return api_response('false', 1,'error','Tenant identification failed','','')
-
-        try:
-
-            update_all_task_status(tenant_id)
-
-            return api_response(
-                'true',
-                0,
-                'success',
-                'Instant activity statuses updated successfully',
-                '',
-                '',
-                200
-            )
-
-        except Exception as e:
-            return api_response(
-                'false',
-                1,
-                'error',
-                str(e),
-                '',
-                '',
-                500
-            )

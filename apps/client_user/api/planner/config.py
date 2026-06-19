@@ -207,6 +207,10 @@ class SaveProductConfig(APIView, UserMixin):
 
         data['ie_user_ids'] = ','.join(map(str, data.get('ie_user_ids', [])))
         data['planner_user_ids'] = ','.join(map(str, data.get('planner_user_ids', [])))
+        data['fabric_dept_activity'] = ','.join(map(str, data.get('fabric_dept_activity', [])))
+        data['mm_dept_activity'] = ','.join(map(str, data.get('mm_dept_activity', [])))
+        data['pattern_dept_activity'] = ','.join(map(str, data.get('pattern_dept_activity', [])))
+        data['sampling_dept_activity'] = ','.join(map(str, data.get('sampling_dept_activity', [])))
 
         data['tenant'] = tenant_id
         
@@ -249,6 +253,10 @@ class getProductConfig(APIView,UserMixin):
             data = serializer.data
             data['ie_user_ids'] = data['ie_user_ids'].split(',')
             data['planner_user_ids'] = data['planner_user_ids'].split(',')
+            data['fabric_dept_activity'] = data['fabric_dept_activity'].split(',')
+            data['mm_dept_activity'] = data['mm_dept_activity'].split(',')
+            data['pattern_dept_activity'] = data['pattern_dept_activity'].split(',')
+            data['sampling_dept_activity'] = data['sampling_dept_activity'].split(',')
 
             return api_response('false',0, '','', data,'',200)
         

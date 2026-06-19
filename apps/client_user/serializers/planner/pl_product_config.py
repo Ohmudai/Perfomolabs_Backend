@@ -10,7 +10,7 @@ class ProductConfigSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PlProductConfigModel
-        fields = ['id', 'ie_user_ids', 'planner_user_ids', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fho_activity', 'grey_booking_activity', 'tna_first_scr_activity','preprod_last_activity', 'tenant','first_src']
+        fields = ['id', 'ie_user_ids', 'fabric_dept_activity','mm_dept_activity','pattern_dept_activity','sampling_dept_activity','planner_user_ids', 'created_by', 'created_at', 'updated_by', 'updated_at', 'fho_activity', 'grey_booking_activity', 'tna_first_scr_activity','preprod_last_activity', 'tenant','first_src']
 
     def get_first_src(self,obj) :
 
